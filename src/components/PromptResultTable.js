@@ -1,8 +1,12 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { FaMinusCircle } from "react-icons/fa";
+import { useSelector } from "react-redux";
+import { toast } from "react-toastify";
+import TraceIdTable from "./TraceIdTable";
 
 const PromptResultTable = () => {
   // State to hold table items, initially with one empty row
+
   const [items, setItems] = useState([
     {
       prompt: "",
@@ -12,6 +16,77 @@ const PromptResultTable = () => {
       isTablePrompt: false, // Flag to mark this as a table prompt
     },
   ]);
+
+  const [traceIdsState, setTraceIds] = useState([]);
+
+  useEffect(() => {
+    const checkTraceStatus = async () => {
+      // Create a function to check a single trace ID
+      const checkSingleTraceId = async (traceId) => {
+        let status = "in_progress"; // Initial status
+
+        while (status === "in_progress") {
+          try {
+            const response = await fetch(
+              `https://llm.hachiai.com/slm/v1/trace_id/${traceId}`,
+              {
+                method: "GET",
+                headers: {
+                  Authorization:
+                    "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+                },
+              }
+            );
+            const data = await response.json();
+            console.log(`Checking trace ID ${traceId}:`, data);
+
+            // If status is fulfilled, remove the trace ID from the list
+            if (data.status === "fulfilled") {
+              status = "fulfilled";
+              setTraceIds((prevState) =>
+                prevState.filter((id) => id !== traceId)
+              );
+              console.log(`Trace ID ${traceId} is fulfilled.`);
+            } else if (data.status === "failed") {
+              // If status is failed, remove the trace ID from the list
+              status = "failed";
+              setTraceIds((prevState) =>
+                prevState.filter((id) => id !== traceId)
+              );
+              console.log(`Trace ID ${traceId} has failed.`);
+            } else {
+              // If status is in_progress, continue checking
+              console.log(`Trace ID ${traceId} is still in progress.`);
+            }
+          } catch (error) {
+            console.error(`Error checking trace ID ${traceId}:`, error);
+          }
+
+          // Wait for 15 seconds before checking again
+          await new Promise((resolve) => setTimeout(resolve, 35000));
+        }
+      };
+
+      // Create an array of promises to check the trace IDs concurrently
+      const promises = [];
+      for (let i = 0; i < traceIdsState.length; i++) {
+        promises.push(checkSingleTraceId(traceIdsState[i]));
+      }
+
+      // Limit concurrency by only running `maxConcurrentRequests` at once
+      while (promises.length > 0) {
+        await Promise.all(promises.splice(0, 5)); // Limit to 5 concurrent requests at a time
+      }
+    };
+
+    if (traceIdsState.length > 0) {
+      checkTraceStatus();
+    }
+  }, [traceIdsState]);
+
+  const uploadedFiles = useSelector((state) => {
+    return state?.file?.files;
+  });
 
   // Function to handle adding a new item (row) to the table
   const handleAddItem = (index) => {
@@ -76,190 +151,253 @@ const PromptResultTable = () => {
     setItems(updatedItems);
   };
 
-  // Function to handle the submit action and construct the payload
-  const handleSubmit = () => {
-    const payload = {
-      Queries: items.map((item) => {
-        if (item.isTablePrompt) {
-          // Handle table prompt with children (sub-prompts)
-          return {
-            Table: {
-              query: {
-                Text: item.prompt,
-                Alias: item.column,
+  const handleSubmit = async () => {
+    const traceIdsList = []; // Temporary array to collect all trace IDs.
+
+    // Iterate over each file and make an API call for each one
+    for (const file of uploadedFiles) {
+      const formData = new FormData();
+
+      console.log("File object:", file);
+
+      if (!(file instanceof File)) {
+        console.error("The file object is not a valid File instance");
+        return;
+      }
+
+      // Construct the dynamic query payload
+      const payload = {
+        Queries: items.map((item) => {
+          if (item.isTablePrompt) {
+            return {
+              Table: {
+                query: {
+                  Text: item.prompt,
+                  Alias: item.column,
+                },
+                queries: item.children.map((child) => ({
+                  Text: child.prompt,
+                  Alias: child.column,
+                })),
               },
-              queries: item.children.map((child) => ({
-                Text: child.prompt,
-                Alias: child.column,
-              })),
+            };
+          } else {
+            return {
+              Text: item.prompt,
+              Alias: item.column,
+            };
+          }
+        }),
+      };
+
+      formData.append("files", file); // Append the File object itself
+      formData.append("query", JSON.stringify(payload));
+
+      // Debugging: Log the FormData contents to ensure correct structure
+      for (const [key, value] of formData.entries()) {
+        console.log(`${key}:`, value);
+      }
+
+      try {
+        const response = await fetch(
+          "https://llm.hachiai.com/slm/v1/llm/qna/async",
+          {
+            method: "POST",
+            headers: {
+              Authorization:
+                "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
             },
-          };
-        } else {
-          return {
-            Text: item.prompt,
-            Alias: item.column,
-          };
+            body: formData, // Send the FormData object in the request body
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error(`Failed to upload file: ${file.name}`);
         }
-      }),
-    };
-    console.log(payload);
+
+        const result = await response.json();
+
+        if (result && result.trace_id) {
+          traceIdsList.push(result.trace_id); // Add to the temporary array
+        }
+        console.log(`Success for file ${file.name}:`, result);
+      } catch (error) {
+        console.error(`Error:`, error.message);
+        toast.error(`${error.message}`, {
+          className: "bg-green-100 text-white",
+          position: "top-right",
+          autoClose: 3000,
+          theme: "colored",
+          icon: "🚀",
+        });
+      }
+    }
+
+    // Update the local state with all trace IDs after all calls are done
+    setTraceIds((prevState) => [...prevState, ...traceIdsList]);
+
+    console.log("All trace IDs:", traceIdsList);
   };
 
   return (
-    <div className="p-4 rounded-md shadow-md w-full">
-      <div className="bg-white rounded-md shadow overflow-hidden">
-        <table className="w-full text-left border-separate border-spacing-y-2">
-          <thead>
-            <tr>
-              <th className="px-4 py-2 text-gray-600">Prompt</th>
-              <th className="px-4 py-2 text-gray-600">Column</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((item, index) => (
-              <React.Fragment key={index}>
-                {/* Main row with prompt and column input */}
-                <tr className="hover:bg-gray-50">
-                  <td className="px-4 py-2 flex items-center text-gray-800">
-                    <button
-                      onClick={() => handleDeleteItem(index)}
-                      className="bg-red-500 text-white rounded-full p-1 mr-2"
-                    >
-                      <FaMinusCircle size={12} /> {/* Smaller size */}
-                    </button>
-                    <input
-                      type="text"
-                      value={item.prompt}
-                      onChange={(e) =>
-                        handleInputChange(index, "prompt", e.target.value)
-                      }
-                      className="border p-2 w-full"
-                      placeholder="Enter prompt"
-                    />
-                  </td>
-                  <td className="px-4 py-2">
-                    <input
-                      type="text"
-                      value={item.column}
-                      onChange={(e) =>
-                        handleInputChange(index, "column", e.target.value)
-                      }
-                      className="border p-2 w-full"
-                      placeholder="Enter column"
-                    />
-                  </td>
-                </tr>
-
-                {/* Show "Add Sub Prompt" only for table prompts */}
-                {item.isTablePrompt && (
-                  <tr>
-                    <td colSpan="2" className="text-center">
+    <>
+      <div className="p-4 rounded-md shadow-md w-full">
+        <div className="bg-white rounded-md shadow overflow-hidden">
+          <table className="w-full text-left border-separate border-spacing-y-2">
+            <thead>
+              <tr>
+                <th className="px-4 py-2 text-gray-600">Prompt</th>
+                <th className="px-4 py-2 text-gray-600">Column</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item, index) => (
+                <React.Fragment key={index}>
+                  {/* Main row with prompt and column input */}
+                  <tr className="hover:bg-gray-50">
+                    <td className="px-4 py-2 flex items-center text-gray-800">
                       <button
-                        onClick={() => handleAddSubPrompt(index)}
-                        className="text-blue-500 hover:underline"
+                        onClick={() => handleDeleteItem(index)}
+                        className="bg-red-500 text-white rounded-full p-1 mr-2"
                       >
-                        + Add Sub Prompt
+                        <FaMinusCircle size={12} /> {/* Smaller size */}
                       </button>
+                      <input
+                        type="text"
+                        value={item.prompt}
+                        onChange={(e) =>
+                          handleInputChange(index, "prompt", e.target.value)
+                        }
+                        className="border p-2 w-full"
+                        placeholder="Enter prompt"
+                      />
+                    </td>
+                    <td className="px-4 py-2">
+                      <input
+                        type="text"
+                        value={item.column}
+                        onChange={(e) =>
+                          handleInputChange(index, "column", e.target.value)
+                        }
+                        className="border p-2 w-full"
+                        placeholder="Enter column"
+                      />
                     </td>
                   </tr>
-                )}
 
-                {/* Add nested rows for children (sub-table) */}
-                {item.children &&
-                  item.children.map((child, childIndex) => (
-                    <tr key={childIndex} className="hover:bg-gray-50">
-                      <td className="pl-12 py-2 text-gray-800">
+                  {/* Show "Add Sub Prompt" only for table prompts */}
+                  {item.isTablePrompt && (
+                    <tr>
+                      <td colSpan="2" className="text-center">
                         <button
-                          onClick={() =>
-                            handleDeleteItem(index, true, childIndex)
-                          }
-                          className="bg-red-500 text-white text-sm rounded-full p-1 mr-2"
+                          onClick={() => handleAddSubPrompt(index)}
+                          className="text-blue-500 hover:underline"
                         >
-                          <FaMinusCircle size={12} /> {/* Smaller size */}
+                          + Add Sub Prompt
                         </button>
-                        <input
-                          type="text"
-                          value={child.prompt}
-                          onChange={(e) =>
-                            handleInputChange(
-                              index,
-                              "prompt",
-                              e.target.value,
-                              true,
-                              childIndex
-                            )
-                          }
-                          className="border p-2 w-full"
-                          placeholder="Enter child prompt"
-                        />
-                      </td>
-                      <td className="px-4 py-2">
-                        <input
-                          type="text"
-                          value={child.column}
-                          onChange={(e) =>
-                            handleInputChange(
-                              index,
-                              "column",
-                              e.target.value,
-                              true,
-                              childIndex
-                            )
-                          }
-                          className="border p-2 w-full"
-                          placeholder="Enter child column"
-                        />
                       </td>
                     </tr>
-                  ))}
-              </React.Fragment>
-            ))}
-          </tbody>
-        </table>
+                  )}
+
+                  {/* Add nested rows for children (sub-table) */}
+                  {item.children &&
+                    item.children.map((child, childIndex) => (
+                      <tr key={childIndex} className="hover:bg-gray-50">
+                        <td className="pl-12 py-2 text-gray-800">
+                          <button
+                            onClick={() =>
+                              handleDeleteItem(index, true, childIndex)
+                            }
+                            className="bg-red-500 text-white text-sm rounded-full p-1 mr-2"
+                          >
+                            <FaMinusCircle size={12} /> {/* Smaller size */}
+                          </button>
+                          <input
+                            type="text"
+                            value={child.prompt}
+                            onChange={(e) =>
+                              handleInputChange(
+                                index,
+                                "prompt",
+                                e.target.value,
+                                true,
+                                childIndex
+                              )
+                            }
+                            className="border p-2 w-full"
+                            placeholder="Enter child prompt"
+                          />
+                        </td>
+                        <td className="px-4 py-2">
+                          <input
+                            type="text"
+                            value={child.column}
+                            onChange={(e) =>
+                              handleInputChange(
+                                index,
+                                "column",
+                                e.target.value,
+                                true,
+                                childIndex
+                              )
+                            }
+                            className="border p-2 w-full"
+                            placeholder="Enter child column"
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                </React.Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Button section */}
+        <div className="flex items-center justify-between mt-4">
+          <div className="flex gap-2">
+            <button
+              onClick={() => handleAddItem(-1)}
+              className="text-blue-500 hover:underline"
+            >
+              + Add Row
+            </button>
+            <button
+              onClick={() => {
+                const updatedItems = [...items];
+                updatedItems.push({
+                  prompt: "",
+                  column: "",
+                  showIcon: false,
+                  children: [],
+                  isTablePrompt: true, // Mark it as a table prompt
+                });
+                setItems(updatedItems);
+              }}
+              className="text-blue-500 hover:underline"
+            >
+              + Add Table
+            </button>
+          </div>
+          <div className="flex gap-4">
+            <button className="px-4 py-2 bg-black text-white rounded-md">
+              Clear
+            </button>
+            <button className="px-4 py-2 bg-purple-500 text-white rounded-md">
+              Results
+            </button>
+            <button
+              onClick={handleSubmit}
+              className="px-4 py-2 bg-blue-600 text-white rounded-md"
+            >
+              Execute
+            </button>
+          </div>
+        </div>
       </div>
 
-      {/* Button section */}
-      <div className="flex items-center justify-between mt-4">
-        <div className="flex gap-2">
-          <button
-            onClick={() => handleAddItem(-1)}
-            className="text-blue-500 hover:underline"
-          >
-            + Add Row
-          </button>
-          <button
-            onClick={() => {
-              const updatedItems = [...items];
-              updatedItems.push({
-                prompt: "",
-                column: "",
-                showIcon: false,
-                children: [],
-                isTablePrompt: true, // Mark it as a table prompt
-              });
-              setItems(updatedItems);
-            }}
-            className="text-blue-500 hover:underline"
-          >
-            + Add Table
-          </button>
-        </div>
-        <div className="flex gap-4">
-          <button className="px-4 py-2 bg-black text-white rounded-md">
-            Clear
-          </button>
-          <button className="px-4 py-2 bg-purple-500 text-white rounded-md">
-            Results
-          </button>
-          <button
-            onClick={handleSubmit}
-            className="px-4 py-2 bg-blue-600 text-white rounded-md"
-          >
-            Execute
-          </button>
-        </div>
-      </div>
-    </div>
+      <TraceIdTable />
+    </>
   );
 };
 

@@ -2,6 +2,11 @@ import { createSlice } from "@reduxjs/toolkit";
 
 const initialState = {
   files: [], // This will store the file metadata (name, size, URL)
+
+  // fileDataforUploadedFilePersistance
+
+  status: "idle", // 'idle' | 'loading' | 'succeeded' | 'failed'
+  error: null,
 };
 
 const fileSlice = createSlice({

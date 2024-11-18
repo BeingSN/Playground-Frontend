@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { FiUploadCloud } from "react-icons/fi";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { setUploadFiles } from "../redux/slice/fileSlice";
 
 const UploadFile = () => {
@@ -15,48 +15,105 @@ const UploadFile = () => {
       alert("You can only upload up to 50 files!");
     } else {
       // Process selected files
-      const updatedFiles = selectedFiles.map((file) => ({
-        name: file.name,
-        size: file.size,
-        type: file.type,
-        // You can store the file URL if needed
-        url: URL.createObjectURL(file),
-      }));
-
-      setFiles([...files, ...updatedFiles]); // Update local state
-      dispatch(setUploadFiles([...files, ...updatedFiles])); // Dispatch the updated file metadata to Redux
+      // const updatedFiles = selectedFiles.map((file) => ({
+      //   id: Date.now() + Math.random(), // Unique identifier
+      //   name: file.name,
+      //   size: file.size,
+      //   type: file.type,
+      //   url: URL.createObjectURL(file),
+      // }));
+      setFiles([...files, ...selectedFiles]); // Update local state
+      dispatch(setUploadFiles([...files, ...selectedFiles])); // Dispatch the updated file metadata to Redux
     }
   };
 
+  const uploadedFiles = useSelector((state) => state.file.files);
+
+  const handleDeleteFile = (id) => {
+    const filteredFiles = uploadedFiles.filter((file) => file.id !== id);
+    setFiles(filteredFiles); // Update local state
+    dispatch(setUploadFiles(filteredFiles)); // Update Redux state
+  };
+
   return (
-    <div className="flex justify-center items-center">
-      <div className="border-gray-300 rounded-lg p-8 w-96 text-white shadow-md">
-        <div className="flex flex-col justify items-center space-y-4">
-          <label htmlFor="file-upload" className="cursor-pointer">
-            <FiUploadCloud className="text-black text-5xl" />
-          </label>
-          <h2 className="text-black font-bold text-lg">
-            Drag & Drop your files here
-          </h2>
-          <p className="text-sm  text-gray-500">or</p>
-          <div className="">
-            <label
-              htmlFor="file-upload"
-              className="cursor-pointer text-sm  bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-md"
-            >
-              Browse Files
+    <>
+      <div className="flex flex-col justify-center items-center">
+        <div className="border-gray-300 rounded-lg p-8 w-96 text-white shadow-md">
+          <div className="flex flex-col justify items-center space-y-4">
+            <label htmlFor="file-upload" className="cursor-pointer">
+              <FiUploadCloud className="text-black text-5xl" />
             </label>
-            <input
-              id="file-upload"
-              type="file"
-              className="hidden"
-              multiple
-              onChange={handleFileChange}
-            />
+            <h2 className="text-black font-bold text-lg">
+              Drag & Drop your files here
+            </h2>
+            <p className="text-sm text-gray-500">or</p>
+            <div>
+              <label
+                htmlFor="file-upload"
+                className="cursor-pointer text-sm bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-md"
+              >
+                Browse Files
+              </label>
+              <input
+                id="file-upload"
+                type="file"
+                className="hidden"
+                multiple
+                onChange={handleFileChange}
+              />
+            </div>
           </div>
         </div>
       </div>
-    </div>
+      <div className="p-8">
+        <h1 className="text-lg font-bold">Uploaded Files</h1>
+        {uploadedFiles.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="table-auto w-full border-collapse border border-gray-300 mt-4">
+              <thead>
+                <tr className="bg-gray-200">
+                  <th className="border border-gray-300 px-4 py-2">
+                    File Name
+                  </th>
+                  <th className="border border-gray-300 px-4 py-2">
+                    File Size
+                  </th>
+                  <th className="border border-gray-300 px-4 py-2">
+                    File Type
+                  </th>
+                  <th className="border border-gray-300 px-4 py-2">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {uploadedFiles.map((file) => (
+                  <tr key={file.id} className="text-center">
+                    <td className="border border-gray-300 px-4 py-2">
+                      {file.name}
+                    </td>
+                    <td className="border border-gray-300 px-4 py-2">
+                      {(file.size / 1024).toFixed(2)} KB
+                    </td>
+                    <td className="border border-gray-300 px-4 py-2">
+                      {file.type}
+                    </td>
+                    <td className="border border-gray-300 px-4 py-2">
+                      <button
+                        className="bg-red-500 text-white px-4 py-1 rounded-md hover:bg-red-700"
+                        onClick={() => handleDeleteFile(file.id)}
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-gray-500 mt-4">No files uploaded yet.</p>
+        )}
+      </div>
+    </>
   );
 };
 

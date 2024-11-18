@@ -11,7 +11,7 @@ const Home = () => {
       <div className="py-2">
         <div className="min-h-screen grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-4 p-1">
           {/* Column 1 (Left Column, spans 2 columns) */}
-          <div className="md:col-span-2  bg-white text-black p-6 rounded-md shadow-lg">
+          <div className="md:col-span-1  bg-white text-black p-6 rounded-md shadow-lg">
             <Prompt />
           </div>
 
@@ -24,7 +24,7 @@ const Home = () => {
           </div>
 
           {/* Column 3 (Right Column, takes remaining space) */}
-          <div className="md:col-span-1 bg-white text-black p-6 rounded-md shadow-lg">
+          <div className="md:col-span-2 bg-white text-black p-6 rounded-md shadow-lg">
             <UploadFile />
           </div>
         </div>

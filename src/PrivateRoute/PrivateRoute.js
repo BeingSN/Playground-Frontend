@@ -1,8 +1,7 @@
 import { Navigate, Outlet } from "react-router-dom";
 
 const PrivateRoute = () => {
-  // const authToken = localStorage.getItem("authToken");
-  const authToken = true;
+  const authToken = localStorage.getItem("authToken");
 
   if (!authToken) {
     return <Navigate to="/login" />;

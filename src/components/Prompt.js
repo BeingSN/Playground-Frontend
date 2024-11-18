@@ -1,23 +1,23 @@
-import React, { useState } from "react";
+import React from "react";
 
 const Prompt = () => {
-  const [inputValue, setInputValue] = useState("");
+  // const [inputValue, setInputValue] = useState("");
 
   const handleSubmit = () => {
     //fire an api and set state into redux if needed
   };
 
   return (
-    <div className="flex flex-col h-screen w-full">
+    <div className="flex flex-col justify-center items-center h-screen w-full">
       {/* Textarea Container */}
-      <div className="flex-grow mb-4 overflow-hidden">
+      {/* <div className="flex-grow mb-4 overflow-hidden">
         <textarea
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           className="w-full placeholder:text-black placeholder:p-1 h-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
           placeholder="Enter your prompt"
         />
-      </div>
+      </div> */}
 
       {/* Submit Button */}
       <button

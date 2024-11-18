@@ -1,5 +1,7 @@
 import React, { Suspense, lazy } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import SignUp from "../pages/Signup";
+import ResetPassword from "../pages/ResetPassword";
 
 // Lazy load components
 const Login = lazy(() => import("../pages/Login"));
@@ -16,6 +18,22 @@ const router = createBrowserRouter([
     element: (
       <Suspense fallback={LoadingFallback}>
         <Login />
+      </Suspense>
+    ),
+  },
+  {
+    path: "/signup",
+    element: (
+      <Suspense fallback={LoadingFallback}>
+        <SignUp />
+      </Suspense>
+    ),
+  },
+  {
+    path: "/reset-password",
+    element: (
+      <Suspense fallback={LoadingFallback}>
+        <ResetPassword />
       </Suspense>
     ),
   },
