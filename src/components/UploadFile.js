@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { FiUploadCloud } from "react-icons/fi";
 import { useDispatch, useSelector } from "react-redux";
-import { setUploadFiles } from "../redux/slice/fileSlice";
+import { setTableFileUpload, setUploadFiles } from "../redux/slice/fileSlice";
 
 const UploadFile = () => {
   const [files, setFiles] = useState([]);
@@ -14,23 +14,27 @@ const UploadFile = () => {
     if (selectedFiles.length + files.length > 50) {
       alert("You can only upload up to 50 files!");
     } else {
-      // Process selected files
-      // const updatedFiles = selectedFiles.map((file) => ({
-      //   id: Date.now() + Math.random(), // Unique identifier
-      //   name: file.name,
-      //   size: file.size,
-      //   type: file.type,
-      //   url: URL.createObjectURL(file),
-      // }));
       setFiles([...files, ...selectedFiles]); // Update local state
       dispatch(setUploadFiles([...files, ...selectedFiles])); // Dispatch the updated file metadata to Redux
+
+      const updatedFiles = selectedFiles.map((file) => ({
+        id: Date.now() + Math.random(), // Unique identifier
+        name: file.name,
+        size: file.size,
+        type: file.type,
+        url: URL.createObjectURL(file),
+      }));
+      dispatch(setTableFileUpload([...files, ...updatedFiles]));
     }
   };
 
   const uploadedFiles = useSelector((state) => state.file.files);
 
+  // const tableFiles = useSelector((state) => state.file.tableFiles);
+
   const handleDeleteFile = (id) => {
-    const filteredFiles = uploadedFiles.filter((file) => file.id !== id);
+    const filteredFiles = uploadedFiles.filter((file) => file.name !== id);
+
     setFiles(filteredFiles); // Update local state
     dispatch(setUploadFiles(filteredFiles)); // Update Redux state
   };
@@ -85,27 +89,29 @@ const UploadFile = () => {
                 </tr>
               </thead>
               <tbody>
-                {uploadedFiles.map((file) => (
-                  <tr key={file.id} className="text-center">
-                    <td className="border border-gray-300 px-4 py-2">
-                      {file.name}
-                    </td>
-                    <td className="border border-gray-300 px-4 py-2">
-                      {(file.size / 1024).toFixed(2)} KB
-                    </td>
-                    <td className="border border-gray-300 px-4 py-2">
-                      {file.type}
-                    </td>
-                    <td className="border border-gray-300 px-4 py-2">
-                      <button
-                        className="bg-red-500 text-white px-4 py-1 rounded-md hover:bg-red-700"
-                        onClick={() => handleDeleteFile(file.id)}
-                      >
-                        Delete
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {uploadedFiles?.length > 0
+                  ? uploadedFiles.map((file) => (
+                      <tr key={file.id} className="text-center">
+                        <td className="border border-gray-300 px-4 py-2">
+                          {file.name}
+                        </td>
+                        <td className="border border-gray-300 px-4 py-2">
+                          {(file.size / 1024).toFixed(2)} KB
+                        </td>
+                        <td className="border border-gray-300 px-4 py-2">
+                          {file.type}
+                        </td>
+                        <td className="border border-gray-300 px-4 py-2">
+                          <button
+                            className="bg-red-500 text-white px-4 py-1 rounded-md hover:bg-red-700"
+                            onClick={() => handleDeleteFile(file.name)}
+                          >
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  : "No files"}
               </tbody>
             </table>
           </div>

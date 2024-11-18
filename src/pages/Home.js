@@ -18,7 +18,7 @@ const Home = () => {
           {/* Column 2 (Center Column, spans 3 columns) */}
           <div className="md:col-span-3 bg-white text-black p-6 rounded-md shadow-lg">
             {/* Add scrollable container */}
-            <div className="max-h-[500px] overflow-y-auto">
+            <div className="overflow-y-auto">
               <PromptResult />
             </div>
           </div>

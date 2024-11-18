@@ -4,7 +4,11 @@ import PromptResultTable from "./PromptResultTable";
 const PromptResult = () => {
   return (
     <>
-      <PromptResultTable />
+      <div className="">
+        {" "}
+        {/* Apply scroll to parent */}
+        <PromptResultTable />
+      </div>
     </>
   );
 };

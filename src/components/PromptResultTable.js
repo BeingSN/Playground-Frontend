@@ -18,6 +18,7 @@ const PromptResultTable = () => {
   ]);
 
   const [traceIdsState, setTraceIds] = useState([]);
+  const [traceIdStatus, setTraceIdStatus] = useState({});
 
   useEffect(() => {
     const checkTraceStatus = async () => {
@@ -32,14 +33,16 @@ const PromptResultTable = () => {
               {
                 method: "GET",
                 headers: {
-                  Authorization:
-                    "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+                  Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
                 },
               }
             );
             const data = await response.json();
             console.log(`Checking trace ID ${traceId}:`, data);
-
+            setTraceIdStatus((prevState) => ({
+              ...prevState,
+              [traceId]: data, // Store status of the traceId
+            }));
             // If status is fulfilled, remove the trace ID from the list
             if (data.status === "fulfilled") {
               status = "fulfilled";
@@ -241,162 +244,175 @@ const PromptResultTable = () => {
 
   return (
     <>
-      <div className="p-4 rounded-md shadow-md w-full">
-        <div className="bg-white rounded-md shadow overflow-hidden">
-          <table className="w-full text-left border-separate border-spacing-y-2">
-            <thead>
-              <tr>
-                <th className="px-4 py-2 text-gray-600">Prompt</th>
-                <th className="px-4 py-2 text-gray-600">Column</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item, index) => (
-                <React.Fragment key={index}>
-                  {/* Main row with prompt and column input */}
-                  <tr className="hover:bg-gray-50">
-                    <td className="px-4 py-2 flex items-center text-gray-800">
-                      <button
-                        onClick={() => handleDeleteItem(index)}
-                        className="bg-red-500 text-white rounded-full p-1 mr-2"
-                      >
-                        <FaMinusCircle size={12} /> {/* Smaller size */}
-                      </button>
-                      <input
-                        type="text"
-                        value={item.prompt}
-                        onChange={(e) =>
-                          handleInputChange(index, "prompt", e.target.value)
-                        }
-                        className="border p-2 w-full"
-                        placeholder="Enter prompt"
-                      />
-                    </td>
-                    <td className="px-4 py-2">
-                      <input
-                        type="text"
-                        value={item.column}
-                        onChange={(e) =>
-                          handleInputChange(index, "column", e.target.value)
-                        }
-                        className="border p-2 w-full"
-                        placeholder="Enter column"
-                      />
-                    </td>
-                  </tr>
-
-                  {/* Show "Add Sub Prompt" only for table prompts */}
-                  {item.isTablePrompt && (
-                    <tr>
-                      <td colSpan="2" className="text-center">
+      <div className="h-screen">
+        <div className="p-4 rounded-md shadow-md w-full">
+          <div className=" rounded-md shadow ">
+            <table className="w-full text-left border-separate border-spacing-y-2">
+              <thead>
+                <tr>
+                  <th className="px-4 py-2 text-gray-600">Prompt</th>
+                  <th className="px-4 py-2 text-gray-600">Column</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item, index) => (
+                  <React.Fragment key={index}>
+                    {/* Main row with prompt and column input */}
+                    <tr className="hover:bg-gray-50">
+                      <td className="px-4 py-2 flex items-center text-gray-800">
                         <button
-                          onClick={() => handleAddSubPrompt(index)}
-                          className="text-blue-500 hover:underline"
+                          onClick={() => handleDeleteItem(index)}
+                          className="bg-red-500 text-white rounded-full p-1 mr-2"
                         >
-                          + Add Sub Prompt
+                          <FaMinusCircle size={12} /> {/* Smaller size */}
                         </button>
+                        <input
+                          type="text"
+                          value={item.prompt}
+                          onChange={(e) =>
+                            handleInputChange(index, "prompt", e.target.value)
+                          }
+                          className="border p-2 w-full"
+                          placeholder="Enter prompt"
+                        />
+                      </td>
+                      <td className="px-4 py-2">
+                        <input
+                          type="text"
+                          value={item.column}
+                          onChange={(e) =>
+                            handleInputChange(index, "column", e.target.value)
+                          }
+                          className="border p-2 w-full"
+                          placeholder="Enter column"
+                        />
                       </td>
                     </tr>
-                  )}
 
-                  {/* Add nested rows for children (sub-table) */}
-                  {item.children &&
-                    item.children.map((child, childIndex) => (
-                      <tr key={childIndex} className="hover:bg-gray-50">
-                        <td className="pl-12 py-2 text-gray-800">
+                    {/* Show "Add Sub Prompt" only for table prompts */}
+                    {item.isTablePrompt && (
+                      <tr>
+                        <td colSpan="2" className="text-center">
                           <button
-                            onClick={() =>
-                              handleDeleteItem(index, true, childIndex)
-                            }
-                            className="bg-red-500 text-white text-sm rounded-full p-1 mr-2"
+                            onClick={() => handleAddSubPrompt(index)}
+                            className="text-blue-500 hover:underline"
                           >
-                            <FaMinusCircle size={12} /> {/* Smaller size */}
+                            + Add Sub Prompt
                           </button>
-                          <input
-                            type="text"
-                            value={child.prompt}
-                            onChange={(e) =>
-                              handleInputChange(
-                                index,
-                                "prompt",
-                                e.target.value,
-                                true,
-                                childIndex
-                              )
-                            }
-                            className="border p-2 w-full"
-                            placeholder="Enter child prompt"
-                          />
-                        </td>
-                        <td className="px-4 py-2">
-                          <input
-                            type="text"
-                            value={child.column}
-                            onChange={(e) =>
-                              handleInputChange(
-                                index,
-                                "column",
-                                e.target.value,
-                                true,
-                                childIndex
-                              )
-                            }
-                            className="border p-2 w-full"
-                            placeholder="Enter child column"
-                          />
                         </td>
                       </tr>
-                    ))}
-                </React.Fragment>
-              ))}
-            </tbody>
-          </table>
+                    )}
+
+                    {/* Add nested rows for children (sub-table) */}
+                    {item.children &&
+                      item.children.map((child, childIndex) => (
+                        <tr key={childIndex} className="hover:bg-gray-50">
+                          <td className="pl-12 py-2 text-gray-800">
+                            <button
+                              onClick={() =>
+                                handleDeleteItem(index, true, childIndex)
+                              }
+                              className="bg-red-500 text-white text-sm rounded-full p-1 mr-2"
+                            >
+                              <FaMinusCircle size={12} /> {/* Smaller size */}
+                            </button>
+                            <input
+                              type="text"
+                              value={child.prompt}
+                              onChange={(e) =>
+                                handleInputChange(
+                                  index,
+                                  "prompt",
+                                  e.target.value,
+                                  true,
+                                  childIndex
+                                )
+                              }
+                              className="border p-2 w-full"
+                              placeholder="Enter child prompt"
+                            />
+                          </td>
+                          <td className="px-4 py-2">
+                            <input
+                              type="text"
+                              value={child.column}
+                              onChange={(e) =>
+                                handleInputChange(
+                                  index,
+                                  "column",
+                                  e.target.value,
+                                  true,
+                                  childIndex
+                                )
+                              }
+                              className="border p-2 w-full"
+                              placeholder="Enter child column"
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                  </React.Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Button section */}
+          <div className="flex items-center justify-between mt-4">
+            <div className="flex gap-2">
+              <button
+                onClick={() => handleAddItem(-1)}
+                className="text-blue-500 hover:underline"
+              >
+                + Add Row
+              </button>
+              <button
+                onClick={() => {
+                  const updatedItems = [...items];
+                  updatedItems.push({
+                    prompt: "",
+                    column: "",
+                    showIcon: false,
+                    children: [],
+                    isTablePrompt: true, // Mark it as a table prompt
+                  });
+                  setItems(updatedItems);
+                }}
+                className="text-blue-500 hover:underline"
+              >
+                + Add Table
+              </button>
+            </div>
+            <div className="flex gap-4">
+              <button className="px-4 py-2 bg-black text-white rounded-md">
+                Clear
+              </button>
+              <button className="px-4 py-2 bg-purple-500 text-white rounded-md">
+                Results
+              </button>
+              <button
+                onClick={handleSubmit}
+                className="px-4 py-2 bg-blue-600 text-white rounded-md"
+              >
+                Execute
+              </button>
+            </div>
+          </div>
         </div>
 
-        {/* Button section */}
-        <div className="flex items-center justify-between mt-4">
-          <div className="flex gap-2">
-            <button
-              onClick={() => handleAddItem(-1)}
-              className="text-blue-500 hover:underline"
-            >
-              + Add Row
-            </button>
-            <button
-              onClick={() => {
-                const updatedItems = [...items];
-                updatedItems.push({
-                  prompt: "",
-                  column: "",
-                  showIcon: false,
-                  children: [],
-                  isTablePrompt: true, // Mark it as a table prompt
-                });
-                setItems(updatedItems);
-              }}
-              className="text-blue-500 hover:underline"
-            >
-              + Add Table
-            </button>
-          </div>
-          <div className="flex gap-4">
-            <button className="px-4 py-2 bg-black text-white rounded-md">
-              Clear
-            </button>
-            <button className="px-4 py-2 bg-purple-500 text-white rounded-md">
-              Results
-            </button>
-            <button
-              onClick={handleSubmit}
-              className="px-4 py-2 bg-blue-600 text-white rounded-md"
-            >
-              Execute
-            </button>
-          </div>
-        </div>
+        {Object.entries(traceIdStatus).map(
+          ([traceId, { status, step, value, retries }]) => (
+            <TraceIdTable
+              key={traceId}
+              traceId={traceId}
+              status={status}
+              step={step}
+              value={value}
+              retries={retries}
+            />
+          )
+        )}
       </div>
-
-      <TraceIdTable />
     </>
   );
 };
