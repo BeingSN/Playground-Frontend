@@ -1,10 +1,159 @@
-import React, { useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
+import { useSelector } from "react-redux";
+import { toast } from "react-toastify";
+import { GlobalStateContext } from "../Context/appContext";
 
 const Prompt = () => {
   const [inputValue, setInputValue] = useState("");
 
-  const handleSubmit = () => {
-    //fire an api and set state into redux if needed
+  const [loading, setLoading] = useState(false);
+  const [traceIdsState, setTraceIds] = useState([]);
+  console.log("traceid", traceIdsState);
+
+  const [traceIdStatus, setTraceIdStatus] = useState({});
+  console.log(traceIdStatus);
+
+  const uploadedFiles = useSelector((state) => {
+    return state?.file?.files;
+  });
+
+  const { setTraceIdsResponse } = useContext(GlobalStateContext);
+
+  useEffect(() => {
+    const checkTraceStatus = async () => {
+      // Create a function to check a single trace ID
+      const checkSingleTraceId = async (traceId) => {
+        let status = "in_progress"; // Initial status
+
+        while (status === "in_progress") {
+          try {
+            const response = await fetch(
+              `https://llm.hachiai.com/slm/v1/trace_id/${traceId}`,
+              {
+                method: "GET",
+                headers: {
+                  Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
+                },
+              }
+            );
+
+            const data = await response.json();
+
+            console.log("data", data);
+            setTraceIdStatus((prevState) => ({
+              ...prevState,
+              [traceId]: data, // Store status of the traceId
+            }));
+            setTraceIdsResponse((prevState) => ({
+              ...prevState,
+              [traceId]: data,
+            }));
+            // If status is fulfilled, remove the trace ID from the list
+            if (data.status === "fulfilled") {
+              status = "fulfilled";
+              setTraceIds((prevState) =>
+                prevState.filter((id) => id !== traceId)
+              );
+            } else if (data.status === "failed") {
+              // If status is failed, remove the trace ID from the list
+              status = "failed";
+              setTraceIds((prevState) =>
+                prevState.filter((id) => id !== traceId)
+              );
+              console.log(`Trace ID ${traceId} has failed.`);
+            } else {
+              // If status is in_progress, continue checking
+              console.log(`Trace ID ${traceId} is still in progress.`);
+            }
+          } catch (error) {
+            console.error(`Error checking trace ID ${traceId}:`, error);
+          }
+
+          // Wait for 15 seconds before checking again
+          await new Promise((resolve) => setTimeout(resolve, 25000));
+        }
+      };
+
+      // Create an array of promises to check the trace IDs concurrently
+      const promises = [];
+      for (let i = 0; i < traceIdsState.length; i++) {
+        promises.push(checkSingleTraceId(traceIdsState[i]));
+      }
+
+      // Limit concurrency by only running `maxConcurrentRequests` at once
+      while (promises.length > 0) {
+        await Promise.all(promises.splice(0, 5)); // Limit to 5 concurrent requests at a time
+      }
+    };
+
+    if (traceIdsState.length > 0) {
+      checkTraceStatus();
+    }
+  }, [traceIdsState, setTraceIdsResponse]);
+
+  const handleSubmit = async () => {
+    const traceIdsList = []; // Temporary array to collect all trace IDs.
+
+    // Iterate over each file and make an API call for each one
+    for (const file of uploadedFiles) {
+      const formData = new FormData();
+
+      if (!(file instanceof File)) {
+        console.error("The file object is not a valid File instance");
+        return;
+      }
+
+      // Construct the dynamic query payload
+      formData.append("files", file); // Append the File object itself
+      formData.append("prompt", inputValue);
+
+      // Debugging: Log the FormData contents to ensure correct structure
+      for (const [key, value] of formData.entries()) {
+        console.log(`${key}:`, value);
+      }
+      try {
+        setLoading(true);
+        const response = await fetch(
+          "https://llm.hachiai.com/slm/v1/llm/qna/conversations/async",
+          {
+            method: "POST",
+            headers: {
+              Authorization:
+                "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+            },
+            body: formData, // Send the FormData object in the request body
+          }
+        );
+
+        if (!response.ok) {
+          setLoading(false);
+          throw new Error(`Failed to upload file: ${file.name}`);
+        }
+
+        const result = await response.json();
+
+        if (result && result.trace_id) {
+          setLoading(false);
+          traceIdsList.push(result.trace_id); // Add to the temporary array
+        }
+        console.log(`Success for file ${file.name}:`, result);
+      } catch (error) {
+        console.error(`Error:`, error.message);
+        setLoading(false);
+        toast.error(`${error.message}`, {
+          className: "bg-green-100 text-white",
+          position: "top-right",
+          autoClose: 3000,
+          theme: "colored",
+          icon: "🚀",
+        });
+      }
+    }
+
+    // Update the local state with all trace IDs after all calls are done
+    setTraceIds((prevState) => [...prevState, ...traceIdsList]);
+
+    console.log("All trace IDs:", traceIdsList);
   };
 
   return (
@@ -24,7 +173,7 @@ const Prompt = () => {
         onClick={handleSubmit}
         className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 w-full rounded-md"
       >
-        Submit
+        {loading ? "Submitting..." : "Submit"}
       </button>
     </div>
   );

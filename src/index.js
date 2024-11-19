@@ -7,12 +7,15 @@ import { store, persistor } from "./redux/store";
 import { PersistGate } from "redux-persist/integration/react";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { GlobalStateProvider } from "./Context/appContext";
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
   <Provider store={store}>
     <PersistGate loading={null} persistor={persistor}>
-      <App />
+      <GlobalStateProvider>
+        <App />
+      </GlobalStateProvider>
       <ToastContainer />
     </PersistGate>
   </Provider>

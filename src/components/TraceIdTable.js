@@ -11,34 +11,6 @@ const TraceIdTable = ({
   retries,
   fulfilledData,
 }) => {
-  // const [items, setItems] = useState(() => {
-  //   if (
-  //     status === "fulfilled" &&
-  //     fulfilledData &&
-  //     Array.isArray(fulfilledData)
-  //   ) {
-  //     return fulfilledData.map((data) => {
-  //       return {
-  //         prompt: data.text || "",
-  //         column: data.alias || "",
-  //         showIcon: false,
-  //         children: [],
-  //         isTablePrompt: false,
-  //       };
-  //     });
-  //   } else {
-  //     return [
-  //       {
-  //         prompt: "",
-  //         column: "",
-  //         showIcon: false,
-  //         children: [],
-  //         isTablePrompt: false,
-  //       },
-  //     ];
-  //   }
-  // });
-
   const [items, setItems] = useState([]);
 
   useEffect(() => {
@@ -47,7 +19,6 @@ const TraceIdTable = ({
       fulfilledData &&
       Array.isArray(fulfilledData)
     ) {
-      debugger;
       setItems(
         fulfilledData.map((data) => ({
           prompt: data.text || "",
