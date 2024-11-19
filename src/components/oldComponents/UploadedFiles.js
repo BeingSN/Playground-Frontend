@@ -4,7 +4,6 @@ import { useSelector, useDispatch } from "react-redux";
 
 const UploadedFiles = () => {
   const uploadedFiles = useSelector((state) => state.file.files);
-  console.log("files", uploadedFiles);
 
   // Handle file deletion (Uncomment when action is available)
   const handleDelete = (index) => {

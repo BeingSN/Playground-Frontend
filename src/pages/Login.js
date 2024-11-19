@@ -79,7 +79,7 @@ const SignIn = () => {
       const userDocSnapshot = await getDoc(userDocRef);
       if (userDocSnapshot.exists()) {
         const userData = userDocSnapshot.data();
-        console.log("data", userData);
+
         dispatch(setAuthUser(userData));
       }
       navigate("/");

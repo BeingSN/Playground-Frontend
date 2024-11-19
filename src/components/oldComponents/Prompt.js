@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 
 const Prompt = () => {
   const [prompt, setPrompt] = useState("");
-  console.log("prompt", prompt);
+
   const textareaRef = useRef(null);
 
   // Handle the input change
@@ -20,7 +20,6 @@ const Prompt = () => {
 
   const handleExecute = () => {
     if (prompt.trim()) {
-      console.log("Executing with prompt:", prompt);
       // You can call APIs here
     } else {
       alert("Please enter a prompt!");

@@ -15,13 +15,12 @@ const SignUp = () => {
   });
 
   const [errors, setErrors] = useState({});
-  const [loading, setLoading] = useState(false); // Loading state
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: value });
-    // Trigger validation on input change
     setErrors(validateForm({ ...formData, [name]: value }));
   };
 
@@ -31,7 +30,7 @@ const SignUp = () => {
 
   const validateForm = (data = formData) => {
     const trimmedPassword = data.password.trim();
-    let formErrors = {};
+    const formErrors = {};
 
     if (!data.fullName.trim()) formErrors.fullName = "Full Name is required.";
     if (!data.email.trim()) formErrors.email = "Email is required.";
@@ -47,28 +46,27 @@ const SignUp = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const formErrors = validateForm();
-
     if (Object.keys(formErrors).length > 0) {
       setErrors(formErrors);
       return;
     }
-
-    setLoading(true); // Start loading
+    setLoading(true);
     try {
-      const { email, fullName, password, credits } = formData;
-      await createUserWithEmailAndPassword(
+      const { email, fullName, password } = formData;
+      const userCredential = await createUserWithEmailAndPassword(
         auth,
         email,
-        password.trim(),
-        credits
+        password.trim()
       );
-      const user = auth.currentUser;
+      const user = userCredential.user;
 
-      if (user) {
-        await setDoc(doc(db, "Users", user.uid), { email, fullName });
-      }
+      await setDoc(doc(db, "Users", user.uid), {
+        email,
+        fullName,
+        credits: formData.credits,
+      });
 
-      toast.success("User Registered Successfully", {
+      toast.success("User Registered Successfully 🚀", {
         position: "top-right",
         autoClose: 3000,
         hideProgressBar: false,
@@ -76,7 +74,6 @@ const SignUp = () => {
         pauseOnHover: true,
         draggable: true,
         theme: "colored",
-        icon: "🚀",
       });
 
       navigate("/login");
@@ -98,10 +95,9 @@ const SignUp = () => {
         pauseOnHover: true,
         draggable: true,
         theme: "dark",
-        icon: "❌",
       });
     } finally {
-      setLoading(false); // End loading
+      setLoading(false);
     }
   };
 
@@ -110,59 +106,51 @@ const SignUp = () => {
       <div className="w-full max-w-md p-8 bg-white rounded-lg shadow-md">
         <h2 className="text-2xl font-bold text-center mb-6">Sign Up</h2>
         <form onSubmit={handleSubmit}>
-          {["Full Name", "email", "password", "confirmPassword"].map(
-            (field, index) => {
-              return (
-                <div key={index} className="mb-4">
-                  <label className="block text-sm font-medium text-gray-700 capitalize">
-                    {field === "confirmPassword" ? "Confirm Password" : field}
-                  </label>
-                  <input
-                    type={
-                      field === "password" || field === "confirmPassword"
-                        ? "password"
-                        : "text"
-                    }
-                    name={field}
-                    value={formData[field]}
-                    onChange={handleChange}
-                    onBlur={handleBlur} // Trigger validation on blur (when field loses focus)
-                    className="w-full p-3 border border-gray-300 rounded-md mt-1"
-                    placeholder={`Enter your ${
-                      field === "confirmPassword" ? "password again" : field
-                    }`}
-                  />
-                  {errors[field] && (
-                    <p className="text-red-500 text-xs mt-1">{errors[field]}</p>
-                  )}
-                </div>
-              );
-            }
-          )}
+          {[
+            { label: "Full Name", name: "fullName" },
+            { label: "Email", name: "email" },
+            { label: "Password", name: "password" },
+            { label: "Confirm Password", name: "confirmPassword" },
+          ].map(({ label, name }, index) => (
+            <div key={index} className="mb-4">
+              <label className="block text-sm font-medium text-gray-700">
+                {label}
+              </label>
+              <input
+                type={name.includes("password") ? "password" : "text"}
+                name={name}
+                value={formData[name]}
+                onChange={handleChange}
+                onBlur={handleBlur}
+                className="w-full p-3 border border-gray-300 rounded-md mt-1"
+                placeholder={`Enter your ${label}`}
+              />
+              {errors[name] && (
+                <p className="text-red-500 text-xs mt-1">{errors[name]}</p>
+              )}
+            </div>
+          ))}
           <button
             type="submit"
-            disabled={loading} // Disable while loading
+            disabled={loading}
             className={`w-full py-3 text-white font-semibold rounded-md mt-6 ${
               loading
                 ? "bg-blue-400 cursor-not-allowed"
                 : "bg-blue-500 hover:bg-blue-600"
             }`}
           >
-            {loading ? "Registering..." : "Sign Up"}{" "}
-            {/* Button text based on loading state */}
+            {loading ? "Registering..." : "Sign Up"}
           </button>
         </form>
-        <div className="flex flex-col gap-2 items-center justify-center">
-          <p className="mt-4 text-center text-sm text-gray-600">
-            Already have an account?{" "}
-            <Link
-              to="/login"
-              className="text-blue-500 hover:text-blue-600 font-semibold"
-            >
-              Login
-            </Link>
-          </p>
-        </div>
+        <p className="mt-4 text-center text-sm text-gray-600">
+          Already have an account?{" "}
+          <Link
+            to="/login"
+            className="text-blue-500 hover:text-blue-600 font-semibold"
+          >
+            Login
+          </Link>
+        </p>
       </div>
     </div>
   );

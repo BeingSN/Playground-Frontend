@@ -37,6 +37,24 @@
     {
       "Text": "What is the 'Total'",
       "Alias": "tax_total"
+    },
+
+    {
+      "status": "fulfilled",
+      "step": "validation_text_model",
+      "value": "",
+      "retries": 0,
+      "request_response": {
+        "result": {
+          "response": [
+            {
+              "text": "410M6883",
+              "alias": "Number"
+            }
+          ]
+        }
+      },
+      "task_type": "llm_qna"
     }
   ]
 }

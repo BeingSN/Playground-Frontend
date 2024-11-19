@@ -77,7 +77,6 @@ const ResetPassword = () => {
         ...doc.data(),
       }));
       setSystemUsers(usersList);
-      console.log("Users:", usersList);
     } catch (error) {
       console.error("Error fetching users:", error);
     }

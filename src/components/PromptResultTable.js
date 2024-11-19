@@ -6,7 +6,6 @@ import TraceIdTable from "./TraceIdTable";
 
 const PromptResultTable = () => {
   // State to hold table items, initially with one empty row
-
   const [items, setItems] = useState([
     {
       prompt: "",
@@ -18,7 +17,10 @@ const PromptResultTable = () => {
   ]);
 
   const [traceIdsState, setTraceIds] = useState([]);
+  console.log("id", traceIdsState);
   const [traceIdStatus, setTraceIdStatus] = useState({});
+
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const checkTraceStatus = async () => {
@@ -38,7 +40,7 @@ const PromptResultTable = () => {
               }
             );
             const data = await response.json();
-            console.log(`Checking trace ID ${traceId}:`, data);
+
             setTraceIdStatus((prevState) => ({
               ...prevState,
               [traceId]: data, // Store status of the traceId
@@ -49,7 +51,6 @@ const PromptResultTable = () => {
               setTraceIds((prevState) =>
                 prevState.filter((id) => id !== traceId)
               );
-              console.log(`Trace ID ${traceId} is fulfilled.`);
             } else if (data.status === "failed") {
               // If status is failed, remove the trace ID from the list
               status = "failed";
@@ -161,8 +162,6 @@ const PromptResultTable = () => {
     for (const file of uploadedFiles) {
       const formData = new FormData();
 
-      console.log("File object:", file);
-
       if (!(file instanceof File)) {
         console.error("The file object is not a valid File instance");
         return;
@@ -202,6 +201,7 @@ const PromptResultTable = () => {
       }
 
       try {
+        setLoading(true);
         const response = await fetch(
           "https://llm.hachiai.com/slm/v1/llm/qna/async",
           {
@@ -215,17 +215,20 @@ const PromptResultTable = () => {
         );
 
         if (!response.ok) {
+          setLoading(false);
           throw new Error(`Failed to upload file: ${file.name}`);
         }
 
         const result = await response.json();
 
         if (result && result.trace_id) {
+          setLoading(false);
           traceIdsList.push(result.trace_id); // Add to the temporary array
         }
         console.log(`Success for file ${file.name}:`, result);
       } catch (error) {
         console.error(`Error:`, error.message);
+        setLoading(false);
         toast.error(`${error.message}`, {
           className: "bg-green-100 text-white",
           position: "top-right",
@@ -394,23 +397,29 @@ const PromptResultTable = () => {
                 onClick={handleSubmit}
                 className="px-4 py-2 bg-blue-600 text-white rounded-md"
               >
-                Execute
+                {loading ? "Executing..." : "Execute"}
               </button>
             </div>
           </div>
         </div>
 
         {Object.entries(traceIdStatus).map(
-          ([traceId, { status, step, value, retries }]) => (
-            <TraceIdTable
-              key={traceId}
-              traceId={traceId}
-              status={status}
-              step={step}
-              value={value}
-              retries={retries}
-            />
-          )
+          ([traceId, { status, step, value, retries, request_response }]) => {
+            const fulfilledData =
+              status === "fulfilled" && request_response?.result?.response;
+            return (
+              <TraceIdTable
+                key={traceId}
+                traceId={traceId}
+                status={status}
+                step={step}
+                value={value}
+                retries={retries}
+                fulfilledData={fulfilledData} // Pass the fulfilled data
+                traceIdStatus={traceIdStatus}
+              />
+            );
+          }
         )}
       </div>
     </>
