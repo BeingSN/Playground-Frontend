@@ -17,8 +17,9 @@ const PromptResultTable = () => {
   ]);
 
   const [traceIdsState, setTraceIds] = useState([]);
-  console.log("id", traceIdsState);
+
   const [traceIdStatus, setTraceIdStatus] = useState({});
+  console.log("status", traceIdStatus);
 
   const [loading, setLoading] = useState(false);
 

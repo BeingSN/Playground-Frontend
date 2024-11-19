@@ -40,16 +40,19 @@ const TraceIdTable = ({
   // });
 
   const [items, setItems] = useState([]);
+
   useEffect(() => {
     if (
       status === "fulfilled" &&
       fulfilledData &&
       Array.isArray(fulfilledData)
     ) {
+      debugger;
       setItems(
         fulfilledData.map((data) => ({
           prompt: data.text || "",
           column: data.alias || "",
+          result: data.text || "",
           showIcon: false,
           children: [],
           isTablePrompt: false,
@@ -60,6 +63,7 @@ const TraceIdTable = ({
         {
           prompt: "",
           column: "",
+          result: "",
           showIcon: false,
           children: [],
           isTablePrompt: false,
@@ -253,6 +257,7 @@ const TraceIdTable = ({
                     <tr>
                       <th className="px-4 py-2 text-gray-600">Prompt</th>
                       <th className="px-4 py-2 text-gray-600">Column</th>
+                      <th className="px-4 py-2 text-gray-600">Result</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -289,6 +294,21 @@ const TraceIdTable = ({
                                 handleInputChange(
                                   index,
                                   "column",
+                                  e.target.value
+                                )
+                              }
+                              className="border p-2 w-full"
+                              placeholder="Enter column"
+                            />
+                          </td>
+                          <td className="px-4 py-2">
+                            <input
+                              type="text"
+                              value={item.result}
+                              onChange={(e) =>
+                                handleInputChange(
+                                  index,
+                                  "result",
                                   e.target.value
                                 )
                               }
