@@ -57,7 +57,7 @@ const Navbar = () => {
   };
 
   return (
-    <nav className="bg-gray-400 text-black p-4 shadow-md">
+    <nav className="bg-blue-400 text-black p-4 shadow-md">
       <div className="flex justify-between items-center ">
         {/* Left section with title */}
         <div>

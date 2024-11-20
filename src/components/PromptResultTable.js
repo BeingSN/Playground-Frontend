@@ -18,6 +18,8 @@ const PromptResultTable = () => {
     },
   ]);
 
+  console.log("states", items);
+
   const [traceIdsState, setTraceIds] = useState([]);
 
   const [traceIdStatus, setTraceIdStatus] = useState({});
@@ -164,6 +166,20 @@ const PromptResultTable = () => {
 
   const handleSubmit = async () => {
     const traceIdsList = []; // Temporary array to collect all trace IDs.
+
+    // Check if all items have valid prompt and column
+    for (const item of items) {
+      if (!item.prompt || !item.column) {
+        toast.error("Please fill the prompt and column before executing.", {
+          className: "bg-red-100 text-red-600",
+          position: "top-right",
+          autoClose: 3000,
+          theme: "colored",
+          icon: "🚨",
+        });
+        return; // Exit the function early if validation fails
+      }
+    }
 
     if (!uploadedFiles || uploadedFiles.length === 0) {
       toast.error("Please upload at least one file before executing.", {

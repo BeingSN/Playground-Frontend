@@ -93,6 +93,27 @@ const Prompt = () => {
 
   const handleSubmit = async () => {
     const traceIdsList = []; // Temporary array to collect all trace IDs.
+    if (!inputValue.trim()) {
+      toast.error("Please enter a valid prompt before executing.", {
+        className: "bg-red-100 text-red-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "🚨",
+      });
+      return;
+    }
+
+    if (!Array.isArray(uploadedFiles) || uploadedFiles.length === 0) {
+      toast.error("Please upload at least one valid file before executing.", {
+        className: "bg-red-100 text-red-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "🚨",
+      });
+      return;
+    }
 
     // Iterate over each file and make an API call for each one
     for (const file of uploadedFiles) {
