@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { FaMinusCircle } from "react-icons/fa";
 import { useSelector } from "react-redux";
-import { toast } from "react-toastify";
+// import { toast } from "react-toastify";
 
 const TraceIdTable = ({
   traceId,
@@ -12,6 +12,75 @@ const TraceIdTable = ({
   fulfilledData,
 }) => {
   const [items, setItems] = useState([]);
+  console.log("res", fulfilledData);
+  console.log("items", items);
+
+  const [traceIdsState, setTraceIds] = useState([]);
+
+  // holds traceId Status for sending api calls again and again untill removed
+  const [traceIdStatus, setTraceIdStatus] = useState({});
+  console.log(traceIdStatus);
+
+  const uploadedFiles = useSelector((state) => {
+    return state?.file?.files;
+  });
+  console.log(uploadedFiles);
+
+  //useEffect to send api calls over against
+  // useEffect(() => {
+  //   if (
+  //     status === "fulfilled" &&
+  //     fulfilledData &&
+  //     Array.isArray(fulfilledData)
+  //   ) {
+  //     const processFulfilledData = (data) => {
+  //       return data.map((item) => {
+  //         debugger;
+  //         // Check if the item contains a table or nested structure
+  //         if (item) {
+  //           setItems([
+  //             {
+  //               prompt: item.text || "",
+  //               column: item.alias || "",
+  //               showIcon: false,
+  //               isTablePrompt: false,
+  //             },
+  //           ]);
+  //         }
+  //         if (item.table && Array.isArray(item.table)) {
+  //           debugger;
+  //           item.table.forEach((row) => {
+  //             debugger;
+  //             row.forEach((nestedItem) => {
+  //               debugger;
+  //               return {
+  //                 prompt: nestedItem.text || "",
+  //                 column: nestedItem.alias || "",
+  //                 showIcon: false,
+  //                 isTablePrompt: false,
+  //               };
+  //             });
+  //           });
+  //         }
+  //       });
+  //     };
+
+  //     setItems(processFulfilledData(fulfilledData));
+  //   } else {
+  //     setItems([
+  //       {
+  //         prompt: "",
+  //         column: "",
+  //         result: "",
+  //         showIcon: false,
+  //         // children: [],
+  //         isTablePrompt: false,
+  //       },
+  //     ]);
+  //   }
+  // }, [status, fulfilledData]);
+
+  //api call against trace_id
 
   useEffect(() => {
     if (
@@ -19,35 +88,119 @@ const TraceIdTable = ({
       fulfilledData &&
       Array.isArray(fulfilledData)
     ) {
-      setItems(
-        fulfilledData.map((data) => ({
-          prompt: data.text || "",
-          column: data.alias || "",
-          result: data.text || "",
-          showIcon: false,
-          children: [],
-          isTablePrompt: false,
-        }))
-      );
+      const processFulfilledData = (data) => {
+        return data.flatMap((item) => {
+          const processedItems = [];
+          // Process the main item
+          if (item) {
+            processedItems.push({
+              prompt: item.text || "",
+              column: item.alias || "",
+              showIcon: false,
+              isTablePrompt: false,
+              result: item.alias || "",
+            });
+          }
+          // Process nested tables if they exist
+          if (item.table && Array.isArray(item.table)) {
+            item.table.forEach((row) => {
+              row.forEach((nestedItem) => {
+                processedItems.push({
+                  prompt: nestedItem.text || "",
+                  column: nestedItem.alias || "",
+                  showIcon: false,
+                  isTablePrompt: false,
+                  result: nestedItem.alias || "",
+                });
+              });
+            });
+          }
+          return processedItems;
+        });
+      };
+
+      // Update state with processed data
+      setItems(processFulfilledData(fulfilledData));
     } else {
+      // Set default value if no data is fulfilled
       setItems([
         {
           prompt: "",
           column: "",
           result: "",
           showIcon: false,
-          children: [],
           isTablePrompt: false,
         },
       ]);
     }
   }, [status, fulfilledData]);
-  const uploadedFiles = useSelector((state) => {
-    return state?.file?.files;
-  });
 
-  const [traceIdsState, setTraceIds] = useState([]);
-  console.log(traceIdsState);
+  useEffect(() => {
+    const checkTraceStatus = async () => {
+      // Create a function to check a single trace ID
+      const checkSingleTraceId = async (traceId) => {
+        let status = "in_progress"; // Initial status
+
+        while (status === "in_progress") {
+          try {
+            const response = await fetch(
+              `https://llm.hachiai.com/slm/v1/trace_id/${traceId}`,
+              {
+                method: "GET",
+                headers: {
+                  Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
+                },
+              }
+            );
+
+            const data = await response.json();
+
+            setTraceIdStatus((prevState) => ({
+              ...prevState,
+              [traceId]: data, // Store status of the traceId
+            }));
+            // If status is fulfilled, remove the trace ID from the list
+            if (data.status === "fulfilled") {
+              status = "fulfilled";
+              setTraceIds((prevState) =>
+                prevState.filter((id) => id !== traceId)
+              );
+            } else if (data.status === "failed") {
+              // If status is failed, remove the trace ID from the list
+              status = "failed";
+              setTraceIds((prevState) =>
+                prevState.filter((id) => id !== traceId)
+              );
+              console.log(`Trace ID ${traceId} has failed.`);
+            } else {
+              // If status is in_progress, continue checking
+              console.log(`Trace ID ${traceId} is still in progress.`);
+            }
+          } catch (error) {
+            console.error(`Error checking trace ID ${traceId}:`, error);
+          }
+
+          // Wait for 15 seconds before checking again
+          await new Promise((resolve) => setTimeout(resolve, 35000));
+        }
+      };
+
+      // Create an array of promises to check the trace IDs concurrently
+      const promises = [];
+      for (let i = 0; i < traceIdsState.length; i++) {
+        promises.push(checkSingleTraceId(traceIdsState[i]));
+      }
+
+      // Limit concurrency by only running `maxConcurrentRequests` at once
+      while (promises.length > 0) {
+        await Promise.all(promises.splice(0, 5)); // Limit to 5 concurrent requests at a time
+      }
+    };
+
+    if (traceIdsState.length > 0) {
+      checkTraceStatus();
+    }
+  }, [traceIdsState]);
 
   const handleDeleteItem = (index, isChild = false, childIndex = null) => {
     const updatedItems = [...items];
@@ -82,15 +235,16 @@ const TraceIdTable = ({
   };
 
   // Function to handle adding a sub-prompt to a table prompt
-  const handleAddSubPrompt = (index) => {
-    const updatedItems = [...items];
-    updatedItems[index].children.push({
-      prompt: "",
-      column: "",
-      showIcon: false,
-    });
-    setItems(updatedItems);
-  };
+  // const handleAddSubPrompt = (index) => {
+  //   const updatedItems = [...items];
+  //   updatedItems[index].children.push({
+  //     prompt: "",
+  //     column: "",
+  //     showIcon: false,
+  //   });
+  //   setItems(updatedItems);
+  // };
+
   const handleInputChange = (
     index,
     field,
@@ -107,95 +261,95 @@ const TraceIdTable = ({
     setItems(updatedItems);
   };
 
-  const handleSubmit = async () => {
-    const traceIdsList = []; // Temporary array to collect all trace IDs.
+  // const handleSubmit = async () => {
+  //   console.log("clicked");
+  //   const traceIdsList = []; // Temporary array to collect all trace IDs.
 
-    // Iterate over each file and make an API call for each one
-    for (const file of uploadedFiles) {
-      const formData = new FormData();
+  //   // Iterate over each file and make an API call for each one
+  //   for (const file of uploadedFiles) {
+  //     const formData = new FormData();
 
-      if (!(file instanceof File)) {
-        console.error("The file object is not a valid File instance");
-        return;
-      }
+  //     if (!(file instanceof File)) {
+  //       console.error("The file object is not a valid File instance");
+  //       return;
+  //     }
 
-      // Construct the dynamic query payload
-      const payload = {
-        Queries: items.map((item) => {
-          if (item.isTablePrompt) {
-            return {
-              Table: {
-                query: {
-                  Text: item.prompt,
-                  Alias: item.column,
-                },
-                queries: item.children.map((child) => ({
-                  Text: child.prompt,
-                  Alias: child.column,
-                })),
-              },
-            };
-          } else {
-            return {
-              Text: item.prompt,
-              Alias: item.column,
-            };
-          }
-        }),
-      };
+  //     // Construct the dynamic query payload
+  //     const payload = {
+  //       Queries: items.map((item) => {
+  //         if (item.isTablePrompt) {
+  //           return {
+  //             Table: {
+  //               query: {
+  //                 Text: item.prompt,
+  //                 Alias: item.column,
+  //               },
+  //               queries: item.children.map((child) => ({
+  //                 Text: child.prompt,
+  //                 Alias: child.column,
+  //               })),
+  //             },
+  //           };
+  //         } else {
+  //           return {
+  //             Text: item.prompt,
+  //             Alias: item.column,
+  //           };
+  //         }
+  //       }),
+  //     };
 
-      formData.append("files", file); // Append the File object itself
-      formData.append("query", JSON.stringify(payload));
+  //     formData.append("files", file); // Append the File object itself
+  //     formData.append("query", JSON.stringify(payload));
 
-      // Debugging: Log the FormData contents to ensure correct structure
-      for (const [key, value] of formData.entries()) {
-        console.log(`${key}:`, value);
-      }
+  //     // Debugging: Log the FormData contents to ensure correct structure
+  //     for (const [key, value] of formData.entries()) {
+  //       console.log(`${key}:`, value);
+  //     }
 
-      try {
-        const response = await fetch(
-          "https://llm.hachiai.com/slm/v1/llm/qna/async",
-          {
-            method: "POST",
-            headers: {
-              Authorization:
-                "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
-            },
-            body: formData, // Send the FormData object in the request body
-          }
-        );
+  //     try {
+  //       const response = await fetch(
+  //         "https://llm.hachiai.com/slm/v1/llm/qna/async",
+  //         {
+  //           method: "POST",
+  //           headers: {
+  //             Authorization:
+  //               "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+  //           },
+  //           body: formData, // Send the FormData object in the request body
+  //         }
+  //       );
 
-        if (!response.ok) {
-          throw new Error(`Failed to upload file: ${file.name}`);
-        }
+  //       if (!response.ok) {
+  //         throw new Error(`Failed to upload file: ${file.name}`);
+  //       }
 
-        const result = await response.json();
+  //       const result = await response.json();
 
-        if (result && result.trace_id) {
-          traceIdsList.push(result.trace_id); // Add to the temporary array
-        }
-        console.log(`Success for file ${file.name}:`, result);
-      } catch (error) {
-        console.error(`Error:`, error.message);
-        toast.error(`${error.message}`, {
-          className: "bg-green-100 text-white",
-          position: "top-right",
-          autoClose: 3000,
-          theme: "colored",
-          icon: "🚀",
-        });
-      }
-    }
-
-    // Update the local state with all trace IDs after all calls are done
-    setTraceIds((prevState) => [...prevState, ...traceIdsList]);
-  };
+  //       if (result && result.trace_id) {
+  //         traceIdsList.push(result.trace_id); // Add to the temporary array
+  //       }
+  //       console.log(`Success for file ${file.name}:`, result);
+  //     } catch (error) {
+  //       console.error(`Error:`, error.message);
+  //       toast.error(`${error.message}`, {
+  //         className: "bg-green-100 text-white",
+  //         position: "top-right",
+  //         autoClose: 3000,
+  //         theme: "colored",
+  //         icon: "🚀",
+  //       });
+  //     }
+  //   }
+  //   // Update the local state with all trace IDs after all calls are done
+  //   setTraceIds((prevState) => [...prevState, ...traceIdsList]);
+  // };
 
   return (
     <>
       <div
-        className={`trace-id-table mt-4 p-4 border rounded-md shadow ${
-          status === "fulfilled" ? "h-96" : ""
+        className={`trace-id-table mt-10 p-4 border rounded-md shadow ${
+          status === "fulfilled" ? "h-screen" : "h-52"
         }`}
       >
         <div className="flex flex-col items-center justify-center">
@@ -284,13 +438,13 @@ const TraceIdTable = ({
                                 )
                               }
                               className="border p-2 w-full"
-                              placeholder="Enter column"
+                              placeholder="Enter Result"
                             />
                           </td>
                         </tr>
 
                         {/* Show "Add Sub Prompt" only for table prompts */}
-                        {item.isTablePrompt && (
+                        {/* {item.isTablePrompt && (
                           <tr>
                             <td colSpan="2" className="text-center">
                               <button
@@ -301,7 +455,7 @@ const TraceIdTable = ({
                               </button>
                             </td>
                           </tr>
-                        )}
+                        )} */}
 
                         {/* Add nested rows for children (sub-table) */}
                         {item.children &&
@@ -367,7 +521,7 @@ const TraceIdTable = ({
                   >
                     + Add Row
                   </button>
-                  <button
+                  {/* <button
                     onClick={() => {
                       const updatedItems = [...items];
                       updatedItems.push({
@@ -382,7 +536,7 @@ const TraceIdTable = ({
                     className="text-blue-500 hover:underline"
                   >
                     + Add Table
-                  </button>
+                  </button> */}
                 </div>
                 <div className="flex gap-4">
                   <button className="px-4 py-2 bg-black text-white rounded-md">
@@ -392,7 +546,7 @@ const TraceIdTable = ({
                     Results
                   </button>
                   <button
-                    onClick={handleSubmit}
+                    // onClick={handleSubmit}
                     className="px-4 py-2 bg-blue-600 text-white rounded-md"
                   >
                     Execute

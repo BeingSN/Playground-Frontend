@@ -165,6 +165,17 @@ const PromptResultTable = () => {
   const handleSubmit = async () => {
     const traceIdsList = []; // Temporary array to collect all trace IDs.
 
+    if (!uploadedFiles || uploadedFiles.length === 0) {
+      toast.error("Please upload at least one file before executing.", {
+        className: "bg-red-100 text-red-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "🚨",
+      });
+      return; // Exit the function early
+    }
+
     // Iterate over each file and make an API call for each one
     for (const file of uploadedFiles) {
       const formData = new FormData();
@@ -248,7 +259,6 @@ const PromptResultTable = () => {
 
     // Update the local state with all trace IDs after all calls are done
     setTraceIds((prevState) => [...prevState, ...traceIdsList]);
-
     console.log("All trace IDs:", traceIdsList);
   };
 
@@ -326,6 +336,7 @@ const PromptResultTable = () => {
                             >
                               <FaMinusCircle size={12} /> {/* Smaller size */}
                             </button>
+
                             <input
                               type="text"
                               value={child.prompt}
