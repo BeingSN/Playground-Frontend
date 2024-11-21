@@ -5,8 +5,9 @@ import { auth } from "../firebase";
 import { signOut } from "firebase/auth";
 import { setAuthUser } from "../redux/slice/userSlice";
 import { useDispatch } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
+import logo from "../assets/bee-logo.svg";
 
 const Navbar = () => {
   const [showDropdown, setShowDropdown] = useState(false); // State to toggle dropdown visibility
@@ -57,8 +58,8 @@ const Navbar = () => {
   };
 
   return (
-    <nav className="bg-blue-400 text-black p-4 shadow-md">
-      <div className="flex justify-between items-center ">
+    <nav className="bg-brand text-black p-4 shadow-md">
+      <div className="flex justify-between items-center container m-auto">
         {/* Left section with title */}
         <div>
           <h1 className="text-xl font-semibold">Playground 2.0</h1>
@@ -69,6 +70,11 @@ const Navbar = () => {
           {/* Settings Icon */}
           <div className="cursor-pointer hover:text-blue-500">
             <FiSettings size={24} />
+          </div>
+          <div className="bee-logo">
+            <Link to="#">
+              <img src={logo} alt="bee logo" className="h-12 w-12 bg-transparent" />
+            </Link>
           </div>
 
           {/* Notifications Icon */}
