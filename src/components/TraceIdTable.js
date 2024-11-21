@@ -10,6 +10,8 @@ const TraceIdTable = ({
   value,
   retries,
   fulfilledData,
+  query,
+  files
 }) => {
   const [items, setItems] = useState([]);
   console.log("res", fulfilledData);
@@ -24,7 +26,7 @@ const TraceIdTable = ({
   const uploadedFiles = useSelector((state) => {
     return state?.file?.files;
   });
-  console.log(uploadedFiles);
+  console.log({step});
 
   //useEffect to send api calls over against
   // useEffect(() => {
@@ -89,16 +91,16 @@ const TraceIdTable = ({
       Array.isArray(fulfilledData)
     ) {
       const processFulfilledData = (data) => {
-        return data.flatMap((item) => {
+        return data.flatMap((item, idx) => {
           const processedItems = [];
           // Process the main item
           if (item) {
             processedItems.push({
-              prompt: item.text || "",
+              prompt: query[idx]?.Text || "",
               column: item.alias || "",
               showIcon: false,
               isTablePrompt: false,
-              result: item.alias || "",
+              result: item.text || "",
             });
           }
           // Process nested tables if they exist
@@ -144,11 +146,12 @@ const TraceIdTable = ({
         while (status === "in_progress") {
           try {
             const response = await fetch(
-              `https://llm.hachiai.com/slm/v1/trace_id/${traceId}`,
+              `https://dc30-119-73-117-159.ngrok-free.app/v1/trace_id/${traceId}`,
               {
                 method: "GET",
                 headers: {
                   Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
+                  "ngrok-skip-browser-warning": true
                 },
               }
             );
@@ -353,9 +356,10 @@ const TraceIdTable = ({
         }`}
       >
         <div className="flex flex-col items-center justify-center">
-          <div className="flex ">
-            <h3 className="font-bold text-lg">Trace ID: {traceId}</h3>
-            <h3 className="font-bold text-lg">Step: {step}</h3>
+          <div className="fle">
+            {/* <h3 className="font-bold text-lg">Trace ID: {traceId}</h3> */}
+            <h3 className="font-bold text-lg">File Name: {files?.join(", ")}</h3>
+            <h3 className="h4 font-bold text-lg">Step: {step}</h3>
           </div>
           <div className="status mt-2">
             <span

@@ -39,11 +39,12 @@ const PromptResultTable = () => {
         while (status === "in_progress") {
           try {
             const response = await fetch(
-              `https://llm.hachiai.com/slm/v1/trace_id/${traceId}`,
+              `https://dc30-119-73-117-159.ngrok-free.app/v1/trace_id/${traceId}`,
               {
                 method: "GET",
                 headers: {
                   Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
+                  "ngrok-skip-browser-warning": true
                 },
               }
             );
@@ -228,6 +229,7 @@ const PromptResultTable = () => {
 
       formData.append("files", file); // Append the File object itself
       formData.append("query", JSON.stringify(payload));
+      formData.append("enable_validation", 'False');
 
       // Debugging: Log the FormData contents to ensure correct structure
       for (const [key, value] of formData.entries()) {
@@ -237,7 +239,7 @@ const PromptResultTable = () => {
       try {
         setLoading(true);
         const response = await fetch(
-          "https://llm.hachiai.com/slm/v1/llm/qna/async",
+          "https://dc30-119-73-117-159.ngrok-free.app/v1/llm/qna/async",
           {
             method: "POST",
             headers: {
@@ -286,7 +288,7 @@ const PromptResultTable = () => {
             <table className="w-full text-left border-separate border-spacing-y-2">
               <thead>
                 <tr>
-                  <th className="px-4 py-2 text-gray-600">Prompt</th>
+                  <th className="px-4 py-2 text-gray-600">Prompts</th>
                   <th className="px-4 py-2 text-gray-600">Column</th>
                 </tr>
               </thead>
@@ -438,7 +440,7 @@ const PromptResultTable = () => {
         </div>
 
         {Object.entries(traceIdStatus).map(
-          ([traceId, { status, step, value, retries, request_response }]) => {
+          ([traceId, { status, step, value, retries, request_response, query, files }]) => {
             const fulfilledData =
               status === "fulfilled" && request_response?.result?.response;
             return (
@@ -451,6 +453,8 @@ const PromptResultTable = () => {
                 retries={retries}
                 fulfilledData={fulfilledData} // Pass the fulfilled data
                 traceIdStatus={traceIdStatus}
+                query = {query}
+                files = {files}
               />
             );
           }
