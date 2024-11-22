@@ -148,12 +148,11 @@ const TraceIdTable = ({
         while (status === "in_progress") {
           try {
             const response = await fetch(
-              `https://dc30-119-73-117-159.ngrok-free.app/v1/trace_id/${traceId}`,
+              `https://dev-llm.hachiai.com/slm/v1/trace_id/${traceId}`,
               {
                 method: "GET",
                 headers: {
-                  Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
-                  "ngrok-skip-browser-warning": true
+                  Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`
                 },
               }
             );
@@ -353,9 +352,7 @@ const TraceIdTable = ({
   return (
     <>
       <div
-        className={`trace-id-table mt-10 p-4 border rounded-md shadow ${
-          status === "fulfilled" ? "h-screen" : "h-52"
-        }`}
+        className={`trace-id-table mt-10 p-4 border rounded-md shadow`}
       >
         <div className="flex flex-col items-center justify-center">
           <div className="fle">
@@ -380,7 +377,7 @@ const TraceIdTable = ({
 
         {/* Table rendering for the fulfilled response */}
         {status === "fulfilled" && (
-          <div className="  h-screen">
+          <div className="">
             <div className="p-4 rounded-md shadow-md w-full">
               <div className="rounded-md shadow">
                 <table className="text-left border-separate border-spacing-y-2">
