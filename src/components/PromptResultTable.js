@@ -39,12 +39,11 @@ const PromptResultTable = () => {
         while (status === "in_progress") {
           try {
             const response = await fetch(
-              `https://dc30-119-73-117-159.ngrok-free.app/v1/trace_id/${traceId}`,
+              `https://dev-llm.hachiai.com/slm/v1/trace_id/${traceId}`,
               {
                 method: "GET",
                 headers: {
-                  Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
-                  "ngrok-skip-browser-warning": true
+                  Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`
                 },
               }
             );
@@ -239,7 +238,7 @@ const PromptResultTable = () => {
       try {
         setLoading(true);
         const response = await fetch(
-          "https://dc30-119-73-117-159.ngrok-free.app/v1/llm/qna/async",
+          "https://dev-llm.hachiai.com/slm/v1/llm/qna/async",
           {
             method: "POST",
             headers: {
@@ -282,7 +281,7 @@ const PromptResultTable = () => {
 
   return (
     <>
-      <div className="h-screen">
+      <div className="">
         <div className="p-4 rounded-md shadow-md w-full">
           <div className=" rounded-md shadow ">
             <table className="w-full text-left border-separate border-spacing-y-2">

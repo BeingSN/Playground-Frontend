@@ -31,7 +31,8 @@ main {
   flex-grow: 1;
   display: flex; /* Optional: Align content inside main */
   flex-direction: column;
-  /* overflow: hidden; */
+  overflow-x: hidden;
+  overflow-y:scroll;
 }
 
 footer {
