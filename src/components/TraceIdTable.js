@@ -26,7 +26,7 @@ const TraceIdTable = ({
   const uploadedFiles = useSelector((state) => {
     return state?.file?.files;
   });
-  console.log({step});
+  console.log({uploadedFiles});
 
   //useEffect to send api calls over against
   // useEffect(() => {
@@ -135,6 +135,8 @@ const TraceIdTable = ({
         },
       ]);
     }
+    console.log(query);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, fulfilledData]);
 
   useEffect(() => {
