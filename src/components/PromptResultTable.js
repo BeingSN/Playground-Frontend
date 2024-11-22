@@ -5,6 +5,8 @@ import { toast } from "react-toastify";
 import TraceIdTable from "./TraceIdTable";
 import { GlobalStateContext } from "../Context/appContext";
 import MainPromptResult from "./MainPromptResult";
+import { ENDPOINTS } from "../apiConfig";
+
 
 const PromptResultTable = () => {
   // State to hold table items, initially with one empty row
@@ -38,8 +40,7 @@ const PromptResultTable = () => {
 
         while (status === "in_progress") {
           try {
-            const response = await fetch(
-              `https://dev-llm.hachiai.com/slm/v1/trace_id/${traceId}`,
+            const response = await fetch(ENDPOINTS.TRACE_ID(traceId),
               {
                 method: "GET",
                 headers: {
@@ -237,8 +238,7 @@ const PromptResultTable = () => {
 
       try {
         setLoading(true);
-        const response = await fetch(
-          "https://dev-llm.hachiai.com/slm/v1/llm/qna/async",
+        const response = await fetch(ENDPOINTS.QNA_ASYNC,
           {
             method: "POST",
             headers: {

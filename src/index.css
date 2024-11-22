@@ -32,11 +32,16 @@ main {
   display: flex; /* Optional: Align content inside main */
   flex-direction: column;
   overflow-x: hidden;
-  overflow-y:scroll;
+  overflow-y: scroll;
 }
 
 footer {
   background-color: #f8f9fa;
   text-align: center;
   padding: 1rem;
+}
+.has-scroll{
+  overflow-x: hidden;
+  overflow-y: scroll;
+  max-height: 930px;
 }

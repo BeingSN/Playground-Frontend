@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { FaMinusCircle } from "react-icons/fa";
 import { useSelector } from "react-redux";
+import { ENDPOINTS } from "../apiConfig";
 // import { toast } from "react-toastify";
 
 const TraceIdTable = ({
@@ -147,8 +148,7 @@ const TraceIdTable = ({
 
         while (status === "in_progress") {
           try {
-            const response = await fetch(
-              `https://dev-llm.hachiai.com/slm/v1/trace_id/${traceId}`,
+            const response = await fetch(ENDPOINTS.TRACE_ID(traceId),
               {
                 method: "GET",
                 headers: {
