@@ -3,6 +3,7 @@ import Navbar from "../components/Navbar";
 import UploadFile from "../components/UploadFile";
 import Prompt from "../components/Prompt";
 import PromptResult from "../components/PromptResult";
+import logo from "../assets/hachi-logo.svg";
 
 const Home = () => {
   return (
@@ -31,7 +32,10 @@ const Home = () => {
           </div>
         </div>
       </main>
-      <footer className="text-center p-2"><p>Copy rights @2024 HachiAi</p></footer>
+      <footer className="text-center p-2">
+        <div className="mb-2 text-center"><img src={logo} alt="HachiAI Logo" className="w-40 h-14 inline-block"/></div>
+        <p>@2024 <a href="wwww.hachiai.com">HachiAi</a>. All rights reserved.</p>
+      </footer>
     </>
   );
 };
