@@ -458,21 +458,6 @@ const PromptResultTable = () => {
             );
           }
         )}
-
-        {Object.entries(traceIdsResponse).map(
-          ([traceId, { status, step, value, request_response }]) => {
-            return (
-              <MainPromptResult
-                key={traceId}
-                traceId={traceId}
-                status={status}
-                step={step}
-                value={value}
-                fulfilledData={request_response} // Pass the fulfilled data
-              />
-            );
-          }
-        )}
       </div>
     </>
   );

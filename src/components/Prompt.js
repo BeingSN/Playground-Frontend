@@ -28,7 +28,7 @@ const Prompt = () => {
         while (status === "in_progress") {
           try {
             const response = await fetch(
-              `https://llm.hachiai.com/slm/v1/trace_id/${traceId}`,
+              `https://dev-llm.hachiai.com/slm/v1/trace_id/${traceId}`,
               {
                 method: "GET",
                 headers: {
@@ -135,7 +135,7 @@ const Prompt = () => {
       try {
         setLoading(true);
         const response = await fetch(
-          "https://llm.hachiai.com/slm/v1/llm/qna/conversations/async",
+          "https://dev-llm.hachiai.com/slm/v1/llm/qna/conversations/async",
           {
             method: "POST",
             headers: {
@@ -178,9 +178,8 @@ const Prompt = () => {
   };
 
   return (
-    <div className="flex flex-col justify-center items-center h-screen w-full">
-      {/* Textarea Container */}
-      <div className="flex-grow mb-4 overflow-hidden">
+    <div className="flex flex-col justify-center items-center w-full">
+      <div className="flex-grow mb-4 overflow-hidden w-full">
         <textarea
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
@@ -188,13 +187,11 @@ const Prompt = () => {
           placeholder="Enter your prompt"
         />
       </div>
-
-      {/* Submit Button */}
       <button
         onClick={handleSubmit}
         className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 w-full rounded-md"
       >
-        {loading ? "Submitting..." : "Submit"}
+        {loading ? "Executing..." : "Execute"}
       </button>
     </div>
   );
