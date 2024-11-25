@@ -549,11 +549,104 @@ const TraceIdTable = ({
                     Results
                   </button>
                   <button
-                    // onClick={handleSubmit}
+                    onClick={async () => {
+                        try {
+                            // Step 1: Construct FormData for POST request
+                            const formData = new FormData();
+                            const payload = {
+                                Queries: items.map((item) => {
+                                    if (item.isTablePrompt) {
+                                        return {
+                                            Table: {
+                                                query: {
+                                                    Text: item.prompt,
+                                                    Alias: item.column,
+                                                },
+                                                queries: item.children.map((child) => ({
+                                                    Text: child.prompt,
+                                                    Alias: child.column,
+                                                })),
+                                            },
+                                        };
+                                    } else {
+                                        return {
+                                            Text: item.prompt,
+                                            Alias: item.column,
+                                        };
+                                    }
+                                }),
+                            };
+
+                            formData.append("query", JSON.stringify(payload));
+                            formData.append("enable_validation", "False");
+                            
+                            // Add uploaded files to FormData
+                            //const uploadedFiles = items.map((item) => item.file).filter(Boolean); // Assuming files are linked with items
+                            uploadedFiles.forEach((file) => {
+                                if (file instanceof File) {
+                                    formData.append("files", file);
+                                } else {
+                                    console.warn("Invalid file type detected:", file);
+                                }
+                            });
+
+                            // Debugging: Log payload and form data for verification
+                            console.log("Payload:", payload);
+                            for (const [key, value] of formData.entries()) {
+                                console.log(`${key}:`, value);
+                            }
+
+                            // POST request to QNA_ASYNC endpoint
+                            const postResponse = await fetch('https://dev-llm.hachiai.com/slm/v1/llm/qna/async', {
+                                method: "POST",
+                                headers: {
+                                    Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
+                                },
+                                body: formData,
+                            });
+
+                            if (!postResponse.ok) {
+                                const errorText = await postResponse.text();
+                                throw new Error(`Failed to post updated prompt: ${postResponse.status} - ${errorText}`);
+                            }
+
+                            const postResult = await postResponse.json();
+                            const newTraceId = postResult.trace_id;
+
+                            // Step 2: GET the updated results using the trace ID
+                            const getResponse = await fetch(ENDPOINTS.TRACE_ID(newTraceId), {
+                                method: "GET",
+                                headers: {
+                                    Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
+                                },
+                            });
+
+                            if (!getResponse.ok) {
+                                const errorText = await getResponse.text();
+                                throw new Error(`Failed to fetch updated results: ${getResponse.status} - ${errorText}`);
+                            }
+
+                            const updatedData = await getResponse.json();
+
+                            // Step 3: Update table with fetched results
+                            if (updatedData && updatedData.result && Array.isArray(updatedData.result)) {
+                                const newItems = updatedData.result.map(data => ({
+                                    prompt: data.query.Text,
+                                    column: data.query.Alias,
+                                    result: data.response.Text,
+                                    isTablePrompt: data.query.isTablePrompt || false,
+                                }));
+                                setItems(newItems); // Update table with new results
+                            }
+                        } catch (error) {
+                            console.error("Error executing updated prompt:", error);
+                        }
+                    }}
                     className="px-4 py-2 bg-blue-600 text-white rounded-md"
                   >
                     Execute
                   </button>
+                  
                 </div>
               </div>
             </div>
