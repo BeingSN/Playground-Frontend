@@ -19,7 +19,11 @@ const Home = () => {
           {/* Sidebar */}
           <div className="w-1/4 bg-white text-black p-4 shadow-lg rounded-md">
             <div className="mb-6 text-center">
-              <img src={logo} alt="HachiAI Logo" className="w-40 h-14 inline-block" />
+              <img
+                src={logo}
+                alt="HachiAI Logo"
+                className="w-40 h-14 inline-block"
+              />
             </div>
             <ul className="space-y-4">
               <li
