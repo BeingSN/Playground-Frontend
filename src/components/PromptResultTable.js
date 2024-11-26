@@ -3,8 +3,6 @@ import { FaMinusCircle } from "react-icons/fa";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import TraceIdTable from "./TraceIdTable";
-// import { GlobalStateContext } from "../Context/appContext";
-// import MainPromptResult from "./MainPromptResult";
 import { ENDPOINTS } from "../apiConfig";
 
 const PromptResultTable = () => {
@@ -464,21 +462,6 @@ const PromptResultTable = () => {
             />
           );
         })}
-
-        {/* {Object.entries(traceIdsResponse).map(
-          ([traceId, { status, step, value, request_response }]) => {
-            return (
-              <MainPromptResult
-                key={traceId}
-                traceId={traceId}
-                status={status}
-                step={step}
-                value={value}
-                fulfilledData={request_response} // Pass the fulfilled data
-              />
-            );
-          }
-        )} */}
       </div>
     </>
   );
