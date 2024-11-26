@@ -1,40 +1,70 @@
-import React from "react";
+import React, { useState } from "react";
 import Navbar from "../components/Navbar";
 import UploadFile from "../components/UploadFile";
 import Prompt from "../components/Prompt";
 import PromptResult from "../components/PromptResult";
 import logo from "../assets/hachi-logo.svg";
+import MainsResult from "../components/MainsResult";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faUser, faPlayCircle } from "@fortawesome/free-solid-svg-icons";
 
 const Home = () => {
+  const [activeTab, setActiveTab] = useState("Vendor's Name");
+
   return (
     <>
       <Navbar />
-      <main className="bg-gray-400">
-        <div className="container m-auto">
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-4 p-1">
-            {/* Column 1 (Left Column, spans 2 columns) */}
-            <div className="md:col-span-1  bg-white text-black p-6 rounded-md shadow-lg hidden">
-              <Prompt />
+      <main className="bg-gray-400 min-h-screen flex flex-col">
+        <div className="container mx-auto flex flex-grow">
+          {/* Sidebar */}
+          <div className="w-1/4 bg-white text-black p-4 shadow-lg rounded-md">
+            <div className="mb-6 text-center">
+              <img src={logo} alt="HachiAI Logo" className="w-40 h-14 inline-block" />
             </div>
+            <ul className="space-y-4">
+              <li
+                className={`cursor-pointer flex items-center space-x-2 p-2 rounded-md ${
+                  activeTab === "Vendor's Name" ? "bg-gray-300 font-bold" : ""
+                }`}
+                onClick={() => setActiveTab("Vendor's Name")}
+              >
+                <FontAwesomeIcon icon={faUser} />
+                <span>Vendor's Name</span>
+              </li>
+              <li
+                className={`cursor-pointer flex items-center space-x-2 p-2 rounded-md ${
+                  activeTab === "Playground" ? "bg-gray-300 font-bold" : ""
+                }`}
+                onClick={() => setActiveTab("Playground")}
+              >
+                <FontAwesomeIcon icon={faPlayCircle} />
+                <span>Playground</span>
+              </li>
+            </ul>
+          </div>
 
-            {/* Column 2 (Center Column, spans 3 columns) */}
-            <div className="has-scroll md:col-span-3 bg-white text-black p-6 rounded-md shadow-lg">
-              {/* Add scrollable container */}
-              <div className="overflow-y-auto">
+          {/* Main Content */}
+          <div className="flex-grow bg-white text-black p-6 ml-4 rounded-md shadow-lg">
+            {activeTab === "Vendor's Name" && (
+              <div>
+                <UploadFile />
+                <Prompt />
+                <MainsResult />
+              </div>
+            )}
+            {activeTab === "Playground" && (
+              <div>
+                <UploadFile />
                 <PromptResult />
               </div>
-            </div>
-
-            {/* Column 3 (Right Column, takes remaining space) */}
-            <div className="has-scroll md:col-span-3 bg-white text-black p-6 rounded-md shadow-lg">
-              <UploadFile />
-            </div>
+            )}
           </div>
         </div>
       </main>
       <footer className="text-center p-2">
-        <div className="mb-2 text-center"><img src={logo} alt="HachiAI Logo" className="w-40 h-14 inline-block"/></div>
-        <p>@2024 <a href="wwww.hachiai.com">HachiAi</a>. All rights reserved.</p>
+        <p>
+          @2024 <a href="www.hachiai.com">HachiAi</a>. All rights reserved.
+        </p>
       </footer>
     </>
   );
