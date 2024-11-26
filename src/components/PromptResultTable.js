@@ -7,7 +7,6 @@ import { GlobalStateContext } from "../Context/appContext";
 import MainPromptResult from "./MainPromptResult";
 import { ENDPOINTS } from "../apiConfig";
 
-
 const PromptResultTable = () => {
   // State to hold table items, initially with one empty row
   const [items, setItems] = useState([
@@ -24,13 +23,12 @@ const PromptResultTable = () => {
 
   const [traceIdsState, setTraceIds] = useState([]);
 
-  const [traceIdStatus, setTraceIdStatus] = useState({});
-  console.log("response", traceIdStatus);
+  const [traceIdResponse, setTraceIdResponse] = useState([]);
+  console.log("Api response in state", traceIdResponse);
 
   const [loading, setLoading] = useState(false);
 
   const { traceIdsResponse } = useContext(GlobalStateContext);
-  console.log("response coming from context", traceIdsResponse);
 
   useEffect(() => {
     const checkTraceStatus = async () => {
@@ -40,56 +38,63 @@ const PromptResultTable = () => {
 
         while (status === "in_progress") {
           try {
-            const response = await fetch(ENDPOINTS.TRACE_ID(traceId),
-              {
-                method: "GET",
-                headers: {
-                  Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`
-                },
-              }
-            );
+            const response = await fetch(ENDPOINTS.TRACE_ID(traceId), {
+              method: "GET",
+              headers: {
+                Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
+              },
+            });
 
             const data = await response.json();
+            console.log("data", data);
 
-            setTraceIdStatus((prevState) => ({
-              ...prevState,
-              [traceId]: data, // Store status of the traceId
-            }));
-            // If status is fulfilled, remove the trace ID from the list
-            if (data.status === "fulfilled") {
-              status = "fulfilled";
+            // Add data only once to traceIdResponse
+            setTraceIdResponse((prevState) => {
+              const index = prevState.findIndex(
+                (entry) => entry.traceId === traceId
+              );
+              if (index !== -1) {
+                // Update the existing entry
+                const updatedState = [...prevState];
+                updatedState[index] = { traceId, data };
+                return updatedState;
+              }
+              // Add new entry
+              return [...prevState, { traceId, data }];
+            });
+
+            // If status is fulfilled, or failed, stop further checks
+            if (data.status === "fulfilled" || data.status === "failed") {
+              status = data.status;
               setTraceIds((prevState) =>
                 prevState.filter((id) => id !== traceId)
               );
-            } else if (data.status === "failed") {
-              // If status is failed, remove the trace ID from the list
-              status = "failed";
-              setTraceIds((prevState) =>
-                prevState.filter((id) => id !== traceId)
-              );
-              console.log(`Trace ID ${traceId} has failed.`);
+              if (data.status === "failed") {
+                console.log(`Trace ID ${traceId} has failed.`);
+              }
             } else {
-              // If status is in_progress, continue checking
               console.log(`Trace ID ${traceId} is still in progress.`);
             }
           } catch (error) {
             console.error(`Error checking trace ID ${traceId}:`, error);
           }
 
-          // Wait for 15 seconds before checking again
-          await new Promise((resolve) => setTimeout(resolve, 35000));
+          // Wait for 25 seconds before checking again
+          if (status === "in_progress") {
+            await new Promise((resolve) => setTimeout(resolve, 25000));
+          }
         }
       };
 
       // Create an array of promises to check the trace IDs concurrently
-      const promises = [];
-      for (let i = 0; i < traceIdsState.length; i++) {
-        promises.push(checkSingleTraceId(traceIdsState[i]));
-      }
+      const promises = traceIdsState.map((traceId) =>
+        checkSingleTraceId(traceId)
+      );
 
       // Limit concurrency by only running `maxConcurrentRequests` at once
+      const maxConcurrentRequests = 5;
       while (promises.length > 0) {
-        await Promise.all(promises.splice(0, 5)); // Limit to 5 concurrent requests at a time
+        await Promise.all(promises.splice(0, maxConcurrentRequests));
       }
     };
 
@@ -157,6 +162,7 @@ const PromptResultTable = () => {
     childIndex = null
   ) => {
     const updatedItems = [...items];
+
     if (isChild) {
       updatedItems[index].children[childIndex][field] = value;
     } else {
@@ -229,7 +235,7 @@ const PromptResultTable = () => {
 
       formData.append("files", file); // Append the File object itself
       formData.append("query", JSON.stringify(payload));
-      formData.append("enable_validation", 'False');
+      formData.append("enable_validation", "False");
 
       // Debugging: Log the FormData contents to ensure correct structure
       for (const [key, value] of formData.entries()) {
@@ -238,16 +244,14 @@ const PromptResultTable = () => {
 
       try {
         setLoading(true);
-        const response = await fetch(ENDPOINTS.QNA_ASYNC,
-          {
-            method: "POST",
-            headers: {
-              Authorization:
-                "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
-            },
-            body: formData, // Send the FormData object in the request body
-          }
-        );
+        const response = await fetch(ENDPOINTS.QNA_ASYNC, {
+          method: "POST",
+          headers: {
+            Authorization:
+              "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+          },
+          body: formData, // Send the FormData object in the request body
+        });
 
         if (!response.ok) {
           setLoading(false);
@@ -438,22 +442,39 @@ const PromptResultTable = () => {
           </div>
         </div>
 
-        {Object.entries(traceIdStatus).map(
-          ([traceId, { status, step, value, retries, request_response, query, files }]) => {
-            const fulfilledData =
-              status === "fulfilled" && request_response?.result?.response;
+        {/* with new state  */}
+        {traceIdResponse.map(({ traceId, data }, index) => {
+          const { status, value, request_response, query, files } = data;
+
+          const fulfilledData =
+            status === "fulfilled" && request_response?.result?.response;
+
+          return (
+            <TraceIdTable
+              key={traceId}
+              index={index}
+              traceId={traceId}
+              status={status}
+              value={value}
+              query={query} // Pass the query directly
+              fulfilledData={fulfilledData} // Pass the fulfilled data
+              files={files}
+              traceIdResponse={traceIdResponse}
+              setTraceIdResponse={setTraceIdResponse}
+            />
+          );
+        })}
+
+        {Object.entries(traceIdsResponse).map(
+          ([traceId, { status, step, value, request_response }]) => {
             return (
-              <TraceIdTable
+              <MainPromptResult
                 key={traceId}
                 traceId={traceId}
                 status={status}
                 step={step}
                 value={value}
-                retries={retries}
-                fulfilledData={fulfilledData} // Pass the fulfilled data
-                traceIdStatus={traceIdStatus}
-                query = {query}
-                files = {files}
+                fulfilledData={request_response} // Pass the fulfilled data
               />
             );
           }
