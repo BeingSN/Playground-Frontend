@@ -404,7 +404,7 @@ const TraceIdTable = ({
         <div className="flex flex-col">
           <h3 className="font-bold text-lg">
             File Name: {files?.join(", ")}
-            <div>Trace ID: {traceId}</div>
+            {/* <div>Trace ID: {traceId}</div> */}
           </h3>
           <h3 className="h4 font-bold text-lg">Step: {step}</h3>
         </div>
