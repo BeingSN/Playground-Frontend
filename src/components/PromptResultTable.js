@@ -442,7 +442,7 @@ const PromptResultTable = () => {
 
         {/* with new state  */}
         {traceIdResponse.map(({ traceId, data }, index) => {
-          const { status, value, request_response, query, files } = data;
+          const { status, value, request_response, query, files, step } = data;
 
           const fulfilledData =
             status === "fulfilled" && request_response?.result?.response;
@@ -453,6 +453,7 @@ const PromptResultTable = () => {
               index={index}
               traceId={traceId}
               status={status}
+              step={step}
               value={value}
               query={query} // Pass the query directly
               fulfilledData={fulfilledData} // Pass the fulfilled data

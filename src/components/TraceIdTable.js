@@ -16,7 +16,7 @@ const TraceIdTable = ({
   traceIdResponse,
   setTraceIdResponse,
 }) => {
-  console.log("traceid", traceIdResponse);
+  console.log("step", step);
   // State Management
   const [items, setItems] = useState([
     {
@@ -44,37 +44,46 @@ const TraceIdTable = ({
         return data.flatMap((item, idx) => {
           const processedItems = [];
 
-          // Process main item
           if (item) {
-            processedItems.push({
-              prompt: query[idx]?.Text || "",
-              column: item.alias || "",
-              showIcon: false,
-              isTablePrompt: false,
-              result: item.text || "",
-            });
-          }
+            // Process main item for non-table responses
+            if (item.text && item.alias) {
+              processedItems.push({
+                prompt: query[idx]?.Text || "",
+                column: item.alias || "",
+                showIcon: false,
+                isTablePrompt: false,
+                result: item.text || "",
+              });
+            }
 
-          // Process nested tables
-          if (item.table && Array.isArray(item.table)) {
-            item.table.forEach((row) => {
-              row.forEach((nestedItem) => {
-                processedItems.push({
-                  prompt: nestedItem.text || "",
-                  column: nestedItem.alias || "",
-                  showIcon: false,
-                  isTablePrompt: false,
-                  result: nestedItem.alias || "",
+            // Process table data if available
+            if (item.table && Array.isArray(item.table)) {
+              item.table.forEach((row) => {
+                row.forEach((nestedItem) => {
+                  // Map the prompt using the alias from the query array
+                  const queryPrompt =
+                    query[idx]?.Table?.queries?.find(
+                      (q) => q.Alias === nestedItem.alias
+                    )?.Text || "";
+
+                  processedItems.push({
+                    prompt: queryPrompt, // Use the Text from the query object
+                    column: nestedItem.alias || "",
+                    showIcon: false,
+                    isTablePrompt: true, // Mark as table data
+                    result: nestedItem.text || "", // Use the text from the nested item
+                  });
                 });
               });
-            });
+            }
           }
 
           return processedItems;
         });
       };
 
-      setItems(processFulfilledData(fulfilledData));
+      const processedItems = processFulfilledData(fulfilledData);
+      setItems(processedItems);
     }
   }, [status, fulfilledData, query]);
 
@@ -350,29 +359,6 @@ const TraceIdTable = ({
       if (result?.trace_id) {
         newTraceIds.push(result.trace_id);
       }
-
-      // Update trace ID status
-      // setTraceIdStatus((prevState) => {
-      //   const updatedState = { ...prevState };
-      //   const currentTraceIds = Object.keys(prevState);
-      //   const currentTraceIndex = currentTraceIds.indexOf(traceId);
-
-      //   // Remove the current trace ID
-      //   if (updatedState.hasOwnProperty(traceId)) {
-      //     delete updatedState[traceId];
-      //   }
-
-      //   // Add new trace IDs at the same index
-      //   newTraceIds.forEach((newTraceId, idx) => {
-      //     currentTraceIds.splice(currentTraceIndex + idx, 0, newTraceId);
-
-      //     updatedState[newTraceId] = {
-      //       status: "in_progress",
-      //     };
-      //   });
-
-      //   return updatedState;
-      // });
 
       // Start checking trace status for the new trace IDs
       newTraceIds.forEach(checkTraceStatus);
