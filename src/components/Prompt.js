@@ -4,8 +4,17 @@ import { toast } from "react-toastify";
 import { GlobalStateContext } from "../Context/appContext";
 
 const Prompt = () => {
-  const [inputValue, setInputValue] = useState("");
+  const defaultText = `If pages/images are more than 4 or 5 focus only on first page/image and OCR this document please provide 
+  1. company name 
+  2. vendor name 
+  3. document title based on logo 
+  4. company name based on url 
+  5. company url 
+  6. Top-left image (header/logo) 
+  for each of previous list item provide only one value`;
+  const [inputValue, setInputValue] = useState(defaultText);
 
+  useEffect(() => {}, []);
   const [loading, setLoading] = useState(false);
   const [traceIdsState, setTraceIds] = useState([]);
   console.log("traceid", traceIdsState);
@@ -183,6 +192,7 @@ const Prompt = () => {
         <textarea
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
+          defaultValue={defaultText}
           className="w-full placeholder:text-black placeholder:p-1 h-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
           placeholder="Enter your prompt"
         />

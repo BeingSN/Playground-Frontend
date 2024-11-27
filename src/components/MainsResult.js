@@ -278,7 +278,7 @@ const MainsResult = () => {
   return (
     <>
       {Object.entries(traceIdsResponse).map(
-        ([traceId, { status, step, value, request_response }]) => {
+        ([traceId, { status, step, value, files, request_response }]) => {
           return (
             <MainPromptResult
               key={traceId}
@@ -286,6 +286,7 @@ const MainsResult = () => {
               status={status}
               step={step}
               value={value}
+              file={files}
               fulfilledData={request_response} // Pass the fulfilled data
             />
           );

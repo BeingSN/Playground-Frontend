@@ -1,6 +1,14 @@
 import React, { useState, useEffect } from "react";
 
-const MainPromptResult = ({ traceId, status, step, value, fulfilledData }) => {
+const MainPromptResult = ({
+  traceId,
+  status,
+  step,
+  value,
+  file,
+  fulfilledData,
+}) => {
+  console.log("files", file);
   const [currentStatus, setCurrentStatus] = useState(status);
   const [currentValue, setCurrentValue] = useState(value);
   const [currentRequestResponse, setCurrentRequestResponse] =
@@ -16,7 +24,7 @@ const MainPromptResult = ({ traceId, status, step, value, fulfilledData }) => {
   if (currentStatus === "in_progress") {
     return (
       <div className="p-4 border rounded-lg shadow-md bg-white mb-4">
-        <h2 className="text-xl font-bold text-blue-600">Trace ID: {traceId}</h2>
+        <h2 className="text-xl font-bold text-blue-600">File: {file[0]}</h2>
         <div className="text-sm text-gray-500">
           Status: <span className="text-yellow-600">{currentStatus}</span>
         </div>
@@ -39,7 +47,7 @@ const MainPromptResult = ({ traceId, status, step, value, fulfilledData }) => {
   if (currentStatus === "fulfilled") {
     return (
       <div className="p-4 border rounded-lg shadow-md bg-white mb-4">
-        <h2 className="text-xl font-bold text-blue-600">Trace ID: {traceId}</h2>
+        <h2 className="text-xl font-bold text-blue-600">File: {file[0]}</h2>
         <div className="text-sm text-gray-500">
           Status: <span className="text-green-600">{currentStatus}</span>
         </div>
