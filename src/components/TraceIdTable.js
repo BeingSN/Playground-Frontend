@@ -16,7 +16,7 @@ const TraceIdTable = ({
   traceIdResponse,
   setTraceIdResponse,
 }) => {
-  console.log("step", step);
+  console.log("file", files);
   // State Management
   const [items, setItems] = useState([
     {
@@ -218,7 +218,7 @@ const TraceIdTable = ({
 
   // Submit Handler
 
-  const handleSubmit = async (executingIndex, fileName, traceId) => {
+  const handleSubmit = async (executingIndex, fileName) => {
     if (!uploadedFiles?.length) {
       toast.error("No files uploaded");
       return;
@@ -295,8 +295,9 @@ const TraceIdTable = ({
     }
   };
 
-  // Failed Submit Handler (similar modification)
-  const handleFailedSubmit = async (fileName, traceId) => {
+  const handleFailedSubmit = async (executingIndex, files) => {
+    const fileName = files[0];
+    console.log("fileinsidefailed", fileName);
     if (!uploadedFiles?.length) {
       toast.error("No files uploaded");
       return;
@@ -361,7 +362,9 @@ const TraceIdTable = ({
       }
 
       // Start checking trace status for the new trace IDs
-      newTraceIds.forEach(checkTraceStatus);
+      newTraceIds.forEach((traceId) => {
+        checkTraceStatus(executingIndex, traceId); // Pass executingIndex here
+      });
       toast.success("Prompt executing please wait for response.");
     } catch (error) {
       console.error("Upload error:", error);
@@ -538,7 +541,7 @@ const TraceIdTable = ({
                   Results
                 </button>
                 <button
-                  onClick={() => handleSubmit(index, files, traceId)}
+                  onClick={() => handleSubmit(index, files)}
                   disabled={isProcessing}
                   className={`px-4 py-2 bg-blue-600 text-white rounded-md ${
                     isProcessing ? "opacity-50 cursor-not-allowed" : ""
@@ -562,7 +565,7 @@ const TraceIdTable = ({
                   <tr>
                     <th className="px-4 py-2 text-gray-600">Prompt</th>
                     <th className="px-4 py-2 text-gray-600">Column</th>
-                    <th className="px-4 py-2 text-gray-600">Result</th>
+                    {/* <th className="px-4 py-2 text-gray-600">Result</th> */}
                   </tr>
                 </thead>
                 <tbody>
@@ -597,7 +600,7 @@ const TraceIdTable = ({
                             placeholder="Enter column"
                           />
                         </td>
-                        <td className="px-4 py-2">
+                        {/* <td className="px-4 py-2">
                           <input
                             type="text"
                             value={item.result}
@@ -607,7 +610,7 @@ const TraceIdTable = ({
                             className="border p-2 w-full"
                             placeholder="Enter Result"
                           />
-                        </td>
+                        </td> */}
                       </tr>
 
                       {item.children?.map((child, childIndex) => (
@@ -682,7 +685,7 @@ const TraceIdTable = ({
                   Results
                 </button>
                 <button
-                  onClick={() => handleFailedSubmit(files, traceId)}
+                  onClick={() => handleFailedSubmit(index, files)}
                   disabled={isProcessing}
                   className={`px-4 py-2 bg-blue-600 text-white rounded-md ${
                     isProcessing ? "opacity-50 cursor-not-allowed" : ""
