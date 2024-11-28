@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useState } from "react";
 import { FaMinusCircle } from "react-icons/fa";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
@@ -32,27 +32,25 @@ const PromptResultTable = () => {
 
   // Restore traceIdsState from localStorage or initialize as empty array
   const [traceIdsState, setTraceIds] = useState(() => {
-    // Load from sessionStorage if available
     const storedState = sessionStorage.getItem("traceIdsState");
     return storedState ? JSON.parse(storedState) : [];
   });
 
-  // Restore traceIdResponse from localStorage or initialize as empty array
   const [traceIdResponse, setTraceIdResponse] = useState(() => {
-    // Load from sessionStorage if available
     const storedResponse = sessionStorage.getItem("traceIdResponse");
     return storedResponse ? JSON.parse(storedResponse) : [];
   });
 
+  console.log("res", traceIdResponse);
+
   const [loading, setLoading] = useState(false);
 
   //for persistence
-  useEffect(() => {
+  useLayoutEffect(() => {
     sessionStorage.setItem("traceIdsState", JSON.stringify(traceIdsState));
   }, [traceIdsState]);
 
-  // Persist `traceIdResponse` to sessionStorage whenever it changes
-  useEffect(() => {
+  useLayoutEffect(() => {
     sessionStorage.setItem("traceIdResponse", JSON.stringify(traceIdResponse));
   }, [traceIdResponse]);
 
