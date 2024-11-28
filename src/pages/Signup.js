@@ -117,7 +117,11 @@ const SignUp = () => {
                 {label}
               </label>
               <input
-                type={name.includes("password") ? "password" : "text"}
+                type={
+                  name.includes("password" || "confirmPassword")
+                    ? "password"
+                    : "text"
+                }
                 name={name}
                 value={formData[name]}
                 onChange={handleChange}

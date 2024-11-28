@@ -17,7 +17,7 @@ const Home = () => {
       <main className="bg-gray-400 min-h-screen flex flex-col">
         <div className="container mx-auto flex flex-grow">
           {/* Sidebar */}
-          <div className="w-1/4 bg-white text-black p-4 shadow-lg rounded-md">
+          <div className="w-1/4 bg-white mt-4 text-black p-4 shadow-lg rounded-md">
             <div className="mb-6 text-center">
               <img
                 src={logo}
@@ -48,7 +48,7 @@ const Home = () => {
           </div>
 
           {/* Main Content */}
-          <div className="flex-grow bg-white text-black p-6 ml-4 rounded-md shadow-lg">
+          <div className="flex-grow bg-white text-black p-6 ml-4 mt-4 rounded-md shadow-lg">
             {activeTab === "Vendor's Name" && (
               <div>
                 <UploadFile />

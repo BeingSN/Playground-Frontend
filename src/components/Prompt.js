@@ -12,12 +12,11 @@ const Prompt = () => {
   5. company url 
   6. Top-left image (header/logo) 
   for each of previous list item provide only one value`;
+
   const [inputValue, setInputValue] = useState(defaultText);
 
-  useEffect(() => {}, []);
   const [loading, setLoading] = useState(false);
   const [traceIdsState, setTraceIds] = useState([]);
-  console.log("traceid", traceIdsState);
 
   const [traceIdStatus, setTraceIdStatus] = useState({});
   console.log(traceIdStatus);
@@ -48,7 +47,6 @@ const Prompt = () => {
 
             const data = await response.json();
 
-            console.log("data", data);
             setTraceIdStatus((prevState) => ({
               ...prevState,
               [traceId]: data, // Store status of the traceId
@@ -193,7 +191,7 @@ const Prompt = () => {
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           defaultValue={defaultText}
-          className="w-full placeholder:text-black placeholder:p-1 h-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+          className="w-full placeholder:text-black placeholder:p-1 h-52 p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
           placeholder="Enter your prompt"
         />
       </div>

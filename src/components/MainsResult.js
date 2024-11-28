@@ -9,28 +9,25 @@ import { ENDPOINTS } from "../apiConfig";
 
 const MainsResult = () => {
   // State to hold table items, initially with one empty row
-  const [items, setItems] = useState([
-    {
-      prompt: "",
-      column: "",
-      showIcon: false,
-      children: [],
-      isTablePrompt: false, // Flag to mark this as a table prompt
-    },
-  ]);
-
-  console.log("states", items, setItems);
+  // const [items, setItems] = useState([
+  //   {
+  //     prompt: "",
+  //     column: "",
+  //     showIcon: false,
+  //     children: [],
+  //     isTablePrompt: false, // Flag to mark this as a table prompt
+  //   },
+  // ]);
 
   const [traceIdsState, setTraceIds] = useState([]);
 
   const [traceIdStatus, setTraceIdStatus] = useState({});
-  console.log("response", traceIdStatus);
+  console.log(traceIdStatus);
 
   const [loading, setLoading] = useState(false);
   console.log(loading, setLoading);
 
   const { traceIdsResponse } = useContext(GlobalStateContext);
-  console.log("response coming from context", traceIdsResponse);
 
   useEffect(() => {
     const checkTraceStatus = async () => {

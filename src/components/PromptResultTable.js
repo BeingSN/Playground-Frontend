@@ -18,16 +18,34 @@ const PromptResultTable = () => {
     },
   ]);
 
-  console.log("states", items);
+  console.log("prompts sending", items);
 
-  const [traceIdsState, setTraceIds] = useState([]);
+  // Restore traceIdsState from localStorage or initialize as empty array
+  const [traceIdsState, setTraceIds] = useState(() => {
+    // Load from sessionStorage if available
+    const storedState = sessionStorage.getItem("traceIdsState");
+    return storedState ? JSON.parse(storedState) : [];
+  });
 
-  const [traceIdResponse, setTraceIdResponse] = useState([]);
-  console.log("Api response in state", traceIdResponse);
+  // Restore traceIdResponse from localStorage or initialize as empty array
+
+  const [traceIdResponse, setTraceIdResponse] = useState(() => {
+    // Load from sessionStorage if available
+    const storedResponse = sessionStorage.getItem("traceIdResponse");
+    return storedResponse ? JSON.parse(storedResponse) : [];
+  });
 
   const [loading, setLoading] = useState(false);
 
-  // const { traceIdsResponse } = useContext(GlobalStateContext);
+  //for persistence
+  useEffect(() => {
+    sessionStorage.setItem("traceIdsState", JSON.stringify(traceIdsState));
+  }, [traceIdsState]);
+
+  // Persist `traceIdResponse` to sessionStorage whenever it changes
+  useEffect(() => {
+    sessionStorage.setItem("traceIdResponse", JSON.stringify(traceIdResponse));
+  }, [traceIdResponse]);
 
   useEffect(() => {
     const checkTraceStatus = async () => {
@@ -45,7 +63,6 @@ const PromptResultTable = () => {
             });
 
             const data = await response.json();
-            console.log("data", data);
 
             // Add data only once to traceIdResponse
             setTraceIdResponse((prevState) => {
@@ -101,6 +118,186 @@ const PromptResultTable = () => {
       checkTraceStatus();
     }
   }, [traceIdsState]);
+
+  //update state for default prompt and columns values
+  useEffect(() => {
+    const defaultItems = [
+      {
+        prompt: "Identify and return the 'Bill of Landing' from the invoice.",
+        column: "BL number",
+        showIcon: false,
+        children: [],
+        isTablePrompt: false,
+      },
+      {
+        prompt: "Return me the 'Catalog code / Description' for each item.",
+        column: "Catalog code / Description",
+        showIcon: false,
+        children: [],
+        isTablePrompt: false,
+      },
+      {
+        prompt: "Return me the 'Code' for each item.",
+        column: "Code",
+        showIcon: false,
+        children: [],
+        isTablePrompt: false,
+      },
+      {
+        prompt:
+          "Extract the 'company name' from the invoice, it is located usually on the top of the page and has a logo besides it.",
+        column: "Company Name",
+        showIcon: false,
+        children: [],
+        isTablePrompt: false,
+      },
+      {
+        prompt: 'Provide the "Customer Part Number".',
+        column: "Customer Part Number",
+        showIcon: false,
+        children: [],
+        isTablePrompt: false,
+      },
+      {
+        prompt: "Write down the D-P ORDER NO invoice number.",
+        column: "D-P Order Number",
+        showIcon: false,
+        children: [],
+        isTablePrompt: false,
+      },
+      {
+        prompt:
+          "Extract and return the 'Delivery Number' from the invoice. written below the 'Delivery Number'.",
+        column: "Delivery number",
+        showIcon: false,
+        children: [],
+        isTablePrompt: false,
+      },
+      {
+        prompt: "Return Extended Total for each.",
+        column: "Extended Amount",
+        showIcon: false,
+        children: [],
+        isTablePrompt: false,
+      },
+      {
+        prompt:
+          "Identify and return the 'Invoice Date', it is the date when this invoice was generated.",
+        column: "Invoice Date",
+        showIcon: false,
+        children: [],
+        isTablePrompt: false,
+      },
+      {
+        prompt: "Write down the invoice number written next to 'Invoice:'.",
+        column: "Invoice Number",
+        showIcon: false,
+        children: [],
+        isTablePrompt: false,
+      },
+      {
+        prompt: "Return me the 'Item code / Description' for each item.",
+        column: "Item Code",
+        showIcon: false,
+        children: [],
+        isTablePrompt: false,
+      },
+      {
+        prompt: "Return me the 'Description' for each item.",
+        column: "Item Description",
+        showIcon: false,
+        children: [],
+        isTablePrompt: false,
+      },
+      {
+        prompt:
+          "Items Table (item_table): All 'Items' in the items table of both invoices.",
+        column: "Items Table",
+        showIcon: false,
+        children: [],
+        isTablePrompt: false,
+      },
+      {
+        prompt: "Extract the 'Packing Slip' number from the invoice.",
+        column: "Packing Slip Number",
+        showIcon: false,
+        children: [],
+        isTablePrompt: false,
+      },
+      {
+        prompt: "What is the Customer PO number listed on this invoice?",
+        column: "Purchase order number",
+        showIcon: false,
+        children: [],
+        isTablePrompt: false,
+      },
+      {
+        prompt: "Return me the 'Qty' for each item.",
+        column: "Quantity",
+        showIcon: false,
+        children: [],
+        isTablePrompt: false,
+      },
+      {
+        prompt: 'Provide the "Sale Order Number".',
+        column: "Sales Order Number",
+        showIcon: false,
+        children: [],
+        isTablePrompt: false,
+      },
+      {
+        prompt: "Extract the Quantity shipped for each.",
+        column: "Shipped Qty",
+        showIcon: false,
+        children: [],
+        isTablePrompt: false,
+      },
+      {
+        prompt: "Extract and return the 'Merchandise' amount.",
+        column: "Subtotal",
+        showIcon: false,
+        children: [],
+        isTablePrompt: false,
+      },
+      {
+        prompt: "Provide the surcharge amount for each item.",
+        column: "Surcharge",
+        showIcon: false,
+        children: [],
+        isTablePrompt: false,
+      },
+      {
+        prompt: "Extract and return only the HST Amount.",
+        column: "Tax Amount",
+        showIcon: false,
+        children: [],
+        isTablePrompt: false,
+      },
+      {
+        prompt: "What is 'Total' in the invoice.",
+        column: "Total Amount",
+        showIcon: false,
+        children: [],
+        isTablePrompt: false,
+      },
+      {
+        prompt: "Return me the 'Rate' for each item.",
+        column: "Unit Price",
+        showIcon: false,
+        children: [],
+        isTablePrompt: false,
+      },
+      {
+        prompt: 'Return the "Your Reference" Number. Trim "000 - OP".',
+        column: "Your Reference No",
+        showIcon: false,
+        children: [],
+        isTablePrompt: false,
+      },
+    ];
+
+    setItems(defaultItems);
+  }, []);
 
   const uploadedFiles = useSelector((state) => {
     return state?.file?.files;
@@ -169,119 +366,6 @@ const PromptResultTable = () => {
     }
     setItems(updatedItems);
   };
-
-  // const handleSubmit = async () => {
-  //   const traceIdsList = []; // Temporary array to collect all trace IDs.
-
-  //   // Check if all items have valid prompt and column
-  //   for (const item of items) {
-  //     if (!item.prompt || !item.column) {
-  //       toast.error("Please fill the prompt and column before executing.", {
-  //         className: "bg-red-100 text-red-600",
-  //         position: "top-right",
-  //         autoClose: 3000,
-  //         theme: "colored",
-  //         icon: "🚨",
-  //       });
-  //       return; // Exit the function early if validation fails
-  //     }
-  //   }
-
-  //   if (!uploadedFiles || uploadedFiles.length === 0) {
-  //     toast.error("Please upload at least one file before executing.", {
-  //       className: "bg-red-100 text-red-600",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "🚨",
-  //     });
-  //     return; // Exit the function early
-  //   }
-
-  //   // Iterate over each file and make an API call for each one
-  //   for (const file of uploadedFiles) {
-  //     const formData = new FormData();
-
-  //     if (!(file instanceof File)) {
-  //       console.error("The file object is not a valid File instance");
-  //       return;
-  //     }
-
-  //     // Construct the dynamic query payload
-  //     const payload = {
-  //       Queries: items.map((item) => {
-  //         if (item.isTablePrompt) {
-  //           return {
-  //             Table: {
-  //               query: {
-  //                 Text: item.prompt,
-  //                 Alias: item.column,
-  //               },
-  //               queries: item.children.map((child) => ({
-  //                 Text: child.prompt,
-  //                 Alias: child.column,
-  //               })),
-  //             },
-  //           };
-  //         } else {
-  //           return {
-  //             Text: item.prompt,
-  //             Alias: item.column,
-  //           };
-  //         }
-  //       }),
-  //     };
-
-  //     formData.append("files", file); // Append the File object itself
-  //     formData.append("query", JSON.stringify(payload));
-  //     formData.append("enable_validation", "False");
-
-  //     // Debugging: Log the FormData contents to ensure correct structure
-  //     for (const [key, value] of formData.entries()) {
-  //       console.log(`${key}:`, value);
-  //     }
-
-  //     try {
-  //       setLoading(true);
-
-  //       const response = await fetch(ENDPOINTS.QNA_ASYNC, {
-  //         method: "POST",
-  //         headers: {
-  //           Authorization:
-  //             "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
-  //         },
-  //         body: formData, // Send the FormData object in the request body
-  //       });
-
-  //       if (!response.ok) {
-  //         setLoading(false);
-  //         throw new Error(`Failed to upload file: ${file.name}`);
-  //       }
-
-  //       const result = await response.json();
-
-  //       if (result && result.trace_id) {
-  //         setLoading(false);
-  //         traceIdsList.push(result.trace_id); // Add to the temporary array
-  //       }
-  //       console.log(`Success for file ${file.name}:`, result);
-  //     } catch (error) {
-  //       console.error(`Error:`, error.message);
-  //       setLoading(false);
-  //       toast.error(`${error.message}`, {
-  //         className: "bg-green-100 text-white",
-  //         position: "top-right",
-  //         autoClose: 3000,
-  //         theme: "colored",
-  //         icon: "🚀",
-  //       });
-  //     }
-  //   }
-
-  //   // Update the local state with all trace IDs after all calls are done
-  //   setTraceIds((prevState) => [...prevState, ...traceIdsList]);
-  //   console.log("All trace IDs:", traceIdsList);
-  // };
 
   const handleSubmit = async () => {
     const traceIdsList = []; // Temporary array to collect all trace IDs.
@@ -420,7 +504,12 @@ const PromptResultTable = () => {
                             handleInputChange(index, "prompt", e.target.value)
                           }
                           className="border p-2 w-full"
-                          placeholder="Enter prompt"
+                          // placeholder="Enter prompt"
+                          placeholder={
+                            item.isTablePrompt
+                              ? "Enter Table Prompt"
+                              : "Enter Prompt"
+                          }
                         />
                       </td>
                       <td className="px-4 py-2">
@@ -431,7 +520,11 @@ const PromptResultTable = () => {
                             handleInputChange(index, "column", e.target.value)
                           }
                           className="border p-2 w-full"
-                          placeholder="Enter column"
+                          placeholder={
+                            item.isTablePrompt
+                              ? "Enter Table Column"
+                              : "Enter Column"
+                          }
                         />
                       </td>
                     </tr>

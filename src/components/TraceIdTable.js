@@ -16,7 +16,6 @@ const TraceIdTable = ({
   traceIdResponse,
   setTraceIdResponse,
 }) => {
-  console.log("file", files);
   // State Management
   const [items, setItems] = useState([
     {
@@ -29,6 +28,7 @@ const TraceIdTable = ({
     },
   ]);
   const [isProcessing, setIsProcessing] = useState(false);
+  console.log("api response", traceIdResponse);
 
   // Redux file selector
   const uploadedFiles = useSelector((state) => state?.file?.files);
@@ -121,8 +121,6 @@ const TraceIdTable = ({
 
         // Check the trace status for the new trace ID
 
-        toast.success("Prompt executing, please wait for response.");
-
         // Check final status
         if (traceData.status === "fulfilled" || traceData.status === "failed") {
           currentStatus = traceData.status;
@@ -155,7 +153,14 @@ const TraceIdTable = ({
 
     // Max retries reached
     if (retries >= MAX_RETRIES) {
-      console.log(`Max retries reached for trace ID ${newTraceId}`);
+      toast.error(`Max retries reached for trace ID ${newTraceId}`, {
+        className: "bg-red-100 text-red-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "🚨",
+      });
+      return;
     }
   };
 
@@ -297,7 +302,7 @@ const TraceIdTable = ({
 
   const handleFailedSubmit = async (executingIndex, files) => {
     const fileName = files[0];
-    console.log("fileinsidefailed", fileName);
+
     if (!uploadedFiles?.length) {
       toast.error("No files uploaded");
       return;
@@ -586,7 +591,7 @@ const TraceIdTable = ({
                               handleInputChange(index, "prompt", e.target.value)
                             }
                             className="border p-2 w-full"
-                            placeholder="Enter prompt"
+                            placeholder={"Enter Prompt"}
                           />
                         </td>
                         <td className="px-4 py-2">
@@ -597,7 +602,7 @@ const TraceIdTable = ({
                               handleInputChange(index, "column", e.target.value)
                             }
                             className="border p-2 w-full"
-                            placeholder="Enter column"
+                            placeholder={"Enter Column"}
                           />
                         </td>
                         {/* <td className="px-4 py-2">
