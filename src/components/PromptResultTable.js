@@ -18,7 +18,17 @@ const PromptResultTable = () => {
     },
   ]);
 
-  console.log("prompts sending", items);
+  const [authToken, setAuthToken] = useState("");
+  console.log(authToken);
+
+  useEffect(() => {
+    const userToken = localStorage.getItem("authToken");
+    if (userToken) {
+      setAuthToken(userToken);
+    }
+  }, []);
+
+  //Persistace on frontend
 
   // Restore traceIdsState from localStorage or initialize as empty array
   const [traceIdsState, setTraceIds] = useState(() => {
@@ -28,7 +38,6 @@ const PromptResultTable = () => {
   });
 
   // Restore traceIdResponse from localStorage or initialize as empty array
-
   const [traceIdResponse, setTraceIdResponse] = useState(() => {
     // Load from sessionStorage if available
     const storedResponse = sessionStorage.getItem("traceIdResponse");
@@ -634,6 +643,7 @@ const PromptResultTable = () => {
               <button
                 onClick={handleSubmit}
                 className="px-4 py-2 bg-blue-600 text-white rounded-md"
+                disabled={loading}
               >
                 {loading ? "Executing..." : "Execute"}
               </button>

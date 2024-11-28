@@ -9,19 +9,10 @@ import { ENDPOINTS } from "../apiConfig";
 
 const MainsResult = () => {
   // State to hold table items, initially with one empty row
-  // const [items, setItems] = useState([
-  //   {
-  //     prompt: "",
-  //     column: "",
-  //     showIcon: false,
-  //     children: [],
-  //     isTablePrompt: false, // Flag to mark this as a table prompt
-  //   },
-  // ]);
 
   const [traceIdsState, setTraceIds] = useState([]);
-
   const [traceIdStatus, setTraceIdStatus] = useState({});
+
   console.log(traceIdStatus);
 
   const [loading, setLoading] = useState(false);
@@ -30,8 +21,88 @@ const MainsResult = () => {
   const { traceIdsResponse } = useContext(GlobalStateContext);
 
   useEffect(() => {
+    const storedTraceIdsResponse = sessionStorage.getItem(
+      "vendornameTraceIdsResponse"
+    );
+    if (storedTraceIdsResponse) {
+      setTraceIdStatus(JSON.parse(storedTraceIdsResponse)); // Set traceIdStatus from sessionStorage
+      const storedTraceIds = Object.keys(JSON.parse(storedTraceIdsResponse));
+      setTraceIds(storedTraceIds); // Set traceIds from sessionStorage
+    }
+  }, []);
+
+  // Save traceIdsResponse to sessionStorage whenever it changes
+  useEffect(() => {
+    if (Object.keys(traceIdsResponse).length > 0) {
+      console.log("Saving to sessionStorage:", traceIdsResponse);
+      sessionStorage.setItem(
+        "vendornameTraceIdsResponse",
+        JSON.stringify(traceIdsResponse)
+      );
+    }
+  }, [traceIdsResponse]); // Runs every time traceIdsResponse is updated
+
+  // Fetch trace status updates
+  useEffect(() => {
     const checkTraceStatus = async () => {
-      // Create a function to check a single trace ID
+      const checkSingleTraceId = async (traceId) => {
+        let status = "in_progress"; // Initial status
+
+        while (status === "in_progress") {
+          try {
+            const response = await fetch(ENDPOINTS.TRACE_ID(traceId), {
+              method: "GET",
+              headers: {
+                Authorization: `Bearer YOUR_API_KEY`,
+              },
+            });
+
+            const data = await response.json();
+            console.log("API response:", data); // Log API response
+            setTraceIdStatus((prevState) => ({
+              ...prevState,
+              [traceId]: data,
+            }));
+
+            if (data.status === "fulfilled") {
+              status = "fulfilled";
+              setTraceIds((prevState) =>
+                prevState.filter((id) => id !== traceId)
+              );
+            } else if (data.status === "failed") {
+              status = "failed";
+              setTraceIds((prevState) =>
+                prevState.filter((id) => id !== traceId)
+              );
+              console.log(`Trace ID ${traceId} has failed.`);
+            }
+          } catch (error) {
+            console.error(`Error checking trace ID ${traceId}:`, error);
+          }
+
+          await new Promise((resolve) => setTimeout(resolve, 35000)); // Wait for 35 seconds before rechecking
+        }
+      };
+
+      if (traceIdsState.length > 0) {
+        const promises = [];
+        for (let i = 0; i < traceIdsState.length; i++) {
+          promises.push(checkSingleTraceId(traceIdsState[i]));
+        }
+
+        while (promises.length > 0) {
+          await Promise.all(promises.splice(0, 5)); // Process up to 5 traces at once
+        }
+      }
+    };
+
+    if (traceIdsState.length > 0) {
+      checkTraceStatus(); // Start checking statuses if traceIdsState is not empty
+    }
+  }, [traceIdsState]);
+
+  useEffect(() => {
+    const checkTraceStatus = async () => {
       const checkSingleTraceId = async (traceId) => {
         let status = "in_progress"; // Initial status
 
@@ -45,11 +116,11 @@ const MainsResult = () => {
             });
 
             const data = await response.json();
-
             setTraceIdStatus((prevState) => ({
               ...prevState,
               [traceId]: data, // Store status of the traceId
             }));
+
             // If status is fulfilled, remove the trace ID from the list
             if (data.status === "fulfilled") {
               status = "fulfilled";
@@ -57,34 +128,34 @@ const MainsResult = () => {
                 prevState.filter((id) => id !== traceId)
               );
             } else if (data.status === "failed") {
-              // If status is failed, remove the trace ID from the list
               status = "failed";
               setTraceIds((prevState) =>
                 prevState.filter((id) => id !== traceId)
               );
               console.log(`Trace ID ${traceId} has failed.`);
             } else {
-              // If status is in_progress, continue checking
+              // If status is still in_progress, continue checking
               console.log(`Trace ID ${traceId} is still in progress.`);
             }
           } catch (error) {
             console.error(`Error checking trace ID ${traceId}:`, error);
           }
 
-          // Wait for 15 seconds before checking again
+          // Wait for 35 seconds before checking again
           await new Promise((resolve) => setTimeout(resolve, 35000));
         }
       };
 
-      // Create an array of promises to check the trace IDs concurrently
-      const promises = [];
-      for (let i = 0; i < traceIdsState.length; i++) {
-        promises.push(checkSingleTraceId(traceIdsState[i]));
-      }
+      if (traceIdsState.length > 0) {
+        const promises = [];
+        for (let i = 0; i < traceIdsState.length; i++) {
+          promises.push(checkSingleTraceId(traceIdsState[i]));
+        }
 
-      // Limit concurrency by only running `maxConcurrentRequests` at once
-      while (promises.length > 0) {
-        await Promise.all(promises.splice(0, 5)); // Limit to 5 concurrent requests at a time
+        // Run API calls concurrently, but with a max of 5 at a time
+        while (promises.length > 0) {
+          await Promise.all(promises.splice(0, 5));
+        }
       }
     };
 

@@ -197,7 +197,8 @@ const Prompt = () => {
       </div>
       <button
         onClick={handleSubmit}
-        className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 w-full rounded-md"
+        className="bg-blue-700 hover:bg-blue-600 text-white font-bold py-2 px-4 w-full rounded-md"
+        disabled={loading}
       >
         {loading ? "Executing..." : "Execute"}
       </button>
