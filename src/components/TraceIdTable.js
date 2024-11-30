@@ -4,6 +4,8 @@ import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import axios from "axios";
 
+import PromptSqlGenerator from "./PromptSqlGenerator";
+
 const TraceIdTable = ({
   index,
   traceId,
@@ -15,8 +17,10 @@ const TraceIdTable = ({
   files,
   traceIdResponse,
   setTraceIdResponse,
+  data,
 }) => {
   // State Management
+
   const [items, setItems] = useState([
     {
       prompt: "",
@@ -27,13 +31,76 @@ const TraceIdTable = ({
       children: [],
     },
   ]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const [columnType, setColumnType] = useState("");
+
   const [isProcessing, setIsProcessing] = useState(false);
-  console.log("api response", traceIdResponse);
+
+  const [promptSqlQueryItems, setPromptSqlQueriesItems] = useState([]);
+  console.log("fulfiled items for sql", promptSqlQueryItems);
+
+  useEffect(() => {
+    setPromptSqlQueriesItems(fulfilledData);
+  }, [fulfilledData]);
 
   // Redux file selector
   const uploadedFiles = useSelector((state) => state?.file?.files);
 
   // Process fulfilled data
+  // useEffect(() => {
+  //   if (
+  //     status === "fulfilled" &&
+  //     fulfilledData &&
+  //     Array.isArray(fulfilledData)
+  //   ) {
+  //     const processFulfilledData = (data) => {
+  //       return data.flatMap((item, idx) => {
+  //         const processedItems = [];
+
+  //         if (item) {
+  //           // Process main item for non-table responses
+  //           if (item.text && item.alias) {
+  //             processedItems.push({
+  //               prompt: query[idx]?.Text || "",
+  //               column: item.alias || "",
+  //               showIcon: false,
+  //               isTablePrompt: false,
+  //               result: item.text || "",
+  //             });
+  //           }
+
+  //           // Process table data if available
+  //           if (item.table && Array.isArray(item.table)) {
+  //             item.table.forEach((row) => {
+  //               row.forEach((nestedItem) => {
+  //                 // Map the prompt using the alias from the query array
+  //                 const queryPrompt =
+  //                   query[idx]?.Table?.queries?.find(
+  //                     (q) => q.Alias === nestedItem.alias
+  //                   )?.Text || "";
+
+  //                 processedItems.push({
+  //                   prompt: queryPrompt, // Use the Text from the query object
+  //                   column: nestedItem.alias || "",
+  //                   showIcon: false,
+  //                   isTablePrompt: true, // Mark as table data
+  //                   result: nestedItem.text || "", // Use the text from the nested item
+  //                 });
+  //               });
+  //             });
+  //           }
+  //         }
+
+  //         return processedItems;
+  //       });
+  //     };
+
+  //     const processedItems = processFulfilledData(fulfilledData);
+  //     setItems(processedItems);
+  //   }
+  // }, [status, fulfilledData, query]);
+
   useEffect(() => {
     if (
       status === "fulfilled" &&
@@ -46,14 +113,47 @@ const TraceIdTable = ({
 
           if (item) {
             // Process main item for non-table responses
+            // Handle array text for table-like data
             if (item.text && item.alias) {
-              processedItems.push({
-                prompt: query[idx]?.Text || "",
-                column: item.alias || "",
-                showIcon: false,
-                isTablePrompt: false,
-                result: item.text || "",
-              });
+              if (Array.isArray(item.text)) {
+                // Specifically handle array of objects (like Items Table)
+                if (
+                  item.text.length > 0 &&
+                  typeof item.text[0] === "object" &&
+                  item.text[0].hasOwnProperty("catalog_code_/_description")
+                ) {
+                  // Extract catalog_code_/_description
+                  const extractedDescriptions = item.text
+                    .map((row) => row["catalog_code_/_description"])
+                    .join(", ");
+
+                  processedItems.push({
+                    prompt: query[idx]?.Text || "",
+                    column: item.alias || "",
+                    showIcon: false,
+                    isTablePrompt: false,
+                    result: extractedDescriptions,
+                  });
+                } else {
+                  // Fallback for other array types
+                  processedItems.push({
+                    prompt: query[idx]?.Text || "",
+                    column: item.alias || "",
+                    showIcon: false,
+                    isTablePrompt: false,
+                    result: item.text.join(", "),
+                  });
+                }
+              } else {
+                // Regular string text handling
+                processedItems.push({
+                  prompt: query[idx]?.Text || "",
+                  column: item.alias || "",
+                  showIcon: false,
+                  isTablePrompt: false,
+                  result: item.text || "",
+                });
+              }
             }
 
             // Process table data if available
@@ -67,11 +167,11 @@ const TraceIdTable = ({
                     )?.Text || "";
 
                   processedItems.push({
-                    prompt: queryPrompt, // Use the Text from the query object
+                    prompt: queryPrompt,
                     column: nestedItem.alias || "",
                     showIcon: false,
-                    isTablePrompt: true, // Mark as table data
-                    result: nestedItem.text || "", // Use the text from the nested item
+                    isTablePrompt: true,
+                    result: nestedItem.text || "",
                   });
                 });
               });
@@ -87,7 +187,81 @@ const TraceIdTable = ({
     }
   }, [status, fulfilledData, query]);
 
+  // useEffect(() => {
+  //   if (
+  //     status === "fulfilled" &&
+  //     fulfilledData &&
+  //     Array.isArray(fulfilledData)
+  //   ) {
+  //     const processFulfilledData = (data) => {
+  //       return data.flatMap((item, idx) => {
+  //         const processedItems = [];
+
+  //         if (item) {
+  //           // Process non-table responses
+  //           if (item.text && typeof item.text === "string" && item.alias) {
+  //             processedItems.push({
+  //               prompt: query[idx]?.Text || "",
+  //               column: item.alias || "",
+  //               showIcon: false,
+  //               isTablePrompt: false,
+  //               result: item.text || "",
+  //             });
+  //           }
+
+  //           // Process table responses
+  //           if (item.text && Array.isArray(item.text)) {
+  //             // Add individual rows as prompts
+  //             item.text.forEach((row) => {
+  //               const catalogDescription =
+  //                 row["catalog_code_/_description"] || "Unknown Description";
+
+  //               processedItems.push({
+  //                 prompt: query[idx]?.Text || "Table Data",
+  //                 column: item.alias || "Catalog Code / Description",
+  //                 showIcon: item.showIcon || false,
+  //                 isTablePrompt: true,
+  //                 result: catalogDescription,
+  //               });
+  //             });
+
+  //             // Add entire table as a formatted string
+  //             if (item.alias) {
+  //               const tableData = item.text
+  //                 .map(
+  //                   (row, rowIndex) =>
+  //                     `${rowIndex + 1}. ${
+  //                       row["catalog_code_/_description"]
+  //                     } (Code: ${row.code}, Unit Price: ${
+  //                       row.unit_price
+  //                     }, Discount: ${row.discount}, Net Amount: ${
+  //                       row.net_amount
+  //                     })`
+  //                 )
+  //                 .join("\n");
+
+  //               processedItems.push({
+  //                 prompt: query[idx]?.Text || "Table Data",
+  //                 column: item.alias || "Items Table",
+  //                 showIcon: false,
+  //                 isTablePrompt: true,
+  //                 result: tableData, // Formatted table rows as readable text
+  //               });
+  //             }
+  //           }
+  //         }
+
+  //         return processedItems;
+  //       });
+  //     };
+
+  //     const processedItems = processFulfilledData(fulfilledData);
+  //     setItems(processedItems);
+  //   }
+  // }, [status, fulfilledData, query]);
+
   // Trace Status Checking
+
   const checkTraceStatus = async (index, newTraceId) => {
     const MAX_RETRIES = 10;
     let retries = 0;
@@ -392,6 +566,31 @@ const TraceIdTable = ({
     ]);
   };
 
+  const generatePromptSqlQuery = (state) => {
+    // Check if any object in the state array has isTablePrompt === true
+    let isTablePrompt = false;
+
+    for (let i = 0; i < state.length; i++) {
+      if (state[i].isTablePrompt) {
+        isTablePrompt = true;
+        break; // Exit the loop as soon as we find a match
+      }
+    }
+
+    // Set columnType based on the result of the check
+    if (isTablePrompt) {
+      setColumnType("Table");
+    } else {
+      setColumnType("Common");
+    }
+
+    setIsModalOpen(true); // Show the modal
+  };
+
+  // Close the modal
+  const closeModal = () => {
+    setIsModalOpen(false);
+  };
   return (
     <div className="trace-id-table mt-10 p-4 border rounded-md shadow">
       <div className="flex flex-col items-center justify-center">
@@ -545,17 +744,32 @@ const TraceIdTable = ({
                 <button className="px-4 py-2 bg-purple-500 text-white rounded-md">
                   Results
                 </button>
+
+                <button
+                  onClick={() => generatePromptSqlQuery(items, index)}
+                  className="px-4 py-2 bg-amber-500 text-white rounded-md hover:bg-amber-600"
+                >
+                  Create Prompts
+                </button>
                 <button
                   onClick={() => handleSubmit(index, files)}
                   disabled={isProcessing}
                   className={`px-4 py-2 bg-blue-600 text-white rounded-md ${
-                    isProcessing ? "opacity-50 cursor-not-allowed" : ""
+                    isProcessing
+                      ? "opacity-50 cursor-not-allowed"
+                      : "hover:bg-blue-700"
                   }`}
                 >
                   {isProcessing ? "Processing..." : "Execute"}
                 </button>
               </div>
             </div>
+            <PromptSqlGenerator
+              isOpen={isModalOpen}
+              closeModal={closeModal}
+              columnType={columnType}
+              item={data}
+            />
           </div>
         </div>
       )}

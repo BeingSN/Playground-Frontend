@@ -28,28 +28,47 @@ const UploadFile = () => {
   //   }
   // };
 
+  // const handleFileChange = (event) => {
+  //   const selectedFiles = Array.from(event.target.files);
+
+  //   // Reset the file input value
+  //   event.target.value = null;
+
+  //   // Limit the total number of files
+  //   if (selectedFiles.length + files.length > 50) {
+  //     alert("You can only upload up to 50 files!");
+  //   } else {
+  //     setFiles([...files, ...selectedFiles]); // Update local state
+  //     dispatch(setUploadFiles([...files, ...selectedFiles])); // Dispatch the updated file metadata to Redux
+
+  //     const updatedFiles = selectedFiles.map((file) => ({
+  //       id: Date.now() + Math.random(), // Unique identifier
+  //       name: file.name,
+  //       size: file.size,
+  //       type: file.type,
+  //       url: URL.createObjectURL(file),
+  //     }));
+  //     dispatch(setTableFileUpload([...files, ...updatedFiles]));
+  //   }
+  // };
+
   const handleFileChange = (event) => {
     const selectedFiles = Array.from(event.target.files);
 
     // Reset the file input value
     event.target.value = null;
 
-    // Limit the total number of files
-    if (selectedFiles.length + files.length > 50) {
-      alert("You can only upload up to 50 files!");
-    } else {
-      setFiles([...files, ...selectedFiles]); // Update local state
-      dispatch(setUploadFiles([...files, ...selectedFiles])); // Dispatch the updated file metadata to Redux
+    setFiles([...files, ...selectedFiles]); // Update local state
+    dispatch(setUploadFiles([...files, ...selectedFiles])); // Dispatch the updated file metadata to Redux
 
-      const updatedFiles = selectedFiles.map((file) => ({
-        id: Date.now() + Math.random(), // Unique identifier
-        name: file.name,
-        size: file.size,
-        type: file.type,
-        url: URL.createObjectURL(file),
-      }));
-      dispatch(setTableFileUpload([...files, ...updatedFiles]));
-    }
+    const updatedFiles = selectedFiles.map((file) => ({
+      id: Date.now() + Math.random(), // Unique identifier
+      name: file.name,
+      size: file.size,
+      type: file.type,
+      url: URL.createObjectURL(file),
+    }));
+    dispatch(setTableFileUpload([...files, ...updatedFiles]));
   };
 
   const uploadedFiles = useSelector((state) => state.file.files);

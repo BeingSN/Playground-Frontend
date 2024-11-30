@@ -6,6 +6,8 @@ import TraceIdTable from "./TraceIdTable";
 import { ENDPOINTS } from "../apiConfig";
 import axios from "axios";
 
+import ParentTableSqlGenerator from "./ParentTableSqlGenerator";
+
 const PromptResultTable = () => {
   // State to hold table items, initially with one empty row
   const [items, setItems] = useState([
@@ -17,6 +19,9 @@ const PromptResultTable = () => {
       isTablePrompt: false, // Flag to mark this as a table prompt
     },
   ]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  console.log("modal", isModalOpen);
+  console.log("items", items);
 
   const [authToken, setAuthToken] = useState("");
   console.log(authToken);
@@ -467,6 +472,27 @@ const PromptResultTable = () => {
     }
   };
 
+  const generatePromptSqlQuery = (state) => {
+    // Check if any object in the state array has isTablePrompt === true
+    let isTablePrompt = false;
+
+    for (let i = 0; i < state.length; i++) {
+      if (state[i].isTablePrompt) {
+        // eslint-disable-next-line no-unused-vars
+        isTablePrompt = true;
+        break; // Exit the loop as soon as we find a match
+      }
+    }
+
+    // Set columnType based on the result of the check
+
+    setIsModalOpen(true); // Show the modal
+  };
+
+  const closeModal = () => {
+    setIsModalOpen(false);
+  };
+
   return (
     <>
       <div className="">
@@ -626,12 +652,23 @@ const PromptResultTable = () => {
                 Results
               </button>
               <button
+                onClick={() => generatePromptSqlQuery(items)}
+                className="px-4 py-2 bg-amber-500 text-white rounded-md hover:bg-amber-600"
+              >
+                Create Prompts
+              </button>
+              <button
                 onClick={handleSubmit}
                 className="px-4 py-2 bg-blue-600 text-white rounded-md"
                 disabled={loading}
               >
                 {loading ? "Executing..." : "Execute"}
               </button>
+              <ParentTableSqlGenerator
+                isOpen={isModalOpen}
+                closeModal={closeModal}
+                item={items}
+              />
             </div>
           </div>
         </div>
@@ -656,6 +693,7 @@ const PromptResultTable = () => {
               files={files}
               traceIdResponse={traceIdResponse}
               setTraceIdResponse={setTraceIdResponse}
+              data={data}
             />
           );
         })}

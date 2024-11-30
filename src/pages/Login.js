@@ -77,7 +77,7 @@ const SignIn = () => {
 
       const userDocRef = doc(db, "Users", user.uid);
       const userDocSnapshot = await getDoc(userDocRef);
-      debugger;
+
       if (userDocSnapshot.exists()) {
         const userData = userDocSnapshot.data();
 
