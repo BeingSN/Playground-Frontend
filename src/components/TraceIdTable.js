@@ -38,7 +38,8 @@ const TraceIdTable = ({
   const [isProcessing, setIsProcessing] = useState(false);
 
   const [promptSqlQueryItems, setPromptSqlQueriesItems] = useState([]);
-  console.log("fulfiled items for sql", promptSqlQueryItems);
+  console.log("trace resp", traceIdResponse);
+  console.log(promptSqlQueryItems);
 
   useEffect(() => {
     setPromptSqlQueriesItems(fulfilledData);
@@ -613,7 +614,8 @@ const TraceIdTable = ({
     }
   };
 
-  const handleClear = () => {
+  const handleClear = (index, traceId) => {
+    console.log("traceId in handleClear", traceId);
     setItems([
       {
         prompt: "",
@@ -624,6 +626,21 @@ const TraceIdTable = ({
         children: [],
       },
     ]);
+    setTraceIdResponse((prevState) => {
+      const updatedState = [...prevState]; // Copy of the previous state
+
+      // Replace element at the index with the new traceId and data
+      updatedState.splice(index, 1);
+
+      return updatedState; // Return updated state to trigger re-render
+    });
+    toast.success("Table removed successfully", {
+      className: "bg-green-100 text-white",
+      position: "top-right",
+      autoClose: 3000,
+      theme: "colored",
+      icon: "🚀",
+    });
   };
 
   const generatePromptSqlQuery = (state) => {
@@ -796,7 +813,7 @@ const TraceIdTable = ({
               </div>
               <div className="flex gap-4">
                 <button
-                  onClick={handleClear}
+                  onClick={() => handleClear(index, traceId)}
                   className="px-4 py-2 bg-black text-white rounded-md"
                 >
                   Clear
