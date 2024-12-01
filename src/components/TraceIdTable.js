@@ -262,12 +262,86 @@ const TraceIdTable = ({
 
   // Trace Status Checking
 
+  // const checkTraceStatus = async (index, newTraceId) => {
+  //   const MAX_RETRIES = 10;
+  //   let retries = 0;
+  //   let currentStatus = "in_progress";
+
+  //   while (currentStatus === "in_progress" && retries < MAX_RETRIES) {
+  //     try {
+  //       const response = await axios.get(
+  //         `https://dev-llm.hachiai.com/slm/v1/trace_id/${newTraceId}`,
+  //         {
+  //           headers: {
+  //             Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
+  //           },
+  //         }
+  //       );
+
+  //       const traceData = response.data;
+
+  //       // Update trace ID response at the specified index
+  //       setTraceIdResponse((prevState) => {
+  //         const updatedState = [...prevState]; // Copy of the previous state
+
+  //         // Replace element at the index with the new traceId and data
+  //         updatedState.splice(index, 1, {
+  //           traceId: newTraceId, // Use the trace_id from the response
+  //           data: traceData, // Full response data
+  //         });
+
+  //         return updatedState; // Return updated state to trigger re-render
+  //       });
+
+  //       // Check the trace status for the new trace ID
+
+  //       // Check final status
+  //       if (traceData.status === "fulfilled" || traceData.status === "failed") {
+  //         currentStatus = traceData.status;
+
+  //         // If failed, reset items to initial state
+  //         if (currentStatus === "failed") {
+  //           setItems([
+  //             {
+  //               prompt: "",
+  //               column: "",
+  //               result: "",
+  //               showIcon: false,
+  //               isTablePrompt: false,
+  //               children: [],
+  //             },
+  //           ]);
+  //         }
+  //         break;
+  //       }
+
+  //       // Wait and retry
+  //       await new Promise((resolve) => setTimeout(resolve, 20000));
+  //       retries++;
+  //     } catch (error) {
+  //       console.error(`Error checking trace ID ${newTraceId}:`, error);
+  //       retries++;
+  //       await new Promise((resolve) => setTimeout(resolve, 20000));
+  //     }
+  //   }
+
+  //   // Max retries reached
+  //   if (retries >= MAX_RETRIES) {
+  //     toast.error(`Max retries reached for trace ID ${newTraceId}`, {
+  //       className: "bg-red-100 text-red-600",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "🚨",
+  //     });
+  //     return;
+  //   }
+  // };
+
   const checkTraceStatus = async (index, newTraceId) => {
-    const MAX_RETRIES = 10;
-    let retries = 0;
     let currentStatus = "in_progress";
 
-    while (currentStatus === "in_progress" && retries < MAX_RETRIES) {
+    while (currentStatus === "in_progress") {
       try {
         const response = await axios.get(
           `https://dev-llm.hachiai.com/slm/v1/trace_id/${newTraceId}`,
@@ -294,8 +368,6 @@ const TraceIdTable = ({
         });
 
         // Check the trace status for the new trace ID
-
-        // Check final status
         if (traceData.status === "fulfilled" || traceData.status === "failed") {
           currentStatus = traceData.status;
 
@@ -317,24 +389,12 @@ const TraceIdTable = ({
 
         // Wait and retry
         await new Promise((resolve) => setTimeout(resolve, 20000));
-        retries++;
       } catch (error) {
         console.error(`Error checking trace ID ${newTraceId}:`, error);
-        retries++;
+
+        // Optional: Handle retry delay for transient issues
         await new Promise((resolve) => setTimeout(resolve, 20000));
       }
-    }
-
-    // Max retries reached
-    if (retries >= MAX_RETRIES) {
-      toast.error(`Max retries reached for trace ID ${newTraceId}`, {
-        className: "bg-red-100 text-red-600",
-        position: "top-right",
-        autoClose: 3000,
-        theme: "colored",
-        icon: "🚨",
-      });
-      return;
     }
   };
 

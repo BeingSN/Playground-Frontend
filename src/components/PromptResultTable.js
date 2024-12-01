@@ -741,6 +741,19 @@ const PromptResultTable = () => {
     setIsModalOpen(false);
   };
 
+  const handleClear = () => {
+    setItems([
+      {
+        prompt: "",
+        column: "",
+        result: "",
+        showIcon: false,
+        isTablePrompt: false,
+        children: [],
+      },
+    ]);
+  };
+
   return (
     <>
       <div className="">
@@ -893,7 +906,10 @@ const PromptResultTable = () => {
               </button>
             </div>
             <div className="flex gap-4">
-              <button className="px-4 py-2 bg-black text-white rounded-md">
+              <button
+                onClick={handleClear}
+                className="px-4 py-2 bg-black text-white rounded-md"
+              >
                 Clear
               </button>
               <button className="px-4 py-2 bg-purple-500 text-white rounded-md">
