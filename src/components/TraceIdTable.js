@@ -5,6 +5,7 @@ import { toast } from "react-toastify";
 import axios from "axios";
 
 import PromptSqlGenerator from "./PromptSqlGenerator";
+import { ENDPOINTS } from "../apiConfig";
 
 const TraceIdTable = ({
   index,
@@ -345,7 +346,8 @@ const TraceIdTable = ({
     while (currentStatus === "in_progress") {
       try {
         const response = await axios.get(
-          `https://dev-llm.hachiai.com/slm/v1/trace_id/${newTraceId}`,
+          // `https://dev-llm.hachiai.com/slm/v1/trace_id/${newTraceId}`,
+          `${ENDPOINTS.TRACE_ID(newTraceId)}`,
           {
             headers: {
               Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
@@ -499,17 +501,13 @@ const TraceIdTable = ({
       formData.append("files", fileExist);
       formData.append("query", JSON.stringify(payload));
 
-      const response = await fetch(
-        "https://dev-llm.hachiai.com/slm/v1/llm/qna/async",
-        {
-          method: "POST",
-          headers: {
-            Authorization:
-              "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
-          },
-          body: formData,
-        }
-      );
+      const response = await fetch(`${ENDPOINTS.QNA_ASYNC}`, {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+        },
+        body: formData,
+      });
 
       if (!response.ok) {
         throw new Error(
@@ -578,17 +576,13 @@ const TraceIdTable = ({
       formData.append("files", fileExist);
       formData.append("query", JSON.stringify(payload));
 
-      const response = await fetch(
-        "https://dev-llm.hachiai.com/slm/v1/llm/qna/async",
-        {
-          method: "POST",
-          headers: {
-            Authorization:
-              "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
-          },
-          body: formData,
-        }
-      );
+      const response = await fetch(`${ENDPOINTS.QNA_ASYNC}`, {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+        },
+        body: formData,
+      });
 
       if (!response.ok) {
         throw new Error(

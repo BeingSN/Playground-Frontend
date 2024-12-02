@@ -7,6 +7,7 @@ import { ENDPOINTS } from "../apiConfig";
 import axios from "axios";
 import pLimit from "p-limit";
 import ParentTableSqlGenerator from "./ParentTableSqlGenerator";
+import useEffectAfterInitialRender from "../customHook/useEffectAfterInitialRender";
 
 const PromptResultTable = () => {
   // State to hold table items, initially with one empty row
@@ -22,6 +23,7 @@ const PromptResultTable = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   console.log("modal", isModalOpen);
   console.log("items", items);
+  console.log("endPoint", process.env.REACT_APP_API_ENDPOINT);
 
   const [authToken, setAuthToken] = useState("");
   console.log(authToken);
@@ -46,6 +48,18 @@ const PromptResultTable = () => {
   const [loading, setLoading] = useState(false);
 
   //for persistence
+
+  useEffectAfterInitialRender(() => {
+    if (traceIdsState.length === 0) {
+      toast.success("All files processed successfully!", {
+        className: "bg-green-100 text-green-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "✅",
+      });
+    }
+  }, [traceIdsState]);
 
   useEffect(() => {
     const checkTraceStatus = async () => {
@@ -583,13 +597,13 @@ const PromptResultTable = () => {
       console.log("All trace IDs:", traceIdsList);
 
       // Success Toast
-      toast.success("All files processed successfully!", {
-        className: "bg-green-100 text-green-600",
-        position: "top-right",
-        autoClose: 3000,
-        theme: "colored",
-        icon: "✅",
-      });
+      // toast.success("All files processed successfully!", {
+      //   className: "bg-green-100 text-green-600",
+      //   position: "top-right",
+      //   autoClose: 3000,
+      //   theme: "colored",
+      //   icon: "✅",
+      // });
     } catch (error) {
       console.error("Unexpected error:", error);
       toast.error("An unexpected error occurred. Please try again.", {

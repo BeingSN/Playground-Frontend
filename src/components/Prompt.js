@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { GlobalStateContext } from "../Context/appContext";
+import { ENDPOINTS } from "../apiConfig";
 
 const Prompt = () => {
   const defaultText = `If pages/images are more than 4 or 5 focus only on first page/image and OCR this document please provide 
@@ -37,7 +38,8 @@ const Prompt = () => {
         while (status === "in_progress") {
           try {
             const response = await fetch(
-              `https://dev-llm.hachiai.com/slm/v1/trace_id/${traceId}`,
+              `${ENDPOINTS.TRACE_ID(traceId)}`,
+
               {
                 method: "GET",
                 headers: {
@@ -147,17 +149,14 @@ const Prompt = () => {
         }
 
         // API request
-        const response = await fetch(
-          "https://dev-llm.hachiai.com/slm/v1/llm/qna/conversations/async",
-          {
-            method: "POST",
-            headers: {
-              Authorization:
-                "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
-            },
-            body: formData, // Send the FormData object in the request body
-          }
-        );
+        const response = await fetch(`${ENDPOINTS.QNA_ASYNC}`, {
+          method: "POST",
+          headers: {
+            Authorization:
+              "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+          },
+          body: formData, // Send the FormData object in the request body
+        });
 
         if (!response.ok) {
           throw new Error(`Failed to upload file: ${file.name}`);
