@@ -9,8 +9,8 @@ env:
   REACT_APP_FIREBASE_STORAGE_BUCKET: "agent-marketplace-a2ad4.firebasestorage.app"
   REACT_APP_FIREBASE_MESSAGING_SENDER_ID: "271592910406"
   REACT_APP_FIREBASE_APP_ID: "1:271592910406:web:5d544e27866440dc9a2447"
-  REACT_APP_API_ENDPOINT: "https://llm.hachiai.com/slm/v1"
-  APP_STORAGE_BUCKET: "agent-market-place-app"
+  REACT_APP_API_ENDPOINT: "https://dev-llm.hachiai.com/slm/v1"
+  APP_STORAGE_BUCKET: "playground-app"
 
 on:
   workflow_dispatch:
