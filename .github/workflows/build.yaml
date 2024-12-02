@@ -2,13 +2,15 @@ name: Deploy to Dev Google Storage Bucket
 
 env:
   SERVICE_NAME: react-app
-  PROJECT_ID: prod-hachiai
+  PROJECT_ID: dev-hachiai
   REACT_APP_FIREBASE_API_KEY: "AIzaSyBFJTzINv0DBYSy1sIo2ncGpJlNm5qD-yg"
   REACT_APP_FIREBASE_AUTH_DOMAIN: "agent-marketplace-a2ad4.firebaseapp.com"
   REACT_APP_FIREBASE_PROJECT_ID: "agent-marketplace-a2ad4"
   REACT_APP_FIREBASE_STORAGE_BUCKET: "agent-marketplace-a2ad4.firebasestorage.app"
   REACT_APP_FIREBASE_MESSAGING_SENDER_ID: "271592910406"
   REACT_APP_FIREBASE_APP_ID: "1:271592910406:web:5d544e27866440dc9a2447"
+  REACT_APP_API_ENDPOINT: "https://llm.hachiai.com/slm/v1"
+  APP_STORAGE_BUCKET: "agent-market-place-app"
 
 on:
   workflow_dispatch:
@@ -38,7 +40,7 @@ jobs:
       - name: Set up Google Cloud SDK
         uses: google-github-actions/setup-gcloud@v0.2.0
         with:
-          service_account_key: ${{ secrets.PROD_GOOGLE_CREDENTIALS }}
+          service_account_key: ${{ secrets.GOOGLE_CREDENTIALS }}
           project_id: ${{ env.PROJECT_ID }}
 
       # - name: Configure Docker
@@ -52,14 +54,14 @@ jobs:
 
       - name: Deploy via GCS
         run: |
-          gsutil -m rm -rf gs://plaground-app/* || echo "$?"
-          #gsutil -m cp -r * gs://plaground-app/
+          gsutil -m rm -rf gs://${{ env.APP_STORAGE_BUCKET }}/* || echo "$?"
+          #gsutil -m cp -r * gs://${{ env.APP_STORAGE_BUCKET }}/
 
            # Copy the built files to GCS
-          gsutil -m rsync -R build gs://plaground-app
+          gsutil -m rsync -R build gs://${{ env.APP_STORAGE_BUCKET }}
 
           # Set public access permissions if the bucket is publicly accessible
-          #gsutil -m acl ch -r -u AllUsers:R gs://plaground-app
+          #gsutil -m acl ch -r -u AllUsers:R gs://${{ env.APP_STORAGE_BUCKET }}
 
       # - name: Deploy to Cloud Run
       #   run: |
