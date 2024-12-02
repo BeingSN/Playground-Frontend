@@ -1,5 +1,4 @@
 // apiConfig.js
-// const API_BASE_URL = "https://dev-llm.hachiai.com/slm/v1";
 const API_BASE_URL = `${process.env.REACT_APP_API_ENDPOINT}`;
 
 const ENDPOINTS = {
