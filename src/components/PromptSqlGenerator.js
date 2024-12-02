@@ -333,30 +333,36 @@ const PromptSqlGenerator = ({ isOpen, closeModal, item }) => {
       const finalColumnType = queryItem.Table ? "Table" : "Common";
 
       if (queryItem.Text && queryItem.Alias) {
-        const prompt = queryItem.Text;
-        const dbColumn = cleanColumnName(queryItem.Alias);
+        // Escape double quotes inside the prompt text
+        const prompt = queryItem.Text.replace(/"/g, '\\"');
+        const dbColumn = cleanColumnName(queryItem.Alias).toLowerCase(); // Ensure db column is in lowercase
         const query = `
           INSERT INTO llm_parser_prompt (id, prompt, db_column, column_type, parser_id, date_created, date_updated) 
-          VALUES (null, '${prompt}', '${dbColumn}', '${finalColumnType}', '${formData.parser_id}', now(), now());
+          VALUES (null, "${prompt}", "${dbColumn}", "${finalColumnType.toLowerCase()}", "${
+          formData.parser_id
+        }", now(), now());
         `;
         sqlQueries.push(query);
       } else if (queryItem.Table) {
         const tableQuery = queryItem.Table.query;
-        const tablePrompt = tableQuery.Text;
-        const tableAlias = cleanColumnName(tableQuery.Alias);
+        // Escape double quotes inside the table prompt
+        const tablePrompt = tableQuery.Text.replace(/"/g, '\\"');
+        const tableAlias = cleanColumnName(tableQuery.Alias).toLowerCase();
 
         const tableQueries = queryItem.Table.queries
-          .map((subQuery) => subQuery.Text)
+          .map((subQuery) => subQuery.Text.replace(/"/g, '\\"')) // Ensure proper quote replacement for subqueries
           .join(" | ");
         const tableAliases = queryItem.Table.queries
-          .map((subQuery) => cleanColumnName(subQuery.Alias))
+          .map((subQuery) => cleanColumnName(subQuery.Alias).toLowerCase()) // Convert aliases to lowercase
           .join(", ");
 
         const tablePromptFinal = `${tablePrompt} | ${tableQueries}`;
         const tableDbColumnsFinal = `${tableAlias}, ${tableAliases}`;
         const query = `
           INSERT INTO llm_parser_prompt (id, prompt, db_column, column_type, parser_id, date_created, date_updated) 
-          VALUES (null, '${tablePromptFinal}', '${tableDbColumnsFinal}', '${finalColumnType}', '${formData.parser_id}', now(), now());
+          VALUES (null, "${tablePromptFinal}", "${tableDbColumnsFinal}", "${finalColumnType.toLowerCase()}", "${
+          formData.parser_id
+        }", now(), now());
         `;
         sqlQueries.push(query);
       }

@@ -1,8 +1,9 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { GlobalStateContext } from "../Context/appContext";
 import { ENDPOINTS } from "../apiConfig";
+import useEffectAfterInitialRender from "../customHook/useEffectAfterInitialRender";
 
 const Prompt = () => {
   const defaultText = `If pages/images are more than 4 or 5 focus only on first page/image and OCR this document please provide 
@@ -23,11 +24,35 @@ const Prompt = () => {
   const [traceIdStatus, setTraceIdStatus] = useState({});
   console.log(traceIdStatus);
 
+  const prevTraceIdsStateRef = useRef(null);
+  const [hasToastShown, setHasToastShown] = useState(false);
+
   const uploadedFiles = useSelector((state) => {
     return state?.file?.files;
   });
 
   const { setTraceIdsResponse } = useContext(GlobalStateContext);
+
+  useEffectAfterInitialRender(() => {
+    // Only show toast if traceIdsState becomes empty and if it wasn't already shown
+    if (
+      traceIdsState.length === 0 &&
+      prevTraceIdsStateRef.current?.length > 0 &&
+      !hasToastShown
+    ) {
+      toast.success("All files processed successfully!", {
+        className: "bg-green-100 text-green-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "✅",
+      });
+      setHasToastShown(true); // Set flag to true to prevent showing toast again
+    }
+
+    // Update the previous state after the effect
+    prevTraceIdsStateRef.current = traceIdsState;
+  }, [traceIdsState, hasToastShown]);
 
   useEffect(() => {
     const checkTraceStatus = async () => {

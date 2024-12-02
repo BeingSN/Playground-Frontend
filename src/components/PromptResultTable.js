@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { FaMinusCircle } from "react-icons/fa";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
@@ -47,10 +47,18 @@ const PromptResultTable = () => {
 
   const [loading, setLoading] = useState(false);
 
+  const prevTraceIdsStateRef = useRef(null);
+  const [hasToastShown, setHasToastShown] = useState(false);
+
   //for persistence
 
   useEffectAfterInitialRender(() => {
-    if (traceIdsState.length === 0) {
+    // Only show toast if traceIdsState becomes empty and if it wasn't already shown
+    if (
+      traceIdsState.length === 0 &&
+      prevTraceIdsStateRef.current?.length > 0 &&
+      !hasToastShown
+    ) {
       toast.success("All files processed successfully!", {
         className: "bg-green-100 text-green-600",
         position: "top-right",
@@ -58,8 +66,12 @@ const PromptResultTable = () => {
         theme: "colored",
         icon: "✅",
       });
+      setHasToastShown(true); // Set flag to true to prevent showing toast again
     }
-  }, [traceIdsState]);
+
+    // Update the previous state after the effect
+    prevTraceIdsStateRef.current = traceIdsState;
+  }, [traceIdsState, hasToastShown]);
 
   useEffect(() => {
     const checkTraceStatus = async () => {

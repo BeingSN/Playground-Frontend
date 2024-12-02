@@ -39,7 +39,7 @@ const TraceIdTable = ({
   const [isProcessing, setIsProcessing] = useState(false);
 
   const [promptSqlQueryItems, setPromptSqlQueriesItems] = useState([]);
-  console.log("trace resp", traceIdResponse);
+  console.log("fullfilled", fulfilledData);
   console.log(promptSqlQueryItems);
 
   useEffect(() => {
@@ -509,10 +509,14 @@ const TraceIdTable = ({
         body: formData,
       });
 
-      if (!response.ok) {
-        throw new Error(
-          `Prompt executing please wait for response. ${fileExist.name}`
-        );
+      if (response.status === 200) {
+        toast.success(`${fileName} is being processed please wait`, {
+          className: "bg-green-100 text-green-600",
+          position: "top-right",
+          autoClose: 3000,
+          theme: "colored",
+          icon: "✅",
+        });
       }
 
       const result = await response.json();
@@ -524,7 +528,6 @@ const TraceIdTable = ({
       newTraceIds.forEach((traceId, index) => {
         checkTraceStatus(executingIndex, traceId);
       });
-      toast.success("Prompt executing please wait for response.");
     } catch (error) {
       console.error("Upload error:", error);
       toast.error(error.message);
@@ -584,10 +587,14 @@ const TraceIdTable = ({
         body: formData,
       });
 
-      if (!response.ok) {
-        throw new Error(
-          `Prompt executing please wait for response. ${fileExist.name}`
-        );
+      if (response.stats === 200) {
+        toast.success(`${fileName} is being processed please wait`, {
+          className: "bg-green-100 text-green-600",
+          position: "top-right",
+          autoClose: 3000,
+          theme: "colored",
+          icon: "✅",
+        });
       }
 
       const result = await response.json();
@@ -599,7 +606,6 @@ const TraceIdTable = ({
       newTraceIds.forEach((traceId) => {
         checkTraceStatus(executingIndex, traceId); // Pass executingIndex here
       });
-      toast.success("Prompt executing please wait for response.");
     } catch (error) {
       console.error("Upload error:", error);
       toast.error(error.message);
