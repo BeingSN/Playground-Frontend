@@ -1,18 +1,23 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 // import SqlForm from "./SqlForm";
 // import SqlQueryDisplay from "./SqlQueryDisplay";
 
-const PromptSqlGenerator = ({ isOpen, closeModal, item }) => {
+const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
   const [formData, setFormData] = useState({ parser_id: "" });
   const [generatedQuery, setGeneratedQuery] = useState("");
   const [errors, setErrors] = useState({});
   const [showForm, setShowForm] = useState(true);
 
+  useEffect(() => {
+    if (isOpen) {
+      setShowForm(true); // Reset to show the form whenever the modal opens
+    }
+  }, [isOpen]);
+
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => {
       const updatedFormData = { ...prev, [name]: value };
-      // If the field has value, remove the error for that field
       if (value) {
         setErrors((prevErrors) => {
           const updatedErrors = { ...prevErrors };
@@ -24,14 +29,6 @@ const PromptSqlGenerator = ({ isOpen, closeModal, item }) => {
     });
   };
 
-  const escapeSingleQuotes = (str) => {
-    return str
-      .toLowerCase() // Convert to lowercase
-      .replace(/\s+/g, "") // Remove all spaces
-      .replace(/[^a-z0-9]/g, "") // Remove any character that is not a lowercase letter or number
-      .replace(/'/g, "''"); // Escape single quotes
-  };
-
   const generateSqlQuery = (e) => {
     e.preventDefault();
 
@@ -41,53 +38,41 @@ const PromptSqlGenerator = ({ isOpen, closeModal, item }) => {
     }
 
     let sqlQueries = [];
-
-    // Function to generate SQL query for each prompt, including children if necessary
     const generateQueryForItem = (queryItem) => {
-      // Escape single quotes in prompt and column
-      const sanitizedPrompt = queryItem.prompt;
-      const sanitizedColumn = escapeSingleQuotes(queryItem.column);
-
-      // Determine the column type based on whether it's a table prompt
+      const sanitizedPrompt = queryItem.prompt.replace(/"/g, '\\"');
+      const sanitizedColumn = queryItem.column
+        .replace(/\s+/g, "")
+        .toLowerCase();
       const columnType = queryItem.isTablePrompt ? "table" : "common";
 
-      // Start SQL query for the current prompt
-      let query = `INSERT INTO llm_parser_prompt (id, prompt, db_column, column_type, parser_id, date_created, date_updated) 
-      VALUES (null, '${sanitizedPrompt}', '${sanitizedColumn}', '${columnType}', '${formData.parser_id}', now(), now())`;
+      let query = `INSERT INTO llm_parser_prompt (id, prompt, db_column, column_type, parser_id, date_created, date_updated)
+      VALUES (null, "${sanitizedPrompt}", "${sanitizedColumn}", "${columnType}", "${formData.parser_id}", now(), now())`;
 
-      // If it's a table prompt with children, add those to the same query
       if (
         queryItem.isTablePrompt &&
         queryItem.children &&
         queryItem.children.length > 0
       ) {
         queryItem.children.forEach((child) => {
-          const sanitizedChildPrompt = escapeSingleQuotes(child.prompt);
-          const sanitizedChildColumn = escapeSingleQuotes(child.column);
+          const sanitizedChildPrompt = child.prompt.replace(/"/g, '\\"');
+          const sanitizedChildColumn = child.column
+            .replace(/\s+/g, "")
+            .toLowerCase();
 
-          // Set the columnType for children as "table" since they're part of the table prompt
-          const childColumnType = "table"; // Children also have columnType as "table"
-
-          // Add each child inside the same query with column_type 'table'
-          query += `, (null, '${sanitizedChildPrompt}', '${sanitizedChildColumn}', '${childColumnType}', '${formData.parser_id}', now(), now())`;
+          query += `, (null, "${sanitizedChildPrompt}", "${sanitizedChildColumn}", "table", "${formData.parser_id}", now(), now())`;
         });
       }
 
-      // Push the query for the current prompt and its children (if any)
       sqlQueries.push(query);
     };
 
-    // Process each prompt object in the array and generate a separate query
     item.forEach((queryItem) => {
       generateQueryForItem(queryItem);
     });
 
-    // Join all queries with a newline separator to display them together
-    const combinedSqlQueries = sqlQueries.join(";\n") + ";"; // Ensuring each query ends with a semicolon
-
-    // Set the generated SQL queries
+    const combinedSqlQueries = sqlQueries.join(";\n") + ";";
     setGeneratedQuery(combinedSqlQueries);
-    setShowForm(false); // Switch to displaying the generated SQL queries
+    setShowForm(false);
   };
 
   const handleDownload = () => {
@@ -102,7 +87,7 @@ const PromptSqlGenerator = ({ isOpen, closeModal, item }) => {
   };
 
   const handleEditDetails = () => {
-    setShowForm(true); // Go back to the form view
+    setShowForm(true);
   };
 
   if (!isOpen) return null;
@@ -140,7 +125,7 @@ const PromptSqlGenerator = ({ isOpen, closeModal, item }) => {
   );
 };
 
-export default PromptSqlGenerator;
+export default ParentTableSqlGenerator;
 
 const SqlForm = ({ formData, errors, handleInputChange, generateSqlQuery }) => {
   return (

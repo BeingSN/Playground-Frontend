@@ -16,6 +16,7 @@ const Prompt = () => {
   const [inputValue, setInputValue] = useState(defaultText);
 
   const [loading, setLoading] = useState(false);
+  console.log("loading", loading);
   const [traceIdsState, setTraceIds] = useState([]);
 
   const [traceIdStatus, setTraceIdStatus] = useState({});
@@ -36,7 +37,7 @@ const Prompt = () => {
         while (status === "in_progress") {
           try {
             const response = await fetch(
-              `https://dev-llm.hachiai.com/slm/v1/trace_id/${traceId}`,
+              `ENDPOINTS.TRACE_ID(traceId)/${traceId}`,
               {
                 method: "GET",
                 headers: {
@@ -100,6 +101,8 @@ const Prompt = () => {
 
   const handleSubmit = async () => {
     const traceIdsList = []; // Temporary array to collect all trace IDs.
+
+    // Validate inputs
     if (!inputValue.trim()) {
       toast.error("Please enter a valid prompt before executing.", {
         className: "bg-red-100 text-red-600",
@@ -122,25 +125,28 @@ const Prompt = () => {
       return;
     }
 
-    // Iterate over each file and make an API call for each one
-    for (const file of uploadedFiles) {
-      const formData = new FormData();
+    // Set loading state before starting the loop to disable button
+    setLoading(true);
 
-      if (!(file instanceof File)) {
-        console.error("The file object is not a valid File instance");
-        return;
-      }
+    try {
+      // Iterate over each file and make an API call for each one
+      for (const file of uploadedFiles) {
+        const formData = new FormData();
 
-      // Construct the dynamic query payload
-      formData.append("files", file); // Append the File object itself
-      formData.append("prompt", inputValue);
+        if (!(file instanceof File)) {
+          console.error("The file object is not a valid File instance");
+          return;
+        }
 
-      // Debugging: Log the FormData contents to ensure correct structure
-      for (const [key, value] of formData.entries()) {
-        console.log(`${key}:`, value);
-      }
-      try {
-        setLoading(true);
+        formData.append("files", file); // Append the File object itself
+        formData.append("prompt", inputValue);
+
+        // Debugging: Log the FormData contents to ensure correct structure
+        for (const [key, value] of formData.entries()) {
+          console.log(`${key}:`, value);
+        }
+
+        // API request
         const response = await fetch(
           "https://dev-llm.hachiai.com/slm/v1/llm/qna/conversations/async",
           {
@@ -154,34 +160,31 @@ const Prompt = () => {
         );
 
         if (!response.ok) {
-          setLoading(false);
           throw new Error(`Failed to upload file: ${file.name}`);
         }
 
         const result = await response.json();
 
         if (result && result.trace_id) {
-          setLoading(false);
           traceIdsList.push(result.trace_id); // Add to the temporary array
         }
         console.log(`Success for file ${file.name}:`, result);
-      } catch (error) {
-        console.error(`Error:`, error.message);
-        setLoading(false);
-        toast.error(`${error.message}`, {
-          className: "bg-green-100 text-white",
-          position: "top-right",
-          autoClose: 3000,
-          theme: "colored",
-          icon: "🚀",
-        });
       }
+    } catch (error) {
+      console.error(`Error:`, error.message);
+      toast.error(`${error.message}`, {
+        className: "bg-green-100 text-white",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "🚀",
+      });
+    } finally {
+      // After all files have been processed, update state and stop loading
+      setTraceIds((prevState) => [...prevState, ...traceIdsList]);
+      setLoading(false); // Ensure loading is set to false after the loop ends
+      console.log("All trace IDs:", traceIdsList);
     }
-
-    // Update the local state with all trace IDs after all calls are done
-    setTraceIds((prevState) => [...prevState, ...traceIdsList]);
-
-    console.log("All trace IDs:", traceIdsList);
   };
 
   return (
@@ -197,7 +200,11 @@ const Prompt = () => {
       </div>
       <button
         onClick={handleSubmit}
-        className="bg-blue-700 hover:bg-blue-600 text-white font-bold py-2 px-4 w-full rounded-md"
+        className={`${
+          loading
+            ? "bg-blue-300 cursor-not-allowed"
+            : "bg-blue-700 hover:bg-blue-600"
+        } text-white font-bold py-2 px-4 w-full rounded-md`}
         disabled={loading}
       >
         {loading ? "Executing..." : "Execute"}

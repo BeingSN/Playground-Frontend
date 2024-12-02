@@ -831,13 +831,13 @@ const TraceIdTable = ({
                 <button
                   onClick={() => handleSubmit(index, files)}
                   disabled={isProcessing}
-                  className={`px-4 py-2 bg-blue-600 text-white rounded-md ${
+                  className={`px-4 py-2 text-white rounded-md ${
                     isProcessing
-                      ? "opacity-50 cursor-not-allowed"
-                      : "hover:bg-blue-700"
+                      ? "bg-blue-400 opacity-50 cursor-not-allowed"
+                      : "bg-blue-600 hover:bg-blue-700"
                   }`}
                 >
-                  {isProcessing ? "Processing..." : "Execute"}
+                  {isProcessing ? "Executing..." : "Execute"}
                 </button>
               </div>
             </div>

@@ -506,7 +506,7 @@ const PromptResultTable = () => {
     }
 
     try {
-      setLoading(true);
+      setLoading(true); // Disable button and show loading state
 
       // Throttle the number of concurrent uploads
       const limit = pLimit(5); // Limit to 5 concurrent uploads
@@ -592,8 +592,15 @@ const PromptResultTable = () => {
       });
     } catch (error) {
       console.error("Unexpected error:", error);
+      toast.error("An unexpected error occurred. Please try again.", {
+        className: "bg-red-100 text-red-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "🚨",
+      });
     } finally {
-      setLoading(false);
+      setLoading(false); // Reset the loading state after all uploads are complete
     }
   };
 
@@ -923,11 +930,16 @@ const PromptResultTable = () => {
               </button>
               <button
                 onClick={handleSubmit}
-                className="px-4 py-2 bg-blue-600 text-white rounded-md"
+                className={`px-4 py-2 rounded-md text-white ${
+                  loading
+                    ? "bg-blue-400 cursor-not-allowed"
+                    : "bg-blue-600 hover:bg-blue-500"
+                }`}
                 disabled={loading}
               >
                 {loading ? "Executing..." : "Execute"}
               </button>
+
               <ParentTableSqlGenerator
                 isOpen={isModalOpen}
                 closeModal={closeModal}
