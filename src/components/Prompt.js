@@ -37,7 +37,7 @@ const Prompt = () => {
         while (status === "in_progress") {
           try {
             const response = await fetch(
-              `ENDPOINTS.TRACE_ID(traceId)/${traceId}`,
+              `https://dev-llm.hachiai.com/slm/v1/trace_id/${traceId}`,
               {
                 method: "GET",
                 headers: {
