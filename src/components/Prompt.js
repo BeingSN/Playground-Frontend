@@ -149,7 +149,7 @@ const Prompt = () => {
         }
 
         // API request
-        const response = await fetch(`${ENDPOINTS.QNA_ASYNC}`, {
+        const response = await fetch(`${ENDPOINTS.QNA_CONVERSATION_ASYNC}`, {
           method: "POST",
           headers: {
             Authorization:
