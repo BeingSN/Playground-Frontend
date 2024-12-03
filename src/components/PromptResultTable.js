@@ -73,11 +73,90 @@ const PromptResultTable = () => {
     prevTraceIdsStateRef.current = traceIdsState;
   }, [traceIdsState, hasToastShown]);
 
+  // useEffect(() => {
+  //   const checkTraceStatus = async () => {
+  //     // Create a function to check a single trace ID
+  //     const checkSingleTraceId = async (traceId) => {
+  //       let status = "in_progress"; // Initial status
+
+  //       while (status === "in_progress") {
+  //         try {
+  //           const response = await fetch(ENDPOINTS.TRACE_ID(traceId), {
+  //             method: "GET",
+  //             headers: {
+  //               Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
+  //             },
+  //           });
+
+  //           const data = await response.json();
+
+  //           // Add data only once to traceIdResponse
+  //           setTraceIdResponse((prevState) => {
+  //             const index = prevState.findIndex(
+  //               (entry) => entry.traceId === traceId
+  //             );
+  //             if (index !== -1) {
+  //               // Update the existing entry
+  //               const updatedState = [...prevState];
+  //               updatedState[index] = { traceId, data };
+  //               return updatedState;
+  //             }
+  //             // Add new entry
+  //             return [...prevState, { traceId, data }];
+  //           });
+
+  //           // If status is fulfilled, or failed, stop further checks
+  //           if (data.status === "fulfilled" || data.status === "failed") {
+  //             status = data.status;
+  //             setTraceIds((prevState) =>
+  //               prevState.filter((id) => id !== traceId)
+  //             );
+  //             if (data.status === "failed") {
+  //               console.log(`Trace ID ${traceId} has failed.`);
+  //             }
+  //           } else {
+  //             console.log(`Trace ID ${traceId} is still in progress.`);
+  //           }
+  //         } catch (error) {
+  //           console.error(`Error checking trace ID ${traceId}:`, error);
+  //         }
+
+  //         // Wait for 25 seconds before checking again
+  //         if (status === "in_progress") {
+  //           await new Promise((resolve) => setTimeout(resolve, 25000));
+  //         }
+  //       }
+  //     };
+
+  //     // Create an array of promises to check the trace IDs concurrently
+  //     const promises = traceIdsState.map((traceId) =>
+  //       checkSingleTraceId(traceId)
+  //     );
+
+  //     // Limit concurrency by only running `maxConcurrentRequests` at once
+  //     const maxConcurrentRequests = 5;
+  //     while (promises.length > 0) {
+  //       await Promise.all(promises.splice(0, maxConcurrentRequests));
+  //     }
+  //   };
+
+  //   if (traceIdsState.length > 0) {
+  //     checkTraceStatus();
+  //   }
+  // }, [traceIdsState]);
+
+  //update state for default prompt and columns values
+
+  //trace id api call with pLimit
+
+  const inProgressTraceIds = useRef(new Set()); // Keep track of trace IDs already being processed
+
   useEffect(() => {
     const checkTraceStatus = async () => {
-      // Create a function to check a single trace ID
+      const limit = pLimit(10); // Limit concurrency to 10 requests
+
       const checkSingleTraceId = async (traceId) => {
-        let status = "in_progress"; // Initial status
+        let status = "in_progress";
 
         while (status === "in_progress") {
           try {
@@ -88,64 +167,73 @@ const PromptResultTable = () => {
               },
             });
 
+            if (!response.ok) {
+              throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
             const data = await response.json();
 
-            // Add data only once to traceIdResponse
+            // Update traceIdResponse state
             setTraceIdResponse((prevState) => {
               const index = prevState.findIndex(
                 (entry) => entry.traceId === traceId
               );
               if (index !== -1) {
-                // Update the existing entry
                 const updatedState = [...prevState];
                 updatedState[index] = { traceId, data };
                 return updatedState;
               }
-              // Add new entry
               return [...prevState, { traceId, data }];
             });
 
-            // If status is fulfilled, or failed, stop further checks
-            if (data.status === "fulfilled" || data.status === "failed") {
+            // Update status and remove from traceIdsState if resolved
+            if (["fulfilled", "failed"].includes(data.status)) {
               status = data.status;
               setTraceIds((prevState) =>
                 prevState.filter((id) => id !== traceId)
               );
-              if (data.status === "failed") {
+
+              if (status === "failed") {
                 console.log(`Trace ID ${traceId} has failed.`);
               }
+
+              // Remove from in-progress set
+              inProgressTraceIds.current.delete(traceId);
             } else {
               console.log(`Trace ID ${traceId} is still in progress.`);
             }
           } catch (error) {
             console.error(`Error checking trace ID ${traceId}:`, error);
+            status = "failed"; // Handle errors gracefully
+            inProgressTraceIds.current.delete(traceId);
           }
 
-          // Wait for 25 seconds before checking again
           if (status === "in_progress") {
-            await new Promise((resolve) => setTimeout(resolve, 25000));
+            await new Promise((resolve) => setTimeout(resolve, 30000)); // Wait 30 seconds
           }
         }
       };
 
-      // Create an array of promises to check the trace IDs concurrently
-      const promises = traceIdsState.map((traceId) =>
-        checkSingleTraceId(traceId)
+      // Create promises for new trace IDs not already in progress
+      const newTraceIds = traceIdsState.filter(
+        (traceId) => !inProgressTraceIds.current.has(traceId)
       );
 
-      // Limit concurrency by only running `maxConcurrentRequests` at once
-      const maxConcurrentRequests = 5;
-      while (promises.length > 0) {
-        await Promise.all(promises.splice(0, maxConcurrentRequests));
-      }
+      newTraceIds.forEach((traceId) => inProgressTraceIds.current.add(traceId));
+
+      const promises = newTraceIds.map((traceId) =>
+        limit(() => checkSingleTraceId(traceId))
+      );
+
+      // Wait for all promises to resolve
+      await Promise.all(promises);
     };
 
     if (traceIdsState.length > 0) {
       checkTraceStatus();
     }
-  }, [traceIdsState]);
+  }, [traceIdsState, setTraceIdResponse, setTraceIds]);
 
-  //update state for default prompt and columns values
   useEffect(() => {
     const defaultItems = [
       {

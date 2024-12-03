@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import { GlobalStateContext } from "../Context/appContext";
 import { ENDPOINTS } from "../apiConfig";
 import useEffectAfterInitialRender from "../customHook/useEffectAfterInitialRender";
+import pLimit from "p-limit";
 
 const Prompt = () => {
   const defaultText = `If pages/images are more than 4 or 5 focus only on first page/image and OCR this document please provide 
@@ -22,6 +23,7 @@ const Prompt = () => {
   const [traceIdsState, setTraceIds] = useState([]);
 
   const [traceIdStatus, setTraceIdStatus] = useState({});
+  console.log(setTraceIdStatus);
   console.log(traceIdStatus);
 
   const prevTraceIdsStateRef = useRef(null);
@@ -54,80 +56,244 @@ const Prompt = () => {
     prevTraceIdsStateRef.current = traceIdsState;
   }, [traceIdsState, hasToastShown]);
 
+  // useEffect(() => {
+  //   const checkTraceStatus = async () => {
+  //     // Create a function to check a single trace ID
+  //     const checkSingleTraceId = async (traceId) => {
+  //       let status = "in_progress"; // Initial status
+
+  //       while (status === "in_progress") {
+  //         try {
+  //           const response = await fetch(
+  //             `${ENDPOINTS.TRACE_ID(traceId)}`,
+
+  //             {
+  //               method: "GET",
+  //               headers: {
+  //                 Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
+  //               },
+  //             }
+  //           );
+
+  //           const data = await response.json();
+
+  //           setTraceIdStatus((prevState) => ({
+  //             ...prevState,
+  //             [traceId]: data, // Store status of the traceId
+  //           }));
+  //           setTraceIdsResponse((prevState) => ({
+  //             ...prevState,
+  //             [traceId]: data,
+  //           }));
+  //           // If status is fulfilled, remove the trace ID from the list
+  //           if (data.status === "fulfilled") {
+  //             status = "fulfilled";
+  //             setTraceIds((prevState) =>
+  //               prevState.filter((id) => id !== traceId)
+  //             );
+  //           } else if (data.status === "failed") {
+  //             // If status is failed, remove the trace ID from the list
+  //             status = "failed";
+  //             setTraceIds((prevState) =>
+  //               prevState.filter((id) => id !== traceId)
+  //             );
+  //             console.log(`Trace ID ${traceId} has failed.`);
+  //           } else {
+  //             // If status is in_progress, continue checking
+  //             console.log(`Trace ID ${traceId} is still in progress.`);
+  //           }
+  //         } catch (error) {
+  //           console.error(`Error checking trace ID ${traceId}:`, error);
+  //         }
+
+  //         // Wait for 15 seconds before checking again
+  //         await new Promise((resolve) => setTimeout(resolve, 30000));
+  //       }
+  //     };
+
+  //     // Create an array of promises to check the trace IDs concurrently
+  //     const promises = [];
+  //     for (let i = 0; i < traceIdsState.length; i++) {
+  //       promises.push(checkSingleTraceId(traceIdsState[i]));
+  //     }
+
+  //     // Limit concurrency by only running `maxConcurrentRequests` at once
+  //     while (promises.length > 0) {
+  //       await Promise.all(promises.splice(0, 5)); // Limit to 5 concurrent requests at a time
+  //     }
+  //   };
+
+  //   if (traceIdsState.length > 0) {
+  //     checkTraceStatus();
+  //   }
+  // }, [traceIdsState, setTraceIdsResponse]);
+
+  const inProgressTraceIds = useRef(new Set()); // Tracks trace IDs in progress
+
   useEffect(() => {
     const checkTraceStatus = async () => {
-      // Create a function to check a single trace ID
+      const limit = pLimit(10); // Concurrency limit to 10 requests
+
       const checkSingleTraceId = async (traceId) => {
-        let status = "in_progress"; // Initial status
+        let status = "in_progress";
 
         while (status === "in_progress") {
           try {
-            const response = await fetch(
-              `${ENDPOINTS.TRACE_ID(traceId)}`,
+            const response = await fetch(ENDPOINTS.TRACE_ID(traceId), {
+              method: "GET",
+              headers: {
+                Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
+              },
+            });
 
-              {
-                method: "GET",
-                headers: {
-                  Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
-                },
+            if (!response.ok) {
+              if (response.status === 403) {
+                console.error(`Access forbidden for Trace ID ${traceId}.`);
+                status = "failed";
+              } else {
+                throw new Error(`HTTP error! status: ${response.status}`);
               }
-            );
+            }
 
             const data = await response.json();
 
-            setTraceIdStatus((prevState) => ({
-              ...prevState,
-              [traceId]: data, // Store status of the traceId
-            }));
+            // Update traceIdResponse state
             setTraceIdsResponse((prevState) => ({
               ...prevState,
               [traceId]: data,
             }));
-            // If status is fulfilled, remove the trace ID from the list
-            if (data.status === "fulfilled") {
-              status = "fulfilled";
+
+            if (["fulfilled", "failed"].includes(data.status)) {
+              status = data.status;
               setTraceIds((prevState) =>
                 prevState.filter((id) => id !== traceId)
               );
-            } else if (data.status === "failed") {
-              // If status is failed, remove the trace ID from the list
-              status = "failed";
-              setTraceIds((prevState) =>
-                prevState.filter((id) => id !== traceId)
-              );
-              console.log(`Trace ID ${traceId} has failed.`);
+              inProgressTraceIds.current.delete(traceId);
             } else {
-              // If status is in_progress, continue checking
               console.log(`Trace ID ${traceId} is still in progress.`);
             }
           } catch (error) {
             console.error(`Error checking trace ID ${traceId}:`, error);
+            status = "failed";
+            inProgressTraceIds.current.delete(traceId);
           }
 
-          // Wait for 15 seconds before checking again
-          await new Promise((resolve) => setTimeout(resolve, 20000));
+          if (status === "in_progress") {
+            await new Promise((resolve) => setTimeout(resolve, 30000)); // Wait for 30 seconds
+          }
         }
       };
 
-      // Create an array of promises to check the trace IDs concurrently
-      const promises = [];
-      for (let i = 0; i < traceIdsState.length; i++) {
-        promises.push(checkSingleTraceId(traceIdsState[i]));
-      }
+      // Filter new trace IDs that are not already in progress
+      const newTraceIds = traceIdsState.filter(
+        (traceId) => !inProgressTraceIds.current.has(traceId)
+      );
 
-      // Limit concurrency by only running `maxConcurrentRequests` at once
-      while (promises.length > 0) {
-        await Promise.all(promises.splice(0, 5)); // Limit to 5 concurrent requests at a time
-      }
+      // Mark these new trace IDs as in progress
+      newTraceIds.forEach((traceId) => inProgressTraceIds.current.add(traceId));
+
+      // Create promises with concurrency limit
+      const promises = newTraceIds.map((traceId) =>
+        limit(() => checkSingleTraceId(traceId))
+      );
+
+      // Wait for all promises to resolve
+      await Promise.all(promises);
     };
 
     if (traceIdsState.length > 0) {
       checkTraceStatus();
     }
-  }, [traceIdsState, setTraceIdsResponse]);
+  }, [traceIdsState, setTraceIdsResponse, setTraceIds]);
+
+  // const handleSubmit = async () => {
+  //   const traceIdsList = []; // Temporary array to collect all trace IDs.
+
+  //   // Validate inputs
+  //   if (!inputValue.trim()) {
+  //     toast.error("Please enter a valid prompt before executing.", {
+  //       className: "bg-red-100 text-red-600",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "🚨",
+  //     });
+  //     return;
+  //   }
+
+  //   if (!Array.isArray(uploadedFiles) || uploadedFiles.length === 0) {
+  //     toast.error("Please upload at least one valid file before executing.", {
+  //       className: "bg-red-100 text-red-600",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "🚨",
+  //     });
+  //     return;
+  //   }
+
+  //   // Set loading state before starting the loop to disable button
+  //   setLoading(true);
+
+  //   try {
+  //     // Iterate over each file and make an API call for each one
+  //     for (const file of uploadedFiles) {
+  //       const formData = new FormData();
+
+  //       if (!(file instanceof File)) {
+  //         console.error("The file object is not a valid File instance");
+  //         return;
+  //       }
+
+  //       formData.append("files", file); // Append the File object itself
+  //       formData.append("prompt", inputValue);
+
+  //       // Debugging: Log the FormData contents to ensure correct structure
+  //       for (const [key, value] of formData.entries()) {
+  //         console.log(`${key}:`, value);
+  //       }
+
+  //       // API request
+  //       const response = await fetch(`${ENDPOINTS.QNA_CONVERSATION_ASYNC}`, {
+  //         method: "POST",
+  //         headers: {
+  //           Authorization:
+  //             "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+  //         },
+  //         body: formData, // Send the FormData object in the request body
+  //       });
+
+  //       if (!response.ok) {
+  //         throw new Error(`Failed to upload file: ${file.name}`);
+  //       }
+
+  //       const result = await response.json();
+
+  //       if (result && result.trace_id) {
+  //         traceIdsList.push(result.trace_id); // Add to the temporary array
+  //       }
+  //       console.log(`Success for file ${file.name}:`, result);
+  //     }
+  //   } catch (error) {
+  //     console.error(`Error:`, error.message);
+  //     toast.error(`${error.message}`, {
+  //       className: "bg-green-100 text-white",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "🚀",
+  //     });
+  //   } finally {
+  //     // After all files have been processed, update state and stop loading
+  //     setTraceIds((prevState) => [...prevState, ...traceIdsList]);
+  //     setLoading(false); // Ensure loading is set to false after the loop ends
+  //     console.log("All trace IDs:", traceIdsList);
+  //   }
+  // };
 
   const handleSubmit = async () => {
     const traceIdsList = []; // Temporary array to collect all trace IDs.
+    const limit = pLimit(5); // Limit to 5 concurrent requests
 
     // Validate inputs
     if (!inputValue.trim()) {
@@ -152,48 +318,54 @@ const Prompt = () => {
       return;
     }
 
-    // Set loading state before starting the loop to disable button
+    // Set loading state before starting to disable button
     setLoading(true);
 
     try {
-      // Iterate over each file and make an API call for each one
-      for (const file of uploadedFiles) {
-        const formData = new FormData();
+      // Map files to a promise with `pLimit` to handle concurrency
+      const tasks = uploadedFiles.map((file) =>
+        limit(async () => {
+          const formData = new FormData();
 
-        if (!(file instanceof File)) {
-          console.error("The file object is not a valid File instance");
-          return;
-        }
+          if (!(file instanceof File)) {
+            console.error("The file object is not a valid File instance");
+            throw new Error("Invalid file instance");
+          }
 
-        formData.append("files", file); // Append the File object itself
-        formData.append("prompt", inputValue);
+          formData.append("files", file); // Append the File object
+          formData.append("prompt", inputValue);
 
-        // Debugging: Log the FormData contents to ensure correct structure
-        for (const [key, value] of formData.entries()) {
-          console.log(`${key}:`, value);
-        }
+          // Debugging: Log the FormData contents to ensure correct structure
+          for (const [key, value] of formData.entries()) {
+            console.log(`${key}:`, value);
+          }
 
-        // API request
-        const response = await fetch(`${ENDPOINTS.QNA_CONVERSATION_ASYNC}`, {
-          method: "POST",
-          headers: {
-            Authorization:
-              "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
-          },
-          body: formData, // Send the FormData object in the request body
-        });
+          // API request
+          const response = await fetch(`${ENDPOINTS.QNA_CONVERSATION_ASYNC}`, {
+            method: "POST",
+            headers: {
+              Authorization:
+                "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+            },
+            body: formData, // Send the FormData object
+          });
 
-        if (!response.ok) {
-          throw new Error(`Failed to upload file: ${file.name}`);
-        }
+          if (!response.ok) {
+            throw new Error(`Failed to upload file: ${file.name}`);
+          }
 
-        const result = await response.json();
+          const result = await response.json();
 
-        if (result && result.trace_id) {
-          traceIdsList.push(result.trace_id); // Add to the temporary array
-        }
-        console.log(`Success for file ${file.name}:`, result);
-      }
+          if (result && result.trace_id) {
+            traceIdsList.push(result.trace_id); // Add trace ID
+          }
+
+          console.log(`Success for file ${file.name}:`, result);
+        })
+      );
+
+      // Wait for all promises to complete
+      await Promise.all(tasks);
     } catch (error) {
       console.error(`Error:`, error.message);
       toast.error(`${error.message}`, {
@@ -204,9 +376,9 @@ const Prompt = () => {
         icon: "🚀",
       });
     } finally {
-      // After all files have been processed, update state and stop loading
+      // After processing all files, update state and stop loading
       setTraceIds((prevState) => [...prevState, ...traceIdsList]);
-      setLoading(false); // Ensure loading is set to false after the loop ends
+      setLoading(false); // Ensure loading is set to false after completion
       console.log("All trace IDs:", traceIdsList);
     }
   };

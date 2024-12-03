@@ -72,7 +72,7 @@ const MainsResult = () => {
           }
 
           // Wait for 15 seconds before checking again
-          await new Promise((resolve) => setTimeout(resolve, 25000));
+          await new Promise((resolve) => setTimeout(resolve, 30000));
         }
       };
 

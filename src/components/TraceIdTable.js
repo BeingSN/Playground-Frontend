@@ -32,6 +32,7 @@ const TraceIdTable = ({
       children: [],
     },
   ]);
+  console.log("items for traceids", items);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const [columnType, setColumnType] = useState("");
@@ -109,60 +110,126 @@ const TraceIdTable = ({
       fulfilledData &&
       Array.isArray(fulfilledData)
     ) {
+      // const processFulfilledData = (data) => {
+      //   return data.flatMap((item, idx) => {
+      //     const processedItems = [];
+
+      //     if (item) {
+      //       // Process main item for non-table responses
+      //       // Handle array text for table-like data
+      //       if (item.text && item.alias) {
+      //         if (Array.isArray(item.text)) {
+      //           // Specifically handle array of objects (like Items Table)
+      //           if (
+      //             item.text.length > 0 &&
+      //             typeof item.text[0] === "object" &&
+      //             item.text[0].hasOwnProperty("catalog_code_/_description")
+      //           ) {
+      //             // Extract catalog_code_/_description
+      //             const extractedDescriptions = item.text
+      //               .map((row) => row["catalog_code_/_description"])
+      //               .join(", ");
+
+      //             processedItems.push({
+      //               prompt: query[idx]?.Text || "",
+      //               column: item.alias || "",
+      //               showIcon: false,
+      //               isTablePrompt: false,
+      //               result: extractedDescriptions,
+      //             });
+      //           } else {
+      //             // Fallback for other array types
+      //             processedItems.push({
+      //               prompt: query[idx]?.Text || "",
+      //               column: item.alias || "",
+      //               showIcon: false,
+      //               isTablePrompt: false,
+      //               result: item.text.join(", "),
+      //             });
+      //           }
+      //         } else {
+      //           // Regular string text handling
+      //           processedItems.push({
+      //             prompt: query[idx]?.Text || "",
+      //             column: item.alias || "",
+      //             showIcon: false,
+      //             isTablePrompt: false,
+      //             result: item.text || "",
+      //           });
+      //         }
+      //       }
+
+      //       // Process table data if available
+      //       if (item.table && Array.isArray(item.table)) {
+      //         item.table.forEach((row) => {
+      //           row.forEach((nestedItem) => {
+      //             // Map the prompt using the alias from the query array
+      //             const queryPrompt =
+      //               query[idx]?.Table?.queries?.find(
+      //                 (q) => q.Alias === nestedItem.alias
+      //               )?.Text || "";
+
+      //             processedItems.push({
+      //               prompt: queryPrompt,
+      //               column: nestedItem.alias || "",
+      //               showIcon: false,
+      //               isTablePrompt: true,
+      //               result: nestedItem.text || "",
+      //             });
+      //           });
+      //         });
+      //       }
+      //     }
+
+      //     return processedItems;
+      //   });
+      // };
+
       const processFulfilledData = (data) => {
         return data.flatMap((item, idx) => {
           const processedItems = [];
+          const { text, alias } = item;
 
           if (item) {
-            // Process main item for non-table responses
-            // Handle array text for table-like data
-            if (item.text && item.alias) {
-              if (Array.isArray(item.text)) {
-                // Specifically handle array of objects (like Items Table)
-                if (
-                  item.text.length > 0 &&
-                  typeof item.text[0] === "object" &&
-                  item.text[0].hasOwnProperty("catalog_code_/_description")
-                ) {
-                  // Extract catalog_code_/_description
-                  const extractedDescriptions = item.text
-                    .map((row) => row["catalog_code_/_description"])
-                    .join(", ");
-
-                  processedItems.push({
-                    prompt: query[idx]?.Text || "",
-                    column: item.alias || "",
-                    showIcon: false,
-                    isTablePrompt: false,
-                    result: extractedDescriptions,
+            if (Array.isArray(text)) {
+              if (text.length > 0 && typeof text[0] === "object") {
+                // Handle arrays of objects dynamically
+                text.forEach((row) => {
+                  // For each object in the array, create a separate input for each property
+                  Object.entries(row).forEach(([key, value]) => {
+                    // Dynamically create inputs based on object properties
+                    processedItems.push({
+                      prompt: query[idx]?.Text || "",
+                      column: alias || "",
+                      showIcon: false,
+                      isTablePrompt: false,
+                      result: `${key}: ${value}`, // Display key-value pairs dynamically
+                    });
                   });
-                } else {
-                  // Fallback for other array types
-                  processedItems.push({
-                    prompt: query[idx]?.Text || "",
-                    column: item.alias || "",
-                    showIcon: false,
-                    isTablePrompt: false,
-                    result: item.text.join(", "),
-                  });
-                }
-              } else {
-                // Regular string text handling
-                processedItems.push({
-                  prompt: query[idx]?.Text || "",
-                  column: item.alias || "",
-                  showIcon: false,
-                  isTablePrompt: false,
-                  result: item.text || "",
                 });
+              } else {
+                // Handle other array types (if needed)
+                console.warn(
+                  `Unexpected array format in text for alias: ${alias}`
+                );
               }
+            } else if (typeof text === "string") {
+              // Handle simple string case
+              processedItems.push({
+                prompt: query[idx]?.Text || "",
+                column: alias || "",
+                showIcon: false,
+                isTablePrompt: false,
+                result: text,
+              });
+            } else {
+              console.warn(`Unsupported text format for alias: ${alias}`);
             }
 
-            // Process table data if available
+            // Process table data if available (not changed)
             if (item.table && Array.isArray(item.table)) {
               item.table.forEach((row) => {
                 row.forEach((nestedItem) => {
-                  // Map the prompt using the alias from the query array
                   const queryPrompt =
                     query[idx]?.Table?.queries?.find(
                       (q) => q.Alias === nestedItem.alias
@@ -340,20 +407,77 @@ const TraceIdTable = ({
   //   }
   // };
 
+  // const checkTraceStatus = async (index, newTraceId) => {
+  //   let currentStatus = "in_progress";
+
+  //   while (currentStatus === "in_progress") {
+  //     try {
+  //       const response = await axios.get(
+  //         // `https://dev-llm.hachiai.com/slm/v1/trace_id/${newTraceId}`,
+  //         `${ENDPOINTS.TRACE_ID(newTraceId)}`,
+  //         {
+  //           headers: {
+  //             Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
+  //           },
+  //         }
+  //       );
+
+  //       const traceData = response.data;
+
+  //       // Update trace ID response at the specified index
+  //       setTraceIdResponse((prevState) => {
+  //         const updatedState = [...prevState]; // Copy of the previous state
+
+  //         // Replace element at the index with the new traceId and data
+  //         updatedState.splice(index, 1, {
+  //           traceId: newTraceId, // Use the trace_id from the response
+  //           data: traceData, // Full response data
+  //         });
+
+  //         return updatedState; // Return updated state to trigger re-render
+  //       });
+
+  //       // Check the trace status for the new trace ID
+  //       if (traceData.status === "fulfilled" || traceData.status === "failed") {
+  //         currentStatus = traceData.status;
+
+  //         // If failed, reset items to initial state
+  //         if (currentStatus === "failed") {
+  //           setItems([
+  //             {
+  //               prompt: "",
+  //               column: "",
+  //               result: "",
+  //               showIcon: false,
+  //               isTablePrompt: false,
+  //               children: [],
+  //             },
+  //           ]);
+  //         }
+  //         break;
+  //       }
+
+  //       // Wait and retry
+  //       await new Promise((resolve) => setTimeout(resolve, 30000));
+  //     } catch (error) {
+  //       console.error(`Error checking trace ID ${newTraceId}:`, error);
+
+  //       // Optional: Handle retry delay for transient issues
+  //       await new Promise((resolve) => setTimeout(resolve, 30000));
+  //     }
+  //   }
+  // };
+
   const checkTraceStatus = async (index, newTraceId) => {
     let currentStatus = "in_progress";
 
     while (currentStatus === "in_progress") {
       try {
-        const response = await axios.get(
-          // `https://dev-llm.hachiai.com/slm/v1/trace_id/${newTraceId}`,
-          `${ENDPOINTS.TRACE_ID(newTraceId)}`,
-          {
-            headers: {
-              Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
-            },
-          }
-        );
+        const response = await axios.get(`${ENDPOINTS.TRACE_ID(newTraceId)}`, {
+          headers: {
+            Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
+          },
+        });
 
         const traceData = response.data;
 
@@ -391,12 +515,18 @@ const TraceIdTable = ({
         }
 
         // Wait and retry
-        await new Promise((resolve) => setTimeout(resolve, 20000));
+        await new Promise((resolve) => setTimeout(resolve, 30000));
       } catch (error) {
         console.error(`Error checking trace ID ${newTraceId}:`, error);
 
+        // Exit immediately if status code is 403
+        if (error.response && error.response.status === 403) {
+          console.error(`Trace ID ${newTraceId} access forbidden.`);
+          break;
+        }
+
         // Optional: Handle retry delay for transient issues
-        await new Promise((resolve) => setTimeout(resolve, 20000));
+        await new Promise((resolve) => setTimeout(resolve, 30000));
       }
     }
   };
@@ -643,7 +773,8 @@ const TraceIdTable = ({
     });
   };
 
-  const generatePromptSqlQuery = (state) => {
+  const generatePromptSqlQuery = (state, index) => {
+    // debugger;
     // Check if any object in the state array has isTablePrompt === true
     let isTablePrompt = false;
 
@@ -690,6 +821,9 @@ const TraceIdTable = ({
           >
             {status === "in_progress" ? "Processing..." : status}
           </span>
+          {status === "in_progress" && (
+            <div className="mt-4 text-sm text-gray-500">TraceId: {traceId}</div>
+          )}
         </div>
       </div>
 
@@ -741,6 +875,7 @@ const TraceIdTable = ({
                           <input
                             type="text"
                             value={item.result}
+                            readOnly
                             onChange={(e) =>
                               handleInputChange(index, "result", e.target.value)
                             }
@@ -841,13 +976,17 @@ const TraceIdTable = ({
                 </button>
               </div>
             </div>
+
             <PromptSqlGenerator
               isOpen={isModalOpen}
               closeModal={closeModal}
               columnType={columnType}
-              item={data}
+              item={items}
             />
           </div>
+
+          {/* Add small text with traceId */}
+          <div className="mt-4 text-sm text-gray-500">TraceId: {traceId}</div>
         </div>
       )}
 
@@ -992,6 +1131,7 @@ const TraceIdTable = ({
               </div>
             </div>
           </div>
+          <div className="mt-4 text-sm text-gray-500">TraceId: {traceId}</div>
         </div>
       )}
     </div>

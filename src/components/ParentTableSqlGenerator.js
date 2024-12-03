@@ -1,12 +1,11 @@
 import React, { useEffect, useState } from "react";
-// import SqlForm from "./SqlForm";
-// import SqlQueryDisplay from "./SqlQueryDisplay";
 
 const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
   const [formData, setFormData] = useState({ parser_id: "" });
   const [generatedQuery, setGeneratedQuery] = useState("");
   const [errors, setErrors] = useState({});
   const [showForm, setShowForm] = useState(true);
+  const [invalidColumns, setInvalidColumns] = useState([]); // To store invalid columns
 
   useEffect(() => {
     if (isOpen) {
@@ -29,37 +28,92 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
     });
   };
 
+  const validateColumn = (column) => {
+    const sanitizedColumn = column
+      .replace(/\s+/g, "")
+      .replace(/[^a-zA-Z0-9_]/g, "");
+    return /^[a-zA-Z_][a-zA-Z0-9_]{0,63}$/.test(sanitizedColumn);
+  };
+
+  const escapeQuotes = (str) => {
+    // Escape single quotes, backslashes, and double quotes
+    return str
+      .replace(/\\/g, "\\\\") // Escape backslashes first
+      .replace(/'/g, "\\'") // Escape single quotes
+      .replace(/"/g, '\\"') // Escape double quotes
+      .replace(/\0/g, "\\0"); // Escape null characters (if needed in SQL)
+  };
+
   const generateSqlQuery = (e) => {
     e.preventDefault();
 
-    if (!item || !Array.isArray(item)) {
+    // Validate parser_id is provided
+    if (!formData.parser_id) {
+      setErrors({ parser_id: "Parser ID is required." });
+      return;
+    }
+
+    if (!item || !Array.isArray(item) || item.length === 0) {
       setGeneratedQuery("No valid data available.");
       return;
     }
 
+    const invalidCols = [];
+
+    // Validate each column in the item
+    item.forEach((queryItem) => {
+      if (!validateColumn(queryItem.column)) {
+        invalidCols.push(queryItem.column);
+      }
+
+      // Validate children columns if present
+      if (queryItem.isTablePrompt && queryItem.children) {
+        queryItem.children.forEach((child) => {
+          if (!validateColumn(child.column)) {
+            invalidCols.push(child.column);
+          }
+        });
+      }
+    });
+
+    // If invalid columns exist, show the popup
+    if (invalidCols.length > 0) {
+      setInvalidColumns(invalidCols);
+      return;
+    }
+
+    // Generate SQL queries if all columns are valid
     let sqlQueries = [];
     const generateQueryForItem = (queryItem) => {
-      const sanitizedPrompt = queryItem.prompt.replace(/"/g, '\\"');
-      const sanitizedColumn = queryItem.column
-        .replace(/\s+/g, "")
+      const sanitizedPrompt = escapeQuotes(queryItem.prompt);
+      const sanitizedColumn = escapeQuotes(queryItem.column)
+        .replace(/\s+/g, "") // Remove whitespace
+        .replace(/[^a-zA-Z0-9_]/g, "") // Allow only alphanumeric and underscores
         .toLowerCase();
+
       const columnType = queryItem.isTablePrompt ? "table" : "common";
 
       let query = `INSERT INTO llm_parser_prompt (id, prompt, db_column, column_type, parser_id, date_created, date_updated)
-      VALUES (null, "${sanitizedPrompt}", "${sanitizedColumn}", "${columnType}", "${formData.parser_id}", now(), now())`;
+      VALUES (null, '${sanitizedPrompt}', '${sanitizedColumn}', '${columnType}', '${escapeQuotes(
+        formData.parser_id
+      )}', now(), now())`;
 
+      // If there are children columns, generate additional queries
       if (
         queryItem.isTablePrompt &&
         queryItem.children &&
         queryItem.children.length > 0
       ) {
         queryItem.children.forEach((child) => {
-          const sanitizedChildPrompt = child.prompt.replace(/"/g, '\\"');
-          const sanitizedChildColumn = child.column
+          const sanitizedChildPrompt = escapeQuotes(child.prompt);
+          const sanitizedChildColumn = escapeQuotes(child.column)
             .replace(/\s+/g, "")
+            .replace(/[^a-zA-Z0-9_]/g, "")
             .toLowerCase();
 
-          query += `, (null, "${sanitizedChildPrompt}", "${sanitizedChildColumn}", "table", "${formData.parser_id}", now(), now())`;
+          query += `, (null, '${sanitizedChildPrompt}', '${sanitizedChildColumn}', 'table', '${escapeQuotes(
+            formData.parser_id
+          )}', now(), now())`;
         });
       }
 
@@ -88,6 +142,10 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
 
   const handleEditDetails = () => {
     setShowForm(true);
+  };
+
+  const closePopup = () => {
+    setInvalidColumns([]);
   };
 
   if (!isOpen) return null;
@@ -120,6 +178,32 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
             closeModal={closeModal}
           />
         )}
+
+        {invalidColumns.length > 0 && (
+          <Popup
+            message={`Invalid DB Columns Found: ${invalidColumns.join(
+              ", "
+            )}. Please type valid column names.`}
+            closePopup={closePopup}
+          />
+        )}
+      </div>
+    </div>
+  );
+};
+
+const Popup = ({ message, closePopup }) => {
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50">
+      <div className="bg-white p-6 rounded-lg shadow-lg w-1/3">
+        <h3 className="text-lg font-semibold mb-4">Error</h3>
+        <p className="mb-4">{message}</p>
+        <button
+          onClick={closePopup}
+          className="px-4 py-2 bg-red-500 text-white rounded-md"
+        >
+          Close
+        </button>
       </div>
     </div>
   );
