@@ -809,7 +809,7 @@ const TraceIdTable = ({
           </h3>
           <h3 className="h4 font-bold text-lg">Step: {step}</h3>
         </div>
-        <div className="status mt-2">
+        <div className="status mt-2 flex flex-col items-center justify-center">
           <span
             className={`status-text capitalize ${
               status === "in_progress"
