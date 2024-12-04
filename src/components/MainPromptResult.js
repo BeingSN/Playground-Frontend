@@ -23,7 +23,8 @@ const MainPromptResult = ({
 
   // Generate MD5 hash of the request response if it's available
   const generateMD5Hash = (data) => {
-    return MD5(data).toString(); // Generate MD5 hash and convert to string
+    if (!data) return null;
+    return MD5(data.toLowerCase()).toString(); // Convert to lowercase before generating MD5 hash
   };
 
   if (currentStatus === "in_progress") {
