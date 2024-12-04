@@ -6,7 +6,12 @@ import PromptResult from "../components/PromptResult";
 import logo from "../assets/hachi-logo.svg";
 import MainsResult from "../components/MainsResult";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faUser, faPlayCircle } from "@fortawesome/free-solid-svg-icons";
+import {
+  faUser,
+  faPlayCircle,
+  // faFilePdf,
+} from "@fortawesome/free-solid-svg-icons";
+// import SplitPdf from "../components/SplitPdf";
 
 const Home = () => {
   const [activeTab, setActiveTab] = useState("Vendor's Name");
@@ -44,6 +49,15 @@ const Home = () => {
                 <FontAwesomeIcon icon={faPlayCircle} />
                 <span>Playground</span>
               </li>
+              {/* <li
+                className={`cursor-pointer flex items-center space-x-2 p-2 rounded-md ${
+                  activeTab === "SplitPdf" ? "bg-gray-300 font-bold" : ""
+                }`}
+                onClick={() => setActiveTab("SplitPdf")}
+              >
+                <FontAwesomeIcon icon={faFilePdf} />
+                <span>Split PDF</span>
+              </li> */}
             </ul>
           </div>
 
@@ -62,12 +76,19 @@ const Home = () => {
                 <PromptResult />
               </div>
             )}
+            {/* {activeTab === "SplitPdf" && (
+              <div>
+                <UploadFile />
+                <SplitPdf />
+              </div>
+            )} */}
           </div>
         </div>
       </main>
       <footer className="text-center p-2">
         <p>
-          @2024 <a href="www.hachiai.com">HachiAi</a>. All rights reserved.
+          &copy; {new Date().getFullYear()}{" "}
+          <a href="https://www.hachiai.com">HachiAi</a>. All rights reserved.
         </p>
       </footer>
     </>

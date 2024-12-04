@@ -10,7 +10,7 @@ const useEffectAfterInitialRender = (effect, deps) => {
       hasMounted.current = true;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps); // Ensure the dependency list is stable
+  }, deps);
 };
 
 export default useEffectAfterInitialRender;

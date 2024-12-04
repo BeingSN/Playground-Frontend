@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { MD5 } from "crypto-js"; // Correct import
 
 const MainPromptResult = ({
   traceId,
@@ -20,6 +21,11 @@ const MainPromptResult = ({
     setCurrentRequestResponse(fulfilledData);
   }, [status, value, fulfilledData]);
 
+  // Generate MD5 hash of the request response if it's available
+  const generateMD5Hash = (data) => {
+    return MD5(data).toString(); // Generate MD5 hash and convert to string
+  };
+
   if (currentStatus === "in_progress") {
     return (
       <div className="p-4 border rounded-lg shadow-md bg-white mb-4 mt-4">
@@ -38,12 +44,19 @@ const MainPromptResult = ({
             <strong>Request Response:</strong>{" "}
             {currentRequestResponse || "Still processing..."}
           </p>
+          <p>
+            <strong>FileName:</strong> {"Still processing..."}
+          </p>
         </div>
       </div>
     );
   }
 
   if (currentStatus === "fulfilled") {
+    const md5Hash = currentRequestResponse
+      ? generateMD5Hash(currentRequestResponse)
+      : null;
+
     return (
       <div className="p-4 border rounded-lg shadow-md bg-white mb-4">
         <h2 className="text-xl font-bold text-blue-600">
@@ -61,6 +74,9 @@ const MainPromptResult = ({
           </p>
           <p>
             <strong>Request Response:</strong> {currentRequestResponse}
+          </p>
+          <p>
+            <strong>FileName:</strong> {md5Hash || "Still processing..."}
           </p>
         </div>
       </div>
