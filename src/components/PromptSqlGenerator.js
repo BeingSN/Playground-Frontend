@@ -390,7 +390,7 @@ const PromptSqlGenerator = ({ isOpen, closeModal, item }) => {
           INSERT INTO llm_parser_prompt (id, prompt, db_column, column_type, parser_id, date_created, date_updated) 
           VALUES (null, "${prompt}", "${cleanedColumn}", "${finalColumnType.toLowerCase()}", "${
           formData.parser_id
-        }", now(), now());
+        }", now(), now())
         `;
         sqlQueries.push(query);
       }

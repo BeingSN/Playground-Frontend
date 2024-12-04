@@ -389,7 +389,7 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
         const tableQuery = `INSERT INTO llm_parser_prompt (id, prompt, db_column, column_type, parser_id, date_created, date_updated)
           VALUES (null, '${sanitizedPrompt} | ${childPrompts}', '${sanitizedColumn}, ${childColumns}', '${columnType}', '${escapeQuotes(
           formData.parser_id
-        )}', now(), now());`;
+        )}', now(), now())`;
         sqlQueries.push(tableQuery);
       } else {
         const query = `INSERT INTO llm_parser_prompt (id, prompt, db_column, column_type, parser_id, date_created, date_updated)
