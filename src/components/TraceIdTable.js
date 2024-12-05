@@ -3,9 +3,11 @@ import { FaMinusCircle } from "react-icons/fa";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import axios from "axios";
-
-import PromptSqlGenerator from "./PromptSqlGenerator";
+// import PromptSqlGenerator from "./PromptSqlGenerator";
 import { ENDPOINTS } from "../apiConfig";
+import ParentTableSqlGenerator from "./Modals/ParentTableSqlGenerator";
+import { Tooltip } from "react-tooltip";
+import JsonModal from "./Modals/JsonModal";
 
 const TraceIdTable = ({
   index,
@@ -21,7 +23,7 @@ const TraceIdTable = ({
   data,
 }) => {
   // State Management
-
+  console.log("query", query);
   const [items, setItems] = useState([
     {
       prompt: "",
@@ -32,11 +34,24 @@ const TraceIdTable = ({
       children: [],
     },
   ]);
-  console.log("items for traceids", items);
+  console.log("items", items);
+
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const [columnType, setColumnType] = useState("");
+  console.log(columnType);
 
+  const [isJsonModalOpen, setIsJsonModalOpen] = useState(false);
+  const [jsonData, setJsonData] = useState({});
+
+  const handleViewJson = () => {
+    setJsonData(data); // Set the data you want to display in the modal
+    setIsJsonModalOpen(true); // Open the modal
+  };
+
+  const closeJsonModal = () => {
+    setIsJsonModalOpen(false); // Close the modal
+  };
   const [isProcessing, setIsProcessing] = useState(false);
 
   const [promptSqlQueryItems, setPromptSqlQueriesItems] = useState([]);
@@ -50,8 +65,8 @@ const TraceIdTable = ({
   // Redux file selector
   const uploadedFiles = useSelector((state) => state?.file?.files);
 
-  // Process fulfilled data
   // useEffect(() => {
+
   //   if (
   //     status === "fulfilled" &&
   //     fulfilledData &&
@@ -104,157 +119,159 @@ const TraceIdTable = ({
   //   }
   // }, [status, fulfilledData, query]);
 
-  useEffect(() => {
-    if (
-      status === "fulfilled" &&
-      fulfilledData &&
-      Array.isArray(fulfilledData)
-    ) {
-      // const processFulfilledData = (data) => {
-      //   return data.flatMap((item, idx) => {
-      //     const processedItems = [];
+  //process the fullfiled data
 
-      //     if (item) {
-      //       // Process main item for non-table responses
-      //       // Handle array text for table-like data
-      //       if (item.text && item.alias) {
-      //         if (Array.isArray(item.text)) {
-      //           // Specifically handle array of objects (like Items Table)
-      //           if (
-      //             item.text.length > 0 &&
-      //             typeof item.text[0] === "object" &&
-      //             item.text[0].hasOwnProperty("catalog_code_/_description")
-      //           ) {
-      //             // Extract catalog_code_/_description
-      //             const extractedDescriptions = item.text
-      //               .map((row) => row["catalog_code_/_description"])
-      //               .join(", ");
+  // useEffect(() => {
+  //   if (
+  //     status === "fulfilled" &&
+  //     fulfilledData &&
+  //     Array.isArray(fulfilledData)
+  //   ) {
+  //     // const processFulfilledData = (data) => {
+  //     //   return data.flatMap((item, idx) => {
+  //     //     const processedItems = [];
 
-      //             processedItems.push({
-      //               prompt: query[idx]?.Text || "",
-      //               column: item.alias || "",
-      //               showIcon: false,
-      //               isTablePrompt: false,
-      //               result: extractedDescriptions,
-      //             });
-      //           } else {
-      //             // Fallback for other array types
-      //             processedItems.push({
-      //               prompt: query[idx]?.Text || "",
-      //               column: item.alias || "",
-      //               showIcon: false,
-      //               isTablePrompt: false,
-      //               result: item.text.join(", "),
-      //             });
-      //           }
-      //         } else {
-      //           // Regular string text handling
-      //           processedItems.push({
-      //             prompt: query[idx]?.Text || "",
-      //             column: item.alias || "",
-      //             showIcon: false,
-      //             isTablePrompt: false,
-      //             result: item.text || "",
-      //           });
-      //         }
-      //       }
+  //     //     if (item) {
+  //     //       // Process main item for non-table responses
+  //     //       // Handle array text for table-like data
+  //     //       if (item.text && item.alias) {
+  //     //         if (Array.isArray(item.text)) {
+  //     //           // Specifically handle array of objects (like Items Table)
+  //     //           if (
+  //     //             item.text.length > 0 &&
+  //     //             typeof item.text[0] === "object" &&
+  //     //             item.text[0].hasOwnProperty("catalog_code_/_description")
+  //     //           ) {
+  //     //             // Extract catalog_code_/_description
+  //     //             const extractedDescriptions = item.text
+  //     //               .map((row) => row["catalog_code_/_description"])
+  //     //               .join(", ");
 
-      //       // Process table data if available
-      //       if (item.table && Array.isArray(item.table)) {
-      //         item.table.forEach((row) => {
-      //           row.forEach((nestedItem) => {
-      //             // Map the prompt using the alias from the query array
-      //             const queryPrompt =
-      //               query[idx]?.Table?.queries?.find(
-      //                 (q) => q.Alias === nestedItem.alias
-      //               )?.Text || "";
+  //     //             processedItems.push({
+  //     //               prompt: query[idx]?.Text || "",
+  //     //               column: item.alias || "",
+  //     //               showIcon: false,
+  //     //               isTablePrompt: false,
+  //     //               result: extractedDescriptions,
+  //     //             });
+  //     //           } else {
+  //     //             // Fallback for other array types
+  //     //             processedItems.push({
+  //     //               prompt: query[idx]?.Text || "",
+  //     //               column: item.alias || "",
+  //     //               showIcon: false,
+  //     //               isTablePrompt: false,
+  //     //               result: item.text.join(", "),
+  //     //             });
+  //     //           }
+  //     //         } else {
+  //     //           // Regular string text handling
+  //     //           processedItems.push({
+  //     //             prompt: query[idx]?.Text || "",
+  //     //             column: item.alias || "",
+  //     //             showIcon: false,
+  //     //             isTablePrompt: false,
+  //     //             result: item.text || "",
+  //     //           });
+  //     //         }
+  //     //       }
 
-      //             processedItems.push({
-      //               prompt: queryPrompt,
-      //               column: nestedItem.alias || "",
-      //               showIcon: false,
-      //               isTablePrompt: true,
-      //               result: nestedItem.text || "",
-      //             });
-      //           });
-      //         });
-      //       }
-      //     }
+  //     //       // Process table data if available
+  //     //       if (item.table && Array.isArray(item.table)) {
+  //     //         item.table.forEach((row) => {
+  //     //           row.forEach((nestedItem) => {
+  //     //             // Map the prompt using the alias from the query array
+  //     //             const queryPrompt =
+  //     //               query[idx]?.Table?.queries?.find(
+  //     //                 (q) => q.Alias === nestedItem.alias
+  //     //               )?.Text || "";
 
-      //     return processedItems;
-      //   });
-      // };
+  //     //             processedItems.push({
+  //     //               prompt: queryPrompt,
+  //     //               column: nestedItem.alias || "",
+  //     //               showIcon: false,
+  //     //               isTablePrompt: true,
+  //     //               result: nestedItem.text || "",
+  //     //             });
+  //     //           });
+  //     //         });
+  //     //       }
+  //     //     }
 
-      const processFulfilledData = (data) => {
-        return data.flatMap((item, idx) => {
-          const processedItems = [];
-          const { text, alias } = item;
+  //     //     return processedItems;
+  //     //   });
+  //     // };
 
-          if (item) {
-            if (Array.isArray(text)) {
-              if (text.length > 0 && typeof text[0] === "object") {
-                // Handle arrays of objects dynamically
-                text.forEach((row) => {
-                  // For each object in the array, create a separate input for each property
-                  Object.entries(row).forEach(([key, value]) => {
-                    // Dynamically create inputs based on object properties
-                    processedItems.push({
-                      prompt: query[idx]?.Text || "",
-                      column: alias || "",
-                      showIcon: false,
-                      isTablePrompt: false,
-                      result: `${key}: ${value}`, // Display key-value pairs dynamically
-                    });
-                  });
-                });
-              } else {
-                // Handle other array types (if needed)
-                console.warn(
-                  `Unexpected array format in text for alias: ${alias}`
-                );
-              }
-            } else if (typeof text === "string") {
-              // Handle simple string case
-              processedItems.push({
-                prompt: query[idx]?.Text || "",
-                column: alias || "",
-                showIcon: false,
-                isTablePrompt: false,
-                result: text,
-              });
-            } else {
-              console.warn(`Unsupported text format for alias: ${alias}`);
-            }
+  //     const processFulfilledData = (data) => {
+  //       return data.flatMap((item, idx) => {
+  //         const processedItems = [];
+  //         const { text, alias } = item;
 
-            // Process table data if available (not changed)
-            if (item.table && Array.isArray(item.table)) {
-              item.table.forEach((row) => {
-                row.forEach((nestedItem) => {
-                  const queryPrompt =
-                    query[idx]?.Table?.queries?.find(
-                      (q) => q.Alias === nestedItem.alias
-                    )?.Text || "";
+  //         if (item) {
+  //           if (Array.isArray(text)) {
+  //             if (text.length > 0 && typeof text[0] === "object") {
+  //               // Handle arrays of objects dynamically
+  //               text.forEach((row) => {
+  //                 // For each object in the array, create a separate input for each property
+  //                 Object.entries(row).forEach(([key, value]) => {
+  //                   // Dynamically create inputs based on object properties
+  //                   processedItems.push({
+  //                     prompt: query[idx]?.Text || "",
+  //                     column: alias || "",
+  //                     showIcon: false,
+  //                     isTablePrompt: false,
+  //                     result: `${key}: ${value}`, // Display key-value pairs dynamically
+  //                   });
+  //                 });
+  //               });
+  //             } else {
+  //               // Handle other array types (if needed)
+  //               console.warn(
+  //                 `Unexpected array format in text for alias: ${alias}`
+  //               );
+  //             }
+  //           } else if (typeof text === "string") {
+  //             // Handle simple string case
+  //             processedItems.push({
+  //               prompt: query[idx]?.Text || "",
+  //               column: alias || "",
+  //               showIcon: false,
+  //               isTablePrompt: false,
+  //               result: text,
+  //             });
+  //           } else {
+  //             console.warn(`Unsupported text format for alias: ${alias}`);
+  //           }
 
-                  processedItems.push({
-                    prompt: queryPrompt,
-                    column: nestedItem.alias || "",
-                    showIcon: false,
-                    isTablePrompt: true,
-                    result: nestedItem.text || "",
-                  });
-                });
-              });
-            }
-          }
+  //           // Process table data if available (not changed)
+  //           if (item.table && Array.isArray(item.table)) {
+  //             item.table.forEach((row) => {
+  //               row.forEach((nestedItem) => {
+  //                 const queryPrompt =
+  //                   query[idx]?.Table?.queries?.find(
+  //                     (q) => q.Alias === nestedItem.alias
+  //                   )?.Text || "";
 
-          return processedItems;
-        });
-      };
+  //                 processedItems.push({
+  //                   prompt: queryPrompt,
+  //                   column: nestedItem.alias || "",
+  //                   showIcon: false,
+  //                   isTablePrompt: true,
+  //                   result: nestedItem.text || "",
+  //                 });
+  //               });
+  //             });
+  //           }
+  //         }
 
-      const processedItems = processFulfilledData(fulfilledData);
-      setItems(processedItems);
-    }
-  }, [status, fulfilledData, query]);
+  //         return processedItems;
+  //       });
+  //     };
+
+  //     const processedItems = processFulfilledData(fulfilledData);
+  //     setItems(processedItems);
+  //   }
+  // }, [status, fulfilledData, query]);
 
   // useEffect(() => {
   //   if (
@@ -467,6 +484,78 @@ const TraceIdTable = ({
   //     }
   //   }
   // };
+  useEffect(() => {
+    if (
+      query &&
+      Array.isArray(query) &&
+      fulfilledData &&
+      Array.isArray(fulfilledData)
+    ) {
+      const processedItems = query.map((queryItem, idx) => {
+        const fulfilledItem = fulfilledData[idx]; // Get corresponding fulfilled data item
+
+        if (queryItem.Text && queryItem.Alias) {
+          // Handle simple prompts
+          return {
+            prompt: queryItem.Text,
+            column: queryItem.Alias,
+            showIcon: false,
+            children: [],
+            isTablePrompt: false,
+            result: fulfilledItem?.text || "", // Populate result from fulfilledData
+          };
+        } else if (queryItem.Table) {
+          const { query: tableQuery, queries: tableQueries } = queryItem.Table;
+
+          // Parent table prompt
+          const tablePrompt = {
+            prompt: tableQuery.Text,
+            column: tableQuery.Alias,
+            showIcon: false,
+            children: [],
+            isTablePrompt: true,
+            result: "", // No result for the parent table prompt itself
+          };
+
+          // Child prompts nested under the table
+          tablePrompt.children = tableQueries.map((childQuery) => {
+            // Flatten table rows for robust matching
+            const fulfilledTableRows = fulfilledItem?.table?.flat() || [];
+
+            // Normalize alias and match
+            const childResult =
+              fulfilledTableRows.find(
+                (item) =>
+                  item.alias?.toLowerCase() === childQuery.Alias.toLowerCase()
+              )?.text || "";
+
+            return {
+              prompt: childQuery.Text,
+              column: childQuery.Alias,
+              showIcon: false,
+              children: [],
+              isTablePrompt: false,
+              result: childResult, // Populate result
+            };
+          });
+
+          return tablePrompt;
+        }
+
+        // Fallback for unexpected cases
+        return {
+          prompt: queryItem.Text || "",
+          column: queryItem.Alias || "",
+          showIcon: false,
+          children: [],
+          isTablePrompt: false,
+          result: fulfilledItem?.text || "", // Populate fallback result
+        };
+      });
+
+      setItems(processedItems);
+    }
+  }, [query, fulfilledData, setItems]);
 
   const checkTraceStatus = async (index, newTraceId) => {
     let currentStatus = "in_progress";
@@ -544,25 +633,25 @@ const TraceIdTable = ({
     setItems(updatedItems);
   };
 
-  const handleAddItem = (index) => {
-    const newItem = {
-      prompt: "",
-      column: "",
-      result: "",
-      showIcon: false,
-      isTablePrompt: false,
-    };
+  // const handleAddItem = (index) => {
+  //   const newItem = {
+  //     prompt: "",
+  //     column: "",
+  //     result: "",
+  //     showIcon: false,
+  //     isTablePrompt: false,
+  //   };
 
-    setItems((prev) =>
-      index === -1
-        ? [...prev, newItem]
-        : prev.map((item, i) =>
-            i === index
-              ? { ...item, children: [...(item.children || []), newItem] }
-              : item
-          )
-    );
-  };
+  //   setItems((prev) =>
+  //     index === -1
+  //       ? [...prev, newItem]
+  //       : prev.map((item, i) =>
+  //           i === index
+  //             ? { ...item, children: [...(item.children || []), newItem] }
+  //             : item
+  //         )
+  //   );
+  // };
 
   const handleInputChange = (
     index,
@@ -773,7 +862,8 @@ const TraceIdTable = ({
     });
   };
 
-  const generatePromptSqlQuery = (state, index) => {
+  const generatePromptSqlQuery = (state) => {
+    console.log("state for sql generation", state);
     // debugger;
     // Check if any object in the state array has isTablePrompt === true
     let isTablePrompt = false;
@@ -799,13 +889,79 @@ const TraceIdTable = ({
   const closeModal = () => {
     setIsModalOpen(false);
   };
+
+  const handleAddSubPrompt = (index) => {
+    const updatedItems = [...items];
+    updatedItems[index].children.push({
+      prompt: "",
+      column: "",
+      showIcon: false,
+    });
+    setItems(updatedItems);
+  };
+
+  const handleAddTable = () => {
+    const updatedItems = [...items];
+    updatedItems.push({
+      prompt: "",
+      column: "",
+      showIcon: false,
+      children: [],
+      isTablePrompt: true, // Mark it as a table prompt
+    });
+    setItems(updatedItems);
+  };
+
+  const handleAddRow = () => {
+    const updatedItems = [...items];
+    updatedItems.push({
+      prompt: "",
+      column: "",
+      result: "",
+      children: [],
+      isTablePrompt: false, // Mark it as a regular row, not a table prompt
+    });
+    setItems(updatedItems);
+  };
+
+  // Function to check and truncate file names if too long
+  const getFileName = (fileNames) => {
+    const MAX_LENGTH = 30;
+    if (!fileNames || fileNames.length === 0) return "";
+
+    const fileName = fileNames.join(", ");
+
+    if (fileName.length > MAX_LENGTH) {
+      const truncatedName = fileName.substring(0, MAX_LENGTH) + "...";
+      return (
+        <>
+          <span
+            data-tooltip-id="fileNameTooltip"
+            data-tooltip-content={fileName}
+          >
+            {truncatedName}
+          </span>
+          <Tooltip
+            id="fileNameTooltip"
+            style={{ fontSize: "10px" }} // Set tooltip font size to 10px
+          />
+        </>
+      );
+    }
+
+    return fileName;
+  };
+
   return (
     <div className="trace-id-table mt-10 p-4 border rounded-md shadow">
       <div className="flex flex-col items-center justify-center">
         <div className="flex flex-col">
           <h3 className="font-bold text-lg">
-            File Name: {files?.join(", ")}
-            {/* <div>Trace ID: {traceId}</div> */}
+            {/* File Name: {files?.join(", ")} */}
+            <div>
+              <span>File Name: </span>
+              {getFileName(files)}
+            </div>
           </h3>
           <h3 className="h4 font-bold text-lg">Step: {step}</h3>
         </div>
@@ -828,6 +984,211 @@ const TraceIdTable = ({
       </div>
 
       {status === "fulfilled" && (
+        <div className="p-4 rounded-md shadow-md w-full">
+          <div className="rounded-md shadow">
+            <table className="text-left border-separate border-spacing-y-2 w-full">
+              <thead>
+                <tr>
+                  <th className="px-4 py-2 text-gray-600">Prompt</th>
+                  <th className="px-4 py-2 text-gray-600">Column</th>
+                  <th className="px-4 py-2 text-gray-600">Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item, index) => (
+                  <React.Fragment key={index}>
+                    <tr className="hover:bg-gray-50">
+                      <td className="px-4 py-2 flex items-center text-gray-800">
+                        <button
+                          onClick={() => handleDeleteItem(index)}
+                          className="bg-red-500 text-white rounded-full p-1 mr-2"
+                        >
+                          <FaMinusCircle size={12} />
+                        </button>
+                        <input
+                          type="text"
+                          value={item.prompt}
+                          onChange={(e) =>
+                            handleInputChange(index, "prompt", e.target.value)
+                          }
+                          className="border p-2 w-full"
+                          placeholder={`${
+                            items.isTablePrompt
+                              ? "Enter Table Prompt"
+                              : "Enter Prompt"
+                          }`}
+                        />
+                      </td>
+                      <td className="px-4 py-2">
+                        <input
+                          type="text"
+                          value={item.column}
+                          onChange={(e) =>
+                            handleInputChange(index, "column", e.target.value)
+                          }
+                          className="border p-2 w-full"
+                          placeholder={`${
+                            items.isTablePrompt
+                              ? "Enter Table Column "
+                              : "Enter Column"
+                          }`}
+                        />
+                      </td>
+                      <td className="px-4 py-2">
+                        <input
+                          type="text"
+                          value={item.result || ""}
+                          readOnly
+                          className="border p-2 w-full"
+                          placeholder="Result"
+                        />
+                      </td>
+                    </tr>
+
+                    {item.isTablePrompt && (
+                      <tr>
+                        <td colSpan="3" className="text-center">
+                          <button
+                            onClick={() => handleAddSubPrompt(index)}
+                            className="text-blue-500 hover:underline"
+                          >
+                            + Add Sub Prompt
+                          </button>
+                        </td>
+                      </tr>
+                    )}
+
+                    {item.children?.map((child, childIndex) => (
+                      <tr key={childIndex} className="hover:bg-gray-50">
+                        <td className="pl-12 py-2 text-gray-800">
+                          <button
+                            onClick={() =>
+                              handleDeleteItem(index, true, childIndex)
+                            }
+                            className="bg-red-500 text-white text-sm rounded-full p-1 mr-2"
+                          >
+                            <FaMinusCircle size={12} />
+                          </button>
+                          <input
+                            type="text"
+                            value={child.prompt}
+                            onChange={(e) =>
+                              handleInputChange(
+                                index,
+                                "prompt",
+                                e.target.value,
+                                true,
+                                childIndex
+                              )
+                            }
+                            className="border p-2 w-full"
+                            placeholder="Enter child prompt"
+                          />
+                        </td>
+                        <td className="px-4 py-2">
+                          <input
+                            type="text"
+                            value={child.column}
+                            onChange={(e) =>
+                              handleInputChange(
+                                index,
+                                "column",
+                                e.target.value,
+                                true,
+                                childIndex
+                              )
+                            }
+                            className="border p-2 w-full"
+                            placeholder="Enter child column"
+                          />
+                        </td>
+                        <td className="px-4 py-2">
+                          <input
+                            type="text"
+                            value={child.result || ""} // Bind the child's result here
+                            readOnly
+                            className="border p-2 w-full"
+                            placeholder="Result"
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </React.Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flex items-center justify-between mt-4">
+            <div className="flex gap-2">
+              <button
+                onClick={handleAddRow}
+                className="text-blue-500 hover:underline"
+              >
+                + Add Row
+              </button>
+              <button
+                onClick={handleAddTable}
+                className="text-blue-500 hover:underline"
+              >
+                + Add Table
+              </button>
+            </div>
+            <div className="flex gap-4">
+              <button
+                onClick={() => handleClear(index, traceId)}
+                className="px-4 py-2 bg-black text-white rounded-md"
+              >
+                Clear
+              </button>
+              <button
+                onClick={handleViewJson}
+                className="px-4 py-2 bg-purple-500 text-white rounded-md"
+              >
+                View Json
+              </button>
+
+              {isJsonModalOpen && (
+                <JsonModal
+                  isOpen={isJsonModalOpen}
+                  closeModal={closeJsonModal}
+                  data={jsonData} // Pass the JSON data to the modal
+                  file={getFileName(files)}
+                />
+              )}
+
+              <button
+                onClick={() => generatePromptSqlQuery(items, index)}
+                className="px-4 py-2 bg-amber-500 text-white rounded-md hover:bg-amber-600"
+              >
+                Generate Query
+              </button>
+              <button
+                onClick={() => handleSubmit(index, files)}
+                disabled={isProcessing}
+                className={`px-4 py-2 text-white rounded-md ${
+                  isProcessing
+                    ? "bg-blue-400 opacity-50 cursor-not-allowed"
+                    : "bg-blue-600 hover:bg-blue-700"
+                }`}
+              >
+                {isProcessing ? "Executing..." : "Execute"}
+              </button>
+              {isModalOpen && (
+                <ParentTableSqlGenerator
+                  isOpen={isModalOpen}
+                  closeModal={closeModal}
+                  item={items}
+                />
+              )}
+            </div>
+          </div>
+          <div className="mt-4 text-sm text-gray-500">TraceId: {traceId}</div>
+        </div>
+      )}
+
+      {/* jsx for failed  */}
+      {status === "failed" && (
         <div className="">
           <div className="p-4 rounded-md shadow-md w-full">
             <div className="rounded-md shadow">
@@ -836,7 +1197,6 @@ const TraceIdTable = ({
                   <tr>
                     <th className="px-4 py-2 text-gray-600">Prompt</th>
                     <th className="px-4 py-2 text-gray-600">Column</th>
-                    <th className="px-4 py-2 text-gray-600">Result</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -852,38 +1212,39 @@ const TraceIdTable = ({
                           </button>
                           <input
                             type="text"
-                            value={item.prompt}
+                            value={item.prompt || ""}
                             onChange={(e) =>
                               handleInputChange(index, "prompt", e.target.value)
                             }
                             className="border p-2 w-full"
-                            placeholder="Enter prompt"
+                            placeholder={"Enter Prompt"}
                           />
                         </td>
                         <td className="px-4 py-2">
                           <input
                             type="text"
-                            value={item.column}
+                            value={item.column || ""}
                             onChange={(e) =>
                               handleInputChange(index, "column", e.target.value)
                             }
                             className="border p-2 w-full"
-                            placeholder="Enter column"
-                          />
-                        </td>
-                        <td className="px-4 py-2">
-                          <input
-                            type="text"
-                            value={item.result}
-                            readOnly
-                            onChange={(e) =>
-                              handleInputChange(index, "result", e.target.value)
-                            }
-                            className="border p-2 w-full"
-                            placeholder="Enter Result"
+                            placeholder={"Enter Column"}
                           />
                         </td>
                       </tr>
+
+                      {item.isTablePrompt && (
+                        <tr>
+                          <td colSpan="2" className="text-center">
+                            <button
+                              onClick={() => handleAddSubPrompt(index)}
+                              className="text-blue-500 hover:underline"
+                            >
+                              + Add Sub Prompt
+                            </button>
+                          </td>
+                        </tr>
+                      )}
 
                       {item.children?.map((child, childIndex) => (
                         <tr key={childIndex} className="hover:bg-gray-50">
@@ -898,7 +1259,7 @@ const TraceIdTable = ({
                             </button>
                             <input
                               type="text"
-                              value={child.prompt}
+                              value={child.prompt || ""}
                               onChange={(e) =>
                                 handleInputChange(
                                   index,
@@ -915,7 +1276,7 @@ const TraceIdTable = ({
                           <td className="px-4 py-2">
                             <input
                               type="text"
-                              value={child.column}
+                              value={child.column || ""}
                               onChange={(e) =>
                                 handleInputChange(
                                   index,
@@ -940,173 +1301,16 @@ const TraceIdTable = ({
             <div className="flex items-center justify-between mt-4">
               <div className="flex gap-2">
                 <button
-                  onClick={() => handleAddItem(-1)}
+                  onClick={handleAddRow}
                   className="text-blue-500 hover:underline"
                 >
                   + Add Row
                 </button>
-              </div>
-              <div className="flex gap-4">
                 <button
-                  onClick={() => handleClear(index, traceId)}
-                  className="px-4 py-2 bg-black text-white rounded-md"
-                >
-                  Clear
-                </button>
-                <button className="px-4 py-2 bg-purple-500 text-white rounded-md">
-                  Results
-                </button>
-
-                <button
-                  onClick={() => generatePromptSqlQuery(items, index)}
-                  className="px-4 py-2 bg-amber-500 text-white rounded-md hover:bg-amber-600"
-                >
-                  Create Prompts
-                </button>
-                <button
-                  onClick={() => handleSubmit(index, files)}
-                  disabled={isProcessing}
-                  className={`px-4 py-2 text-white rounded-md ${
-                    isProcessing
-                      ? "bg-blue-400 opacity-50 cursor-not-allowed"
-                      : "bg-blue-600 hover:bg-blue-700"
-                  }`}
-                >
-                  {isProcessing ? "Executing..." : "Execute"}
-                </button>
-              </div>
-            </div>
-
-            <PromptSqlGenerator
-              isOpen={isModalOpen}
-              closeModal={closeModal}
-              columnType={columnType}
-              item={items}
-            />
-          </div>
-
-          {/* Add small text with traceId */}
-          <div className="mt-4 text-sm text-gray-500">TraceId: {traceId}</div>
-        </div>
-      )}
-
-      {/* jsx for failed  */}
-      {status === "failed" && (
-        <div className="">
-          <div className="p-4 rounded-md shadow-md w-full">
-            <div className="rounded-md shadow">
-              <table className="text-left border-separate border-spacing-y-2">
-                <thead>
-                  <tr>
-                    <th className="px-4 py-2 text-gray-600">Prompt</th>
-                    <th className="px-4 py-2 text-gray-600">Column</th>
-                    {/* <th className="px-4 py-2 text-gray-600">Result</th> */}
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((item, index) => (
-                    <React.Fragment key={index}>
-                      <tr className="hover:bg-gray-50">
-                        <td className="px-4 py-2 flex items-center text-gray-800">
-                          <button
-                            onClick={() => handleDeleteItem(index)}
-                            className="bg-red-500 text-white rounded-full p-1 mr-2"
-                          >
-                            <FaMinusCircle size={12} />
-                          </button>
-                          <input
-                            type="text"
-                            value={item.prompt}
-                            onChange={(e) =>
-                              handleInputChange(index, "prompt", e.target.value)
-                            }
-                            className="border p-2 w-full"
-                            placeholder={"Enter Prompt"}
-                          />
-                        </td>
-                        <td className="px-4 py-2">
-                          <input
-                            type="text"
-                            value={item.column}
-                            onChange={(e) =>
-                              handleInputChange(index, "column", e.target.value)
-                            }
-                            className="border p-2 w-full"
-                            placeholder={"Enter Column"}
-                          />
-                        </td>
-                        {/* <td className="px-4 py-2">
-                          <input
-                            type="text"
-                            value={item.result}
-                            onChange={(e) =>
-                              handleInputChange(index, "result", e.target.value)
-                            }
-                            className="border p-2 w-full"
-                            placeholder="Enter Result"
-                          />
-                        </td> */}
-                      </tr>
-
-                      {item.children?.map((child, childIndex) => (
-                        <tr key={childIndex} className="hover:bg-gray-50">
-                          <td className="pl-12 py-2 text-gray-800">
-                            <button
-                              onClick={() =>
-                                handleDeleteItem(index, true, childIndex)
-                              }
-                              className="bg-red-500 text-white text-sm rounded-full p-1 mr-2"
-                            >
-                              <FaMinusCircle size={12} />
-                            </button>
-                            <input
-                              type="text"
-                              value={child.prompt}
-                              onChange={(e) =>
-                                handleInputChange(
-                                  index,
-                                  "prompt",
-                                  e.target.value,
-                                  true,
-                                  childIndex
-                                )
-                              }
-                              className="border p-2 w-full"
-                              placeholder="Enter child prompt"
-                            />
-                          </td>
-                          {/* <td className="px-4 py-2">
-                            <input
-                              type="text"
-                              value={child.column}
-                              onChange={(e) =>
-                                handleInputChange(
-                                  index,
-                                  "column",
-                                  e.target.value,
-                                  true,
-                                  childIndex
-                                )
-                              }
-                              className="border p-2 w-full"
-                              placeholder="Enter child column"
-                            />
-                          </td> */}
-                        </tr>
-                      ))}
-                    </React.Fragment>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="flex items-center justify-between mt-4">
-              <div className="flex gap-2">
-                <button
-                  onClick={() => handleAddItem(-1)}
+                  onClick={handleAddTable}
                   className="text-blue-500 hover:underline"
                 >
-                  + Add Row
+                  + Add Table
                 </button>
               </div>
               <div className="flex gap-4">
@@ -1126,12 +1330,12 @@ const TraceIdTable = ({
                     isProcessing ? "opacity-50 cursor-not-allowed" : ""
                   }`}
                 >
-                  {isProcessing ? "Processing..." : "Execute"}
+                  {isProcessing ? "Executing..." : "Execute"}
                 </button>
               </div>
             </div>
+            <div className="mt-4 text-sm text-gray-500">TraceId: {traceId}</div>
           </div>
-          <div className="mt-4 text-sm text-gray-500">TraceId: {traceId}</div>
         </div>
       )}
     </div>

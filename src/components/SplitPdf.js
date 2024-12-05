@@ -1,204 +1,265 @@
-import axios from "axios";
-import pLimit from "p-limit";
-import React, { useEffect, useRef, useState } from "react";
-import { useSelector } from "react-redux";
-import { toast } from "react-toastify";
+// import axios from "axios";
+// import pLimit from "p-limit";
+// import React, { useEffect, useRef, useState } from "react";
+// import { useSelector } from "react-redux";
+// import { toast } from "react-toastify";
+// import { FaDownload } from "react-icons/fa";
 
-const SplitPdf = () => {
-  //for async call against files and images
-  const [loading, setLoading] = useState(false);
-  console.log(loading);
-  const [traceIdsState, setTraceIds] = useState([]);
-  const [traceIdResponse, setTraceIdResponse] = useState([]);
+// const SplitPdf = () => {
+//   const [loading, setLoading] = useState(false);
+//   console.log(loading);
+//   const [traceIdsState, setTraceIds] = useState([]);
+//   const [traceIdResponse, setTraceIdResponse] = useState([]);
+//   const inProgressTraceIds = useRef(new Set());
 
-  const inProgressTraceIds = useRef(new Set()); // Keep track of trace IDs already being processed
-  console.log("traceid in split", traceIdsState);
+//   const uploadedFiles = useSelector((state) => state?.file?.files);
 
-  const uploadedFiles = useSelector((state) => {
-    return state?.file?.files;
-  });
+//   const handleSubmit = async () => {
+//     const traceIdsList = [];
 
-  const handleSubmit = async () => {
-    const traceIdsList = [];
+//     if (!uploadedFiles || uploadedFiles.length === 0) {
+//       toast.error("Please upload at least one file before executing.", {
+//         className: "bg-red-100 text-red-600",
+//         position: "top-right",
+//         autoClose: 3000,
+//         theme: "colored",
+//         icon: "🚨",
+//       });
+//       return;
+//     }
 
-    // Validation for uploaded files
-    if (!uploadedFiles || uploadedFiles.length === 0) {
-      toast.error("Please upload at least one file before executing.", {
-        className: "bg-red-100 text-red-600",
-        position: "top-right",
-        autoClose: 3000,
-        theme: "colored",
-        icon: "🚨",
-      });
-      return;
-    }
+//     try {
+//       setLoading(true);
+//       const limit = pLimit(5);
 
-    try {
-      setLoading(true); // Disable button and show loading state
+//       const uploadPromises = uploadedFiles.map((file) =>
+//         limit(async () => {
+//           if (!(file instanceof File)) {
+//             console.error("The file object is not a valid File instance");
+//             return;
+//           }
 
-      // Throttle the number of concurrent uploads
-      const limit = pLimit(5); // Limit to 5 concurrent uploads
+//           const formData = new FormData();
+//           formData.append("file", file);
+//           formData.append("enable_validation", "False");
 
-      const uploadPromises = uploadedFiles.map((file) =>
-        limit(async () => {
-          if (!(file instanceof File)) {
-            console.error("The file object is not a valid File instance");
-            return; // Skip invalid files
-          }
+//           try {
+//             const response = await axios.post(
+//               "https://a977-119-73-121-234.ngrok-free.app/v1/llm/invoices/async",
+//               formData,
+//               {
+//                 headers: {
+//                   Authorization:
+//                     "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+//                 },
+//               }
+//             );
 
-          // Create FormData
-          const formData = new FormData();
-          formData.append("file", file);
+//             const result = response.data;
+//             if (result && result.trace_id) {
+//               traceIdsList.push(result.trace_id);
+//             }
+//           } catch (error) {
+//             console.error(`Error for file ${file.name}:`, error.message);
+//             toast.error(`Error for ${file.name}: ${error.message}`, {
+//               className: "bg-red-100 text-red-600",
+//               position: "top-right",
+//               autoClose: 3000,
+//               theme: "colored",
+//               icon: "🚨",
+//             });
+//           }
+//         })
+//       );
 
-          formData.append("enable_validation", "False");
+//       await Promise.allSettled(uploadPromises);
 
-          // API Call
-          try {
-            const response = await axios.post(
-              "https://a977-119-73-121-234.ngrok-free.app/v1/llm/invoices/async ",
-              formData,
-              {
-                headers: {
-                  Authorization:
-                    "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
-                },
-              }
-            );
+//       setTraceIds((prevState) => [...prevState, ...traceIdsList]);
+//     } catch (error) {
+//       console.error("Unexpected error:", error);
+//       toast.error("An unexpected error occurred. Please try again.", {
+//         className: "bg-red-100 text-red-600",
+//         position: "top-right",
+//         autoClose: 3000,
+//         theme: "colored",
+//         icon: "🚨",
+//       });
+//     } finally {
+//       setLoading(false);
+//     }
+//   };
 
-            const result = response.data;
-            if (result && result.trace_id) {
-              traceIdsList.push(result.trace_id);
-            }
-            console.log(`Success for file ${file.name}:`, result);
-          } catch (error) {
-            console.error(`Error for file ${file.name}:`, error.message);
-            toast.error(`Error for ${file.name}: ${error.message}`, {
-              className: "bg-red-100 text-red-600",
-              position: "top-right",
-              autoClose: 3000,
-              theme: "colored",
-              icon: "🚨",
-            });
-          }
-        })
-      );
+//   useEffect(() => {
+//     handleSubmit();
+//   }, [uploadedFiles]);
 
-      // Wait for all uploads to complete
-      await Promise.allSettled(uploadPromises);
+//   useEffect(() => {
+//     const checkTraceStatus = async () => {
+//       const limit = pLimit(10);
 
-      setTraceIds((prevState) => [...prevState, ...traceIdsList]);
-      console.log("All trace IDs:", traceIdsList);
-    } catch (error) {
-      console.error("Unexpected error:", error);
-      toast.error("An unexpected error occurred. Please try again.", {
-        className: "bg-red-100 text-red-600",
-        position: "top-right",
-        autoClose: 3000,
-        theme: "colored",
-        icon: "🚨",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
+//       const checkSingleTraceId = async (traceId) => {
+//         let status = "in_progress";
 
-  //useEffect for sending async api call on initial uploadFile state change everytime storing trace id in state
-  useEffect(() => {
-    handleSubmit();
-  }, [uploadedFiles]);
+//         while (status === "in_progress") {
+//           try {
+//             const response = await fetch(
+//               `https://a977-119-73-121-234.ngrok-free.app/v1/trace_id/${traceId}`,
+//               {
+//                 method: "GET",
+//                 headers: {
+//                   Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
+//                 },
+//               }
+//             );
 
-  //useEffect for sending api call against trace id
-  useEffect(() => {
-    const checkTraceStatus = async () => {
-      const limit = pLimit(10); // Limit concurrency to 10 requests
+//             if (!response.ok) {
+//               throw new Error(`HTTP error! status: ${response.status}`);
+//             }
 
-      const checkSingleTraceId = async (traceId) => {
-        let status = "in_progress";
+//             const data = await response.json();
 
-        while (status === "in_progress") {
-          try {
-            const response = await fetch(
-              `https://a977-119-73-121-234.ngrok-free.app/v1/trace_id/${traceId}`,
-              {
-                method: "GET",
-                headers: {
-                  Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
-                },
-              }
-            );
+//             setTraceIdResponse((prevState) => {
+//               const index = prevState.findIndex(
+//                 (entry) => entry.traceId === traceId
+//               );
+//               if (index !== -1) {
+//                 const updatedState = [...prevState];
+//                 updatedState[index] = { traceId, data };
+//                 return updatedState;
+//               }
+//               return [...prevState, { traceId, data }];
+//             });
 
-            if (!response.ok) {
-              throw new Error(`HTTP error! status: ${response.status}`);
-            }
+//             if (["fulfilled", "failed"].includes(data.status)) {
+//               status = data.status;
+//               setTraceIds((prevState) =>
+//                 prevState.filter((id) => id !== traceId)
+//               );
 
-            const data = await response.json();
+//               if (status === "failed") {
+//                 console.log(`Trace ID ${traceId} has failed.`);
+//               }
 
-            // Update traceIdResponse state
-            setTraceIdResponse((prevState) => {
-              const index = prevState.findIndex(
-                (entry) => entry.traceId === traceId
-              );
-              if (index !== -1) {
-                const updatedState = [...prevState];
-                updatedState[index] = { traceId, data };
-                return updatedState;
-              }
-              return [...prevState, { traceId, data }];
-            });
+//               inProgressTraceIds.current.delete(traceId);
+//             }
+//           } catch (error) {
+//             console.error(`Error checking trace ID ${traceId}:`, error);
+//             status = "failed";
+//             inProgressTraceIds.current.delete(traceId);
+//           }
 
-            // Update status and remove from traceIdsState if resolved
-            if (["fulfilled", "failed"].includes(data.status)) {
-              status = data.status;
-              setTraceIds((prevState) =>
-                prevState.filter((id) => id !== traceId)
-              );
+//           if (status === "in_progress") {
+//             await new Promise((resolve) => setTimeout(resolve, 30000));
+//           }
+//         }
+//       };
 
-              if (status === "failed") {
-                console.log(`Trace ID ${traceId} has failed.`);
-              }
+//       const newTraceIds = traceIdsState.filter(
+//         (traceId) => !inProgressTraceIds.current.has(traceId)
+//       );
 
-              // Remove from in-progress set
-              inProgressTraceIds.current.delete(traceId);
-            } else {
-              console.log(`Trace ID ${traceId} is still in progress.`);
-            }
-          } catch (error) {
-            console.error(`Error checking trace ID ${traceId}:`, error);
-            status = "failed"; // Handle errors gracefully
-            inProgressTraceIds.current.delete(traceId);
-          }
+//       newTraceIds.forEach((traceId) => inProgressTraceIds.current.add(traceId));
 
-          if (status === "in_progress") {
-            await new Promise((resolve) => setTimeout(resolve, 30000)); // Wait 30 seconds
-          }
-        }
-      };
+//       const promises = newTraceIds.map((traceId) =>
+//         limit(() => checkSingleTraceId(traceId))
+//       );
 
-      // Create promises for new trace IDs not already in progress
-      const newTraceIds = traceIdsState.filter(
-        (traceId) => !inProgressTraceIds.current.has(traceId)
-      );
+//       await Promise.all(promises);
+//     };
 
-      newTraceIds.forEach((traceId) => inProgressTraceIds.current.add(traceId));
+//     if (traceIdsState.length > 0) {
+//       checkTraceStatus();
+//     }
+//   }, [traceIdsState]);
 
-      const promises = newTraceIds.map((traceId) =>
-        limit(() => checkSingleTraceId(traceId))
-      );
+//   const extractPdfFiles = () => {
+//     return traceIdResponse.flatMap(
+//       (response) => response.data?.pdf_files || []
+//     );
+//   };
+//   const dummyFiles = [
+//     {
+//       fileName: "Invoice_001.pdf",
+//       downloadUrl: "https://example.com/Invoice_001.pdf",
+//     },
+//     {
+//       fileName: "Invoice_002.pdf",
+//       downloadUrl: "https://example.com/Invoice_002.pdf",
+//     },
+//     {
+//       fileName: "Report_003.pdf",
+//       downloadUrl: "https://example.com/Report_003.pdf",
+//     },
+//     {
+//       fileName: "Summary_004.pdf",
+//       downloadUrl: "https://example.com/Summary_004.pdf",
+//     },
+//   ];
 
-      // Wait for all promises to resolve
-      await Promise.all(promises);
-    };
+//   const pdfFiles = extractPdfFiles();
 
-    if (traceIdsState.length > 0) {
-      checkTraceStatus();
-    }
-  }, [traceIdsState, setTraceIdResponse, setTraceIds]);
+//   return (
+//     // <>
+//     //   <div className="text-center font-semibold mb-4">Split Pdf Component</div>
+//     //   {loading && <div>Loading...</div>}
+//     //   {pdfFiles.length > 0 && (
+//     //     <table className="table-auto border-collapse border border-gray-300 w-full text-left">
+//     //       <thead>
+//     //         <tr>
+//     //           <th className="border border-gray-300 px-4 py-2">File Name</th>
+//     //           <th className="border border-gray-300 px-4 py-2">Actions</th>
+//     //         </tr>
+//     //       </thead>
+//     //       <tbody>
+//     //         {pdfFiles.map((pdf, index) => (
+//     //           <tr key={index}>
+//     //             <td className="border border-gray-300 px-4 py-2">
+//     //               {pdf.fileName || `PDF File ${index + 1}`}
+//     //             </td>
+//     //             <td className="border border-gray-300 px-4 py-2">
+//     //               <a
+//     //                 href={pdf.downloadUrl}
+//     //                 download
+//     //                 className="text-blue-500 hover:underline flex items-center gap-1"
+//     //               >
+//     //                 <FaDownload />
+//     //                 Download
+//     //               </a>
+//     //             </td>
+//     //           </tr>
+//     //         ))}
+//     //       </tbody>
+//     //     </table>
+//     //   )}
+//     // </>
+//     <>
+//       <table className="table-auto border-collapse border border-gray-300 w-full text-left">
+//         <thead>
+//           <tr>
+//             <th className="border border-gray-300 px-4 py-2">File Name</th>
+//             <th className="border border-gray-300 px-4 py-2">Actions</th>
+//           </tr>
+//         </thead>
+//         <tbody>
+//           {dummyFiles.map((file, index) => (
+//             <tr key={index}>
+//               <td className="border border-gray-300 px-4 py-2">
+//                 {file.fileName}
+//               </td>
+//               <td className="border border-gray-300 px-4 py-2">
+//                 <button
+//                   download
+//                   className="text-blue-500 hover:underline flex items-center gap-1"
+//                 >
+//                   <FaDownload />
+//                 </button>
+//               </td>
+//             </tr>
+//           ))}
+//         </tbody>
+//       </table>
+//     </>
+//   );
+// };
 
-  return (
-    <>
-      <div className="text-center font-semibold">Split Pdf Component</div>;
-    </>
-  );
-};
-
-export default SplitPdf;
+// export default SplitPdf;

@@ -9,12 +9,13 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faUser,
   faPlayCircle,
-  // faFilePdf,
+  faChevronLeft,
+  faChevronRight,
 } from "@fortawesome/free-solid-svg-icons";
-// import SplitPdf from "../components/SplitPdf";
 
 const Home = () => {
   const [activeTab, setActiveTab] = useState("Vendor's Name");
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   return (
     <>
@@ -22,47 +23,62 @@ const Home = () => {
       <main className="bg-gray-400 min-h-screen flex flex-col">
         <div className="container mx-auto flex flex-grow">
           {/* Sidebar */}
-          <div className="w-1/4 bg-white mt-4 text-black p-4 shadow-lg rounded-md">
-            <div className="mb-6 text-center">
-              <img
-                src={logo}
-                alt="HachiAI Logo"
-                className="w-40 h-14 inline-block"
-              />
+          <div
+            className={`${
+              isSidebarCollapsed ? "w-16" : "w-1/4"
+            } bg-white mt-4 text-black p-4 shadow-lg rounded-md transition-all duration-300 ease-in-out`}
+          >
+            {/* Sidebar Header with Collapse Button */}
+            <div className="flex justify-between items-center mb-6">
+              {!isSidebarCollapsed && (
+                <img
+                  src={logo}
+                  alt="HachiAI Logo"
+                  className="w-40 h-14 inline-block"
+                />
+              )}
+              <button
+                className="text-black focus:outline-none"
+                onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+              >
+                <FontAwesomeIcon
+                  icon={isSidebarCollapsed ? faChevronRight : faChevronLeft}
+                  size="lg"
+                />
+              </button>
             </div>
-            <ul className="space-y-4">
+
+            {/* Sidebar Menu */}
+            <ul
+              className={`space-y-4 ${isSidebarCollapsed ? "text-center" : ""}`}
+            >
               <li
-                className={`cursor-pointer flex items-center space-x-2 p-2 rounded-md ${
+                className={`cursor-pointer flex items-center ${
+                  isSidebarCollapsed ? "justify-center" : ""
+                } space-x-2 p-2 rounded-md ${
                   activeTab === "Vendor's Name" ? "bg-gray-300 font-bold" : ""
                 }`}
                 onClick={() => setActiveTab("Vendor's Name")}
               >
                 <FontAwesomeIcon icon={faUser} />
-                <span>Vendor's Name</span>
+                {!isSidebarCollapsed && <span>Vendor's Name</span>}
               </li>
               <li
-                className={`cursor-pointer flex items-center space-x-2 p-2 rounded-md ${
+                className={`cursor-pointer flex items-center ${
+                  isSidebarCollapsed ? "justify-center" : ""
+                } space-x-2 p-2 rounded-md ${
                   activeTab === "Playground" ? "bg-gray-300 font-bold" : ""
                 }`}
                 onClick={() => setActiveTab("Playground")}
               >
                 <FontAwesomeIcon icon={faPlayCircle} />
-                <span>Playground</span>
+                {!isSidebarCollapsed && <span>Playground</span>}
               </li>
-              {/* <li
-                className={`cursor-pointer flex items-center space-x-2 p-2 rounded-md ${
-                  activeTab === "SplitPdf" ? "bg-gray-300 font-bold" : ""
-                }`}
-                onClick={() => setActiveTab("SplitPdf")}
-              >
-                <FontAwesomeIcon icon={faFilePdf} />
-                <span>Split PDF</span>
-              </li> */}
             </ul>
           </div>
 
           {/* Main Content */}
-          <div className="flex-grow bg-white text-black p-6 ml-4 mt-4 rounded-md shadow-lg">
+          <div className="flex-grow bg-white text-black p-6 ml-4 mt-4 rounded-md shadow-lg ">
             {activeTab === "Vendor's Name" && (
               <div>
                 <UploadFile />
@@ -76,12 +92,6 @@ const Home = () => {
                 <PromptResult />
               </div>
             )}
-            {/* {activeTab === "SplitPdf" && (
-              <div>
-                <UploadFile />
-                <SplitPdf />
-              </div>
-            )} */}
           </div>
         </div>
       </main>

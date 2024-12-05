@@ -6,7 +6,7 @@ import TraceIdTable from "./TraceIdTable";
 import { ENDPOINTS } from "../apiConfig";
 import axios from "axios";
 import pLimit from "p-limit";
-import ParentTableSqlGenerator from "./ParentTableSqlGenerator";
+import ParentTableSqlGenerator from "./Modals/ParentTableSqlGenerator";
 import useEffectAfterInitialRender from "../customHook/useEffectAfterInitialRender";
 
 const PromptResultTable = () => {
@@ -878,7 +878,7 @@ const PromptResultTable = () => {
   return (
     <>
       <div className="">
-        <div className="p-4 rounded-md shadow-md w-full">
+        <div className="p-4 rounded-md  shadow-md w-full">
           <div className=" rounded-md shadow ">
             <table className="w-full text-left border-separate border-spacing-y-2">
               <thead>
@@ -1033,14 +1033,14 @@ const PromptResultTable = () => {
               >
                 Clear
               </button>
-              <button className="px-4 py-2 bg-purple-500 text-white rounded-md">
+              {/* <button className="px-4 py-2 bg-purple-500 text-white rounded-md">
                 Results
-              </button>
+              </button> */}
               <button
                 onClick={() => generatePromptSqlQuery(items)}
                 className="px-4 py-2 bg-amber-500 text-white rounded-md hover:bg-amber-600"
               >
-                Create Prompts
+                Generate Query
               </button>
               <button
                 onClick={handleSubmit}
@@ -1066,7 +1066,7 @@ const PromptResultTable = () => {
         {/* with new state  */}
         {traceIdResponse.map(({ traceId, data }, index) => {
           const { status, value, request_response, query, files, step } = data;
-
+          debugger;
           const fulfilledData =
             status === "fulfilled" && request_response?.result?.response;
 
