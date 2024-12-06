@@ -7,14 +7,14 @@ import useEffectAfterInitialRender from "../customHook/useEffectAfterInitialRend
 import pLimit from "p-limit";
 
 const Prompt = () => {
-  const defaultText = `If pages/images are more than 4 or 5 focus only on first page/image and OCR this document please provide 
-  1. company name 
-  2. vendor name 
-  3. document title based on logo 
-  4. company name based on url 
-  5. company url 
-  6. Top-left image (header/logo) 
-  for each of previous list item provide only one value`;
+  const defaultText = `Perform OCR on the provided document. If the document contains multiple pages or images (more than 4 or 5), analyse only the first page or image. Extract and provide only the following values, if present: 
+  1. Company Name (clearly identified in the text or logo) 
+  2. Vendor Name (clearly identified in the text or logo) 
+  3. Document Title (derived from the logo or prominent header) 
+  4. URL information (derived from the first page of the invoice). 
+  Output format instructions: Provide each field in the format: Field: Value; Separate fields using a semicolon (;) and a single space. Do not include any escape characters, such as \\r or \\n, in the output. Ensure all values are concatenated into a single plain text line. If a value is unavailable, return Field: Not Found; in the same format. 
+  
+  Example Output: Company Name: Example Inc; Vendor Name: VendorCo; Document Title: Invoice 2023; URL: www.example.com;`;
 
   const [inputValue, setInputValue] = useState(defaultText);
 
