@@ -274,7 +274,7 @@ const MainsResult = () => {
 
   return (
     <>
-      {Object.entries(traceIdsResponse).map(
+      {/* {Object.entries(traceIdsResponse).map(
         ([traceId, { status, step, value, files, request_response }]) => {
           return (
             <MainPromptResult
@@ -285,6 +285,32 @@ const MainsResult = () => {
               value={value}
               file={files}
               fulfilledData={request_response} // Pass the fulfilled data
+            />
+          );
+        }
+      )} */}
+      {Object.entries(traceIdsResponse).map(
+        ([
+          traceId,
+          {
+            status,
+            step,
+            value,
+            files,
+            request_response,
+            request_response_md5,
+          },
+        ]) => {
+          return (
+            <MainPromptResult
+              key={traceId}
+              traceId={traceId}
+              status={status}
+              step={step}
+              value={value}
+              file={files}
+              fulfilledData={request_response} // Pass the fulfilled data
+              md5Hash={request_response_md5} // Pass the MD5 hash
             />
           );
         }

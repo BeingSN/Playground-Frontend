@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { FaMinusCircle } from "react-icons/fa";
+import { RiDragMove2Line } from "react-icons/ri";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import TraceIdTable from "./TraceIdTable";
@@ -8,6 +9,7 @@ import axios from "axios";
 import pLimit from "p-limit";
 import ParentTableSqlGenerator from "./Modals/ParentTableSqlGenerator";
 import useEffectAfterInitialRender from "../customHook/useEffectAfterInitialRender";
+import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 
 const PromptResultTable = () => {
   // State to hold table items, initially with one empty row
@@ -20,10 +22,8 @@ const PromptResultTable = () => {
       isTablePrompt: false, // Flag to mark this as a table prompt
     },
   ]);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  console.log("modal", isModalOpen);
   console.log("items", items);
-  console.log("endPoint", process.env.REACT_APP_API_ENDPOINT);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const [authToken, setAuthToken] = useState("");
   console.log(authToken);
@@ -238,21 +238,21 @@ const PromptResultTable = () => {
     const defaultItems = [
       {
         prompt: "Identify and return the 'Bill of Landing' from the invoice.",
-        column: "BL number",
+        column: "bl_number",
         showIcon: false,
         children: [],
         isTablePrompt: false,
       },
       {
         prompt: "Return me the 'Catalog code / Description' for each item.",
-        column: "Catalog code / Description",
+        column: "catalog_code_description",
         showIcon: false,
         children: [],
         isTablePrompt: false,
       },
       {
         prompt: "Return me the 'Code' for each item.",
-        column: "Code",
+        column: "code",
         showIcon: false,
         children: [],
         isTablePrompt: false,
@@ -260,21 +260,21 @@ const PromptResultTable = () => {
       {
         prompt:
           "Extract the 'company name' from the invoice, it is located usually on the top of the page and has a logo besides it.",
-        column: "Company Name",
+        column: "company_name",
         showIcon: false,
         children: [],
         isTablePrompt: false,
       },
       {
         prompt: 'Provide the "Customer Part Number".',
-        column: "Customer Part Number",
+        column: "customer_part_number",
         showIcon: false,
         children: [],
         isTablePrompt: false,
       },
       {
         prompt: "Write down the D-P ORDER NO invoice number.",
-        column: "D-P Order Number",
+        column: "dp_order_number",
         showIcon: false,
         children: [],
         isTablePrompt: false,
@@ -282,14 +282,14 @@ const PromptResultTable = () => {
       {
         prompt:
           "Extract and return the 'Delivery Number' from the invoice. written below the 'Delivery Number'.",
-        column: "Delivery number",
+        column: "delivery_number",
         showIcon: false,
         children: [],
         isTablePrompt: false,
       },
       {
         prompt: "Return Extended Total for each.",
-        column: "Extended Amount",
+        column: "extended_amount",
         showIcon: false,
         children: [],
         isTablePrompt: false,
@@ -297,28 +297,28 @@ const PromptResultTable = () => {
       {
         prompt:
           "Identify and return the 'Invoice Date', it is the date when this invoice was generated.",
-        column: "Invoice Date",
+        column: "invoice_date",
         showIcon: false,
         children: [],
         isTablePrompt: false,
       },
       {
         prompt: "Write down the invoice number written next to 'Invoice:'.",
-        column: "Invoice Number",
+        column: "invoice_number",
         showIcon: false,
         children: [],
         isTablePrompt: false,
       },
       {
         prompt: "Return me the 'Item code / Description' for each item.",
-        column: "Item Code",
+        column: "item_code",
         showIcon: false,
         children: [],
         isTablePrompt: false,
       },
       {
         prompt: "Return me the 'Description' for each item.",
-        column: "Item Description",
+        column: "item_description",
         showIcon: false,
         children: [],
         isTablePrompt: false,
@@ -326,84 +326,84 @@ const PromptResultTable = () => {
       {
         prompt:
           "Items Table (item_table): All 'Items' in the items table of both invoices.",
-        column: "Items Table",
+        column: "items_table",
         showIcon: false,
         children: [],
         isTablePrompt: false,
       },
       {
         prompt: "Extract the 'Packing Slip' number from the invoice.",
-        column: "Packing Slip Number",
+        column: "packing_slip_number",
         showIcon: false,
         children: [],
         isTablePrompt: false,
       },
       {
         prompt: "What is the Customer PO number listed on this invoice?",
-        column: "Purchase order number",
+        column: "purchase_order_number",
         showIcon: false,
         children: [],
         isTablePrompt: false,
       },
       {
         prompt: "Return me the 'Qty' for each item.",
-        column: "Quantity",
+        column: "quantity",
         showIcon: false,
         children: [],
         isTablePrompt: false,
       },
       {
         prompt: 'Provide the "Sale Order Number".',
-        column: "Sales Order Number",
+        column: "sales_order_number",
         showIcon: false,
         children: [],
         isTablePrompt: false,
       },
       {
         prompt: "Extract the Quantity shipped for each.",
-        column: "Shipped Qty",
+        column: "shipped_qty",
         showIcon: false,
         children: [],
         isTablePrompt: false,
       },
       {
         prompt: "Extract and return the 'Merchandise' amount.",
-        column: "Subtotal",
+        column: "subtotal",
         showIcon: false,
         children: [],
         isTablePrompt: false,
       },
       {
         prompt: "Provide the surcharge amount for each item.",
-        column: "Surcharge",
+        column: "surcharge",
         showIcon: false,
         children: [],
         isTablePrompt: false,
       },
       {
         prompt: "Extract and return only the HST Amount.",
-        column: "Tax Amount",
+        column: "tax_amount",
         showIcon: false,
         children: [],
         isTablePrompt: false,
       },
       {
         prompt: "What is 'Total' in the invoice.",
-        column: "Total Amount",
+        column: "total_amount",
         showIcon: false,
         children: [],
         isTablePrompt: false,
       },
       {
         prompt: "Return me the 'Rate' for each item.",
-        column: "Unit Price",
+        column: "unit_price",
         showIcon: false,
         children: [],
         isTablePrompt: false,
       },
       {
         prompt: 'Return the "Your Reference" Number. Trim "000 - OP".',
-        column: "Your Reference No",
+        column: "your_reference_no",
         showIcon: false,
         children: [],
         isTablePrompt: false,
@@ -875,198 +875,333 @@ const PromptResultTable = () => {
     ]);
   };
 
+  const handleAddTablePrompt = () => {
+    const newItems = [...items];
+    newItems.push({
+      prompt: "",
+      column: "",
+      showIcon: false,
+      children: [],
+      isTablePrompt: true,
+    });
+    setItems(newItems);
+  };
+
+  const handleDragEnd = (result) => {
+    if (!result.destination) {
+      return;
+    }
+
+    const { source, destination, type } = result;
+
+    if (type === "list") {
+      const reorderedItems = [...items];
+      const [removed] = reorderedItems.splice(source.index, 1);
+      reorderedItems.splice(destination.index, 0, removed);
+      setItems(reorderedItems);
+    } else if (type === "child") {
+      const parentIndex = parseInt(result.source.droppableId.split("-")[1]);
+      const reorderedChildren = [...items[parentIndex].children];
+      const [removed] = reorderedChildren.splice(source.index, 1);
+      reorderedChildren.splice(destination.index, 0, removed);
+      const updatedItems = [...items];
+      updatedItems[parentIndex].children = reorderedChildren;
+      setItems(updatedItems);
+    }
+  };
+
   return (
     <>
       <div className="">
-        <div className="p-4 rounded-md  shadow-md w-full">
-          <div className=" rounded-md shadow ">
-            <table className="w-full text-left border-separate border-spacing-y-2">
-              <thead>
-                <tr>
-                  <th className="px-4 py-2 text-gray-600">Prompts</th>
-                  <th className="px-4 py-2 text-gray-600">Column</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item, index) => (
-                  <React.Fragment key={index}>
-                    {/* Main row with prompt and column input */}
-                    <tr className="hover:bg-gray-50">
-                      <td className="px-4 py-2 flex items-center text-gray-800">
-                        <button
-                          onClick={() => handleDeleteItem(index)}
-                          className="bg-red-500 text-white rounded-full p-1 mr-2"
-                        >
-                          <FaMinusCircle size={12} /> {/* Smaller size */}
-                        </button>
-                        <input
-                          type="text"
-                          value={item.prompt}
-                          onChange={(e) =>
-                            handleInputChange(index, "prompt", e.target.value)
-                          }
-                          className="border p-2 w-full"
-                          // placeholder="Enter prompt"
-                          placeholder={
-                            item.isTablePrompt
-                              ? "Enter Table Prompt"
-                              : "Enter Prompt"
-                          }
-                        />
-                      </td>
-                      <td className="px-4 py-2">
-                        <input
-                          type="text"
-                          value={item.column}
-                          onChange={(e) =>
-                            handleInputChange(index, "column", e.target.value)
-                          }
-                          className="border p-2 w-full"
-                          placeholder={
-                            item.isTablePrompt
-                              ? "Enter Table Column"
-                              : "Enter Column"
-                          }
-                        />
-                      </td>
-                    </tr>
-
-                    {/* Show "Add Sub Prompt" only for table prompts */}
-                    {item.isTablePrompt && (
-                      <tr>
-                        <td colSpan="2" className="text-center">
-                          <button
-                            onClick={() => handleAddSubPrompt(index)}
-                            className="text-blue-500 hover:underline"
-                          >
-                            + Add Sub Prompt
-                          </button>
-                        </td>
-                      </tr>
-                    )}
-
-                    {/* Add nested rows for children (sub-table) */}
-                    {item.children &&
-                      item.children.map((child, childIndex) => (
-                        <tr key={childIndex} className="hover:bg-gray-50">
-                          <td className="pl-12 py-2 text-gray-800">
-                            <button
-                              onClick={() =>
-                                handleDeleteItem(index, true, childIndex)
-                              }
-                              className="bg-red-500 text-white text-sm rounded-full p-1 mr-2"
-                            >
-                              <FaMinusCircle size={12} /> {/* Smaller size */}
-                            </button>
-
-                            <input
-                              type="text"
-                              value={child.prompt}
-                              onChange={(e) =>
-                                handleInputChange(
-                                  index,
-                                  "prompt",
-                                  e.target.value,
-                                  true,
-                                  childIndex
-                                )
-                              }
-                              className="border p-2 w-full"
-                              placeholder="Enter child prompt"
-                            />
-                          </td>
-                          <td className="px-4 py-2">
-                            <input
-                              type="text"
-                              value={child.column}
-                              onChange={(e) =>
-                                handleInputChange(
-                                  index,
-                                  "column",
-                                  e.target.value,
-                                  true,
-                                  childIndex
-                                )
-                              }
-                              className="border p-2 w-full"
-                              placeholder="Enter child column"
-                            />
-                          </td>
+        <div className="container mx-auto p-4">
+          <DragDropContext onDragEnd={handleDragEnd}>
+            <Droppable droppableId="droppable" type="list">
+              {(provided) => (
+                <div
+                  ref={provided.innerRef}
+                  {...provided.droppableProps}
+                  className="p-4 rounded-md shadow-md w-full"
+                >
+                  <div className="rounded-md shadow">
+                    <table className="w-full text-left border-separate border-spacing-y-3">
+                      <thead>
+                        <tr>
+                          <th className="w-10"></th>
+                          <th className="px-6 py-3 text-gray-600 w-1/2">
+                            Prompts
+                          </th>
+                          <th className="px-6 py-3 text-gray-600 w-1/2">
+                            Column
+                          </th>
                         </tr>
-                      ))}
-                  </React.Fragment>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                      </thead>
+                      <tbody>
+                        {items.map((item, index) => (
+                          <React.Fragment key={index}>
+                            {item.isTablePrompt && (
+                              <tr>
+                                <td colSpan="3">
+                                  <hr className="border-t-4 border-gray-500 w-1/2 mx-auto my-6 rounded" />
+                                </td>
+                              </tr>
+                            )}
+                            <Draggable
+                              key={`item-${index}`}
+                              draggableId={`item-${index}`}
+                              index={index}
+                            >
+                              {(provided) => (
+                                <tr
+                                  ref={provided.innerRef}
+                                  {...provided.draggableProps}
+                                  className="hover:bg-gray-50"
+                                >
+                                  {/* Drag Handle */}
+                                  <td
+                                    {...provided.dragHandleProps}
+                                    className="px-2 cursor-move text-gray-400 w-10"
+                                  >
+                                    <div className="relative inline-block group">
+                                      <RiDragMove2Line />
+                                      <span className="absolute bottom-full left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-black text-white text-xs rounded px-2 py-1">
+                                        Drag
+                                      </span>
+                                    </div>
+                                  </td>
 
-          {/* Button section */}
-          <div className="flex items-center justify-between mt-4">
-            <div className="flex gap-2">
-              <button
-                onClick={() => handleAddItem(-1)}
-                className="text-blue-500 hover:underline"
-              >
-                + Add Row
-              </button>
-              <button
-                onClick={() => {
-                  const updatedItems = [...items];
-                  updatedItems.push({
-                    prompt: "",
-                    column: "",
-                    showIcon: false,
-                    children: [],
-                    isTablePrompt: true, // Mark it as a table prompt
-                  });
-                  setItems(updatedItems);
-                }}
-                className="text-blue-500 hover:underline"
-              >
-                + Add Table
-              </button>
-            </div>
-            <div className="flex gap-4">
-              <button
-                onClick={handleClear}
-                className="px-4 py-2 bg-black text-white rounded-md"
-              >
-                Clear
-              </button>
-              {/* <button className="px-4 py-2 bg-purple-500 text-white rounded-md">
-                Results
-              </button> */}
-              <button
-                onClick={() => generatePromptSqlQuery(items)}
-                className="px-4 py-2 bg-amber-500 text-white rounded-md hover:bg-amber-600"
-              >
-                Generate Query
-              </button>
-              <button
-                onClick={handleSubmit}
-                className={`px-4 py-2 rounded-md text-white ${
-                  loading
-                    ? "bg-blue-400 cursor-not-allowed"
-                    : "bg-blue-600 hover:bg-blue-500"
-                }`}
-                disabled={loading}
-              >
-                {loading ? "Executing..." : "Execute"}
-              </button>
+                                  {/* Prompt Input */}
+                                  <td className="px-6 py-3 flex items-center text-gray-800">
+                                    <button
+                                      onClick={() => handleDeleteItem(index)}
+                                      className="bg-red-500 text-white rounded-full p-1 mr-2"
+                                    >
+                                      <FaMinusCircle size={14} />
+                                    </button>
+                                    <input
+                                      type="text"
+                                      value={item.prompt}
+                                      onChange={(e) =>
+                                        handleInputChange(
+                                          index,
+                                          "prompt",
+                                          e.target.value
+                                        )
+                                      }
+                                      className="border border-gray-300 p-2 w-full rounded"
+                                      placeholder={
+                                        item.isTablePrompt
+                                          ? "Enter Table Prompt"
+                                          : "Enter Prompt"
+                                      }
+                                    />
+                                  </td>
 
-              <ParentTableSqlGenerator
-                isOpen={isModalOpen}
-                closeModal={closeModal}
-                item={items}
-              />
-            </div>
-          </div>
+                                  {/* Column Input */}
+                                  <td className="px-6 py-3">
+                                    <input
+                                      type="text"
+                                      value={item.column}
+                                      onChange={(e) =>
+                                        handleInputChange(
+                                          index,
+                                          "column",
+                                          e.target.value
+                                        )
+                                      }
+                                      className="border border-gray-300 p-2 w-full rounded"
+                                      placeholder={
+                                        item.isTablePrompt
+                                          ? "Enter Table Column"
+                                          : "Enter Column"
+                                      }
+                                    />
+                                  </td>
+                                </tr>
+                              )}
+                            </Draggable>
+
+                            {/* Add Sub Prompt Button for Table Prompts */}
+                            {item.isTablePrompt && (
+                              <tr>
+                                <td colSpan="3" className="text-center">
+                                  <button
+                                    onClick={() => handleAddSubPrompt(index)}
+                                    className="text-blue-500 hover:underline"
+                                  >
+                                    + Add Sub Prompt
+                                  </button>
+                                </td>
+                              </tr>
+                            )}
+
+                            {/* Child Prompts */}
+                            {item.children?.length > 0 && (
+                              <Droppable
+                                droppableId={`children-${index}`}
+                                type="child"
+                              >
+                                {(provided) => (
+                                  <tr>
+                                    <td colSpan="3">
+                                      <div
+                                        ref={provided.innerRef}
+                                        {...provided.droppableProps}
+                                        className="ml-10 p-4 bg-gray-100 rounded-md"
+                                      >
+                                        {item.children.map(
+                                          (child, childIndex) => (
+                                            <Draggable
+                                              key={`child-${index}-${childIndex}`}
+                                              draggableId={`child-${index}-${childIndex}`}
+                                              index={childIndex}
+                                            >
+                                              {(provided) => (
+                                                <div
+                                                  ref={provided.innerRef}
+                                                  {...provided.draggableProps}
+                                                  className="flex items-center my-3 gap-4"
+                                                >
+                                                  {/* Drag Handle */}
+                                                  <div
+                                                    {...provided.dragHandleProps}
+                                                    className="cursor-move text-gray-400"
+                                                  >
+                                                    <RiDragMove2Line />
+                                                  </div>
+
+                                                  {/* Delete Child Button */}
+                                                  <button
+                                                    onClick={() =>
+                                                      handleDeleteItem(
+                                                        index,
+                                                        true,
+                                                        childIndex
+                                                      )
+                                                    }
+                                                    className="bg-red-500 text-white rounded-full p-1"
+                                                  >
+                                                    <FaMinusCircle size={14} />
+                                                  </button>
+
+                                                  {/* Child Prompt Input */}
+                                                  <input
+                                                    type="text"
+                                                    value={child.prompt}
+                                                    onChange={(e) =>
+                                                      handleInputChange(
+                                                        index,
+                                                        "prompt",
+                                                        e.target.value,
+                                                        true,
+                                                        childIndex
+                                                      )
+                                                    }
+                                                    className="border border-gray-300 p-2 flex-1 rounded"
+                                                    placeholder="Enter Child Prompt"
+                                                  />
+
+                                                  {/* Child Column Input */}
+                                                  <input
+                                                    type="text"
+                                                    value={child.column}
+                                                    onChange={(e) =>
+                                                      handleInputChange(
+                                                        index,
+                                                        "column",
+                                                        e.target.value,
+                                                        true,
+                                                        childIndex
+                                                      )
+                                                    }
+                                                    className="border border-gray-300 p-2 flex-1 rounded"
+                                                    placeholder="Enter Child Column"
+                                                  />
+                                                </div>
+                                              )}
+                                            </Draggable>
+                                          )
+                                        )}
+                                        {provided.placeholder}
+                                      </div>
+                                    </td>
+                                  </tr>
+                                )}
+                              </Droppable>
+                            )}
+
+                            {/* Add another <hr> after all children */}
+                            {item.isTablePrompt && (
+                              <tr>
+                                <td colSpan="3">
+                                  <hr className="border-t-4 border-gray-500 w-1/2 mx-auto my-6 rounded" />
+                                </td>
+                              </tr>
+                            )}
+                          </React.Fragment>
+                        ))}
+                        {provided.placeholder}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex items-center justify-between mt-6">
+                    <div className="flex gap-4">
+                      <button
+                        onClick={() => handleAddItem(-1)}
+                        className="text-blue-500 hover:underline"
+                      >
+                        + Add Row
+                      </button>
+                      <button
+                        onClick={handleAddTablePrompt}
+                        className="text-blue-500 hover:underline"
+                      >
+                        + Add Table
+                      </button>
+                    </div>
+                    <div className="flex gap-4">
+                      <button
+                        onClick={handleClear}
+                        className="px-5 py-3 bg-black text-white rounded-md"
+                      >
+                        Clear
+                      </button>
+                      <button
+                        onClick={() => generatePromptSqlQuery(items)}
+                        className="px-5 py-3 bg-amber-500 text-white rounded-md hover:bg-amber-600"
+                      >
+                        Generate Query
+                      </button>
+                      <button
+                        disabled={loading}
+                        onClick={handleSubmit}
+                        className={`px-4 py-2 rounded-md text-white ${
+                          loading
+                            ? "bg-blue-400 cursor-not-allowed"
+                            : "bg-blue-600 hover:bg-blue-500"
+                        }`}
+                      >
+                        {loading ? "Executing..." : "Execute"}
+                      </button>
+                      {isModalOpen && (
+                        <ParentTableSqlGenerator
+                          isOpen={isModalOpen}
+                          closeModal={closeModal}
+                          item={items}
+                        />
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </Droppable>
+          </DragDropContext>
         </div>
 
-        {/* with new state  */}
+        {/* Trace ID Display */}
         {traceIdResponse.map(({ traceId, data }, index) => {
           const { status, value, request_response, query, files, step } = data;
-          // debugger;
           const fulfilledData =
             status === "fulfilled" && request_response?.result?.response;
 
@@ -1078,8 +1213,8 @@ const PromptResultTable = () => {
               status={status}
               step={step}
               value={value}
-              query={query} // Pass the query directly
-              fulfilledData={fulfilledData} // Pass the fulfilled data
+              query={query}
+              fulfilledData={fulfilledData}
               files={files}
               traceIdResponse={traceIdResponse}
               setTraceIdResponse={setTraceIdResponse}

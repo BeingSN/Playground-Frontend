@@ -5,6 +5,8 @@ import { GlobalStateContext } from "../Context/appContext";
 import { ENDPOINTS } from "../apiConfig";
 import useEffectAfterInitialRender from "../customHook/useEffectAfterInitialRender";
 import pLimit from "p-limit";
+import { MD5 } from "crypto-js"; // Correct import
+import * as XLSX from "xlsx"; // Import xlsx
 
 const Prompt = () => {
   const defaultText = `Perform OCR on the provided document. If the document contains multiple pages or images (more than 4 or 5), analyse only the first page or image. Extract and provide only the following values, if present: 
@@ -28,12 +30,15 @@ const Prompt = () => {
 
   const prevTraceIdsStateRef = useRef(null);
   const [hasToastShown, setHasToastShown] = useState(false);
+  const [enableDownload, setEnableDownload] = useState(true);
 
   const uploadedFiles = useSelector((state) => {
     return state?.file?.files;
   });
 
-  const { setTraceIdsResponse } = useContext(GlobalStateContext);
+  const { traceIdsResponse, setTraceIdsResponse } =
+    useContext(GlobalStateContext);
+  console.log("response", traceIdsResponse);
 
   useEffectAfterInitialRender(() => {
     // Only show toast if traceIdsState becomes empty and if it wasn't already shown
@@ -50,11 +55,17 @@ const Prompt = () => {
         icon: "✅",
       });
       setHasToastShown(true); // Set flag to true to prevent showing toast again
+      setEnableDownload(false);
     }
 
     // Update the previous state after the effect
     prevTraceIdsStateRef.current = traceIdsState;
   }, [traceIdsState, hasToastShown]);
+
+  const generateMD5Hash = (data) => {
+    if (!data) return null;
+    return MD5(data.toLowerCase()).toString(); // Convert to lowercase before generating MD5 hash
+  };
 
   // useEffect(() => {
   //   const checkTraceStatus = async () => {
@@ -157,10 +168,18 @@ const Prompt = () => {
 
             const data = await response.json();
 
+            // Check if 'request_response' exists and generate MD5 hash for it
+            const md5Hash = data.request_response
+              ? generateMD5Hash(data.request_response)
+              : null;
+
+            // Add the MD5 hash of request_response to the response data
+            const updatedData = { ...data, request_response_md5: md5Hash };
+
             // Update traceIdResponse state
             setTraceIdsResponse((prevState) => ({
               ...prevState,
-              [traceId]: data,
+              [traceId]: updatedData,
             }));
 
             if (["fulfilled", "failed"].includes(data.status)) {
@@ -383,6 +402,33 @@ const Prompt = () => {
     }
   };
 
+  const downloadExcel = () => {
+    // Prepare the data for Excel export
+    const data = Object.entries(traceIdsResponse).map(
+      ([
+        traceId,
+        { status, step, value, files, request_response, request_response_md5 },
+      ]) => ({
+        File: files ? files[0] : "Not Available",
+        Status: status,
+        Step: step,
+        Value: value || "Not Available",
+        Request_Response: request_response || "Not Available",
+        FileName: request_response_md5 || "Not Available",
+      })
+    );
+
+    // Create a new worksheet
+    const ws = XLSX.utils.json_to_sheet(data);
+
+    // Create a new workbook and add the worksheet
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Response Data");
+
+    // Export the workbook as an Excel file
+    XLSX.writeFile(wb, "trace_ids_response.xlsx");
+  };
+
   return (
     <div className="flex flex-col justify-center items-center w-full">
       <div className="flex-grow mb-4 overflow-hidden w-full">
@@ -405,6 +451,19 @@ const Prompt = () => {
       >
         {loading ? "Executing..." : "Execute"}
       </button>
+      {Object.keys(traceIdsResponse).length > 0 && (
+        <button
+          disabled={enableDownload}
+          onClick={() => downloadExcel(traceIdsResponse)}
+          className={`mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md ${
+            enableDownload
+              ? "bg-green-500 cursor-not-allowed"
+              : "bg-green-700 hover:bg-green-600"
+          }`}
+        >
+          Download Excel File
+        </button>
+      )}
     </div>
   );
 };

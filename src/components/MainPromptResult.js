@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-import { MD5 } from "crypto-js"; // Correct import
 import { Tooltip } from "react-tooltip";
 
 const MainPromptResult = ({
@@ -9,12 +8,14 @@ const MainPromptResult = ({
   value,
   file,
   fulfilledData,
+  md5Hash, // Receiving the MD5 hash directly from parent
 }) => {
   console.log("file in vendor", file);
   const [currentStatus, setCurrentStatus] = useState(status);
   const [currentValue, setCurrentValue] = useState(value);
   const [currentRequestResponse, setCurrentRequestResponse] =
     useState(fulfilledData);
+  console.log("inside mainprompt", currentRequestResponse);
 
   // Re-render component if the status changes (from "in_progress" to "fulfilled")
   useEffect(() => {
@@ -24,7 +25,7 @@ const MainPromptResult = ({
   }, [status, value, fulfilledData]);
 
   const getFileName = (fileName) => {
-    const MAX_LENGTH = 30; // Replace with your desired max length
+    const MAX_LENGTH = 30;
 
     if (!fileName) return "";
 
@@ -49,12 +50,6 @@ const MainPromptResult = ({
     }
 
     return fileName;
-  };
-
-  // Generate MD5 hash of the request response if it's available
-  const generateMD5Hash = (data) => {
-    if (!data) return null;
-    return MD5(data.toLowerCase()).toString(); // Convert to lowercase before generating MD5 hash
   };
 
   if (currentStatus === "in_progress") {
@@ -87,15 +82,8 @@ const MainPromptResult = ({
   }
 
   if (currentStatus === "fulfilled") {
-    const md5Hash = currentRequestResponse
-      ? generateMD5Hash(currentRequestResponse)
-      : null;
-
     return (
       <div className="p-4 border rounded-lg shadow-md bg-white mb-4">
-        {/* <h2 className="text-xl font-bold text-blue-600">
-          File: {file[0] || "Not Available"}
-        </h2> */}
         <h2 className="text-xl font-bold text-blue-600">
           File: {getFileName(file[0])}
         </h2>
@@ -113,7 +101,8 @@ const MainPromptResult = ({
             <strong>Request Response:</strong> {currentRequestResponse}
           </p>
           <p>
-            <strong>FileName:</strong> {md5Hash || "Still processing..."}
+            <strong>FileName:</strong> {md5Hash || "Still processing..."}{" "}
+            {/* Display MD5 hash */}
           </p>
         </div>
       </div>

@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { FaMinusCircle } from "react-icons/fa";
+import { RiDragMove2Line } from "react-icons/ri";
+
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import axios from "axios";
@@ -8,6 +10,7 @@ import { ENDPOINTS } from "../apiConfig";
 import ParentTableSqlGenerator from "./Modals/ParentTableSqlGenerator";
 import { Tooltip } from "react-tooltip";
 import JsonModal from "./Modals/JsonModal";
+import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 
 const TraceIdTable = ({
   index,
@@ -679,7 +682,84 @@ const TraceIdTable = ({
 
   // Submit Handler
 
+  // const handleSubmit = async (executingIndex, fileName) => {
+  //   if (!uploadedFiles?.length) {
+  //     toast.error("No files uploaded");
+  //     return;
+  //   }
+
+  //   setIsProcessing(true);
+  //   const newTraceIds = [];
+
+  //   try {
+  //     const fileExist = uploadedFiles.find((file) => {
+  //       // eslint-disable-next-line eqeqeq
+  //       return file.name == fileName;
+  //     });
+  //     const formData = new FormData();
+
+  //     const payload = {
+  //       Queries: items.map((item) => ({
+  //         ...(item.isTablePrompt
+  //           ? {
+  //               Table: {
+  //                 query: {
+  //                   Text: item.prompt,
+  //                   Alias: item.column,
+  //                 },
+  //                 queries: (item.children || []).map((child) => ({
+  //                   Text: child.prompt,
+  //                   Alias: child.column,
+  //                 })),
+  //               },
+  //             }
+  //           : {
+  //               Text: item.prompt,
+  //               Alias: item.column,
+  //             }),
+  //       })),
+  //     };
+
+  //     formData.append("files", fileExist);
+  //     formData.append("query", JSON.stringify(payload));
+
+  //     const response = await fetch(`${ENDPOINTS.QNA_ASYNC}`, {
+  //       method: "POST",
+  //       headers: {
+  //         Authorization: "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+  //       },
+  //       body: formData,
+  //     });
+
+  //     if (response.status === 200) {
+  //       toast.success(`${fileName} is being processed please wait`, {
+  //         className: "bg-green-100 text-green-600",
+  //         position: "top-right",
+  //         autoClose: 3000,
+  //         theme: "colored",
+  //         icon: "✅",
+  //       });
+  //     }
+
+  //     const result = await response.json();
+  //     if (result?.trace_id) {
+  //       newTraceIds.push(result.trace_id);
+  //     }
+
+  //     // Start checking trace status for the new trace IDs
+  //     newTraceIds.forEach((traceId, index) => {
+  //       checkTraceStatus(executingIndex, traceId);
+  //     });
+  //   } catch (error) {
+  //     console.error("Upload error:", error);
+  //     toast.error(error.message);
+  //   } finally {
+  //     setIsProcessing(false);
+  //   }
+  // };
+
   const handleSubmit = async (executingIndex, fileName) => {
+    if (isProcessing) return; // Prevent multiple executions
     if (!uploadedFiles?.length) {
       toast.error("No files uploaded");
       return;
@@ -687,14 +767,16 @@ const TraceIdTable = ({
 
     setIsProcessing(true);
     const newTraceIds = [];
-
     try {
-      const fileExist = uploadedFiles.find((file) => {
-        // eslint-disable-next-line eqeqeq
-        return file.name == fileName;
-      });
-      const formData = new FormData();
+      // eslint-disable-next-line eqeqeq
+      const fileExist = uploadedFiles.find((file) => file.name == fileName);
 
+      if (!fileExist) {
+        toast.error("File not found");
+        return;
+      }
+
+      const formData = new FormData();
       const payload = {
         Queries: items.map((item) => ({
           ...(item.isTablePrompt
@@ -744,7 +826,7 @@ const TraceIdTable = ({
       }
 
       // Start checking trace status for the new trace IDs
-      newTraceIds.forEach((traceId, index) => {
+      newTraceIds.forEach((traceId) => {
         checkTraceStatus(executingIndex, traceId);
       });
     } catch (error) {
@@ -952,6 +1034,75 @@ const TraceIdTable = ({
     return fileName;
   };
 
+  const onDragEnd = (result) => {
+    const { source, destination, type } = result;
+
+    // If the item is dropped outside of the droppable area, do nothing
+    if (!destination) {
+      return;
+    }
+
+    // If the item is dropped at the same position, do nothing
+    if (
+      source.index === destination.index &&
+      source.droppableId === destination.droppableId
+    ) {
+      return;
+    }
+
+    if (type === "list") {
+      const updatedItems = [...items];
+      const [removed] = updatedItems.splice(source.index, 1);
+      updatedItems.splice(destination.index, 0, removed);
+      setItems(updatedItems);
+    } else if (type === "child") {
+      const parentIndex = source.droppableId.split("-")[1];
+      const updatedItems = [...items];
+      const parent = updatedItems[parentIndex];
+      const updatedChildren = [...parent.children];
+
+      const [removed] = updatedChildren.splice(source.index, 1);
+      updatedChildren.splice(destination.index, 0, removed);
+
+      updatedItems[parentIndex] = {
+        ...parent,
+        children: updatedChildren,
+      };
+
+      setItems(updatedItems);
+    }
+  };
+
+  // const handleDragEnd = (result) => {
+  //   const { source, destination } = result;
+  //   if (!destination) return;
+
+  //   const updatedItems = Array.from(items);
+
+  //   // If the drag ends within the same list (reordering items)
+  //   if (source.droppableId === destination.droppableId) {
+  //     const [movedItem] = updatedItems.splice(source.index, 1);
+  //     updatedItems.splice(destination.index, 0, movedItem);
+  //     setItems(updatedItems);
+  //   } else {
+  //     // If the drag ends across lists (moving a child from one parent to another)
+  //     const sourceParentIndex = parseInt(
+  //       source.droppableId.replace("parent-", "")
+  //     );
+  //     const destinationParentIndex = parseInt(
+  //       destination.droppableId.replace("parent-", "")
+  //     );
+
+  //     const sourceParent = updatedItems[sourceParentIndex];
+  //     const destinationParent = updatedItems[destinationParentIndex];
+
+  //     const [movedChild] = sourceParent.children.splice(source.index, 1);
+  //     destinationParent.children.splice(destination.index, 0, movedChild);
+
+  //     setItems(updatedItems);
+  //   }
+  // };
+
   return (
     <div className="trace-id-table mt-10 p-4 border rounded-md shadow">
       <div className="flex flex-col items-center justify-center">
@@ -983,7 +1134,7 @@ const TraceIdTable = ({
         </div>
       </div>
 
-      {status === "fulfilled" && (
+      {/* {status === "fulfilled" && (
         <div className="p-4 rounded-md shadow-md w-full">
           <div className="rounded-md shadow">
             <table className="text-left border-separate border-spacing-y-2 w-full">
@@ -1082,7 +1233,7 @@ const TraceIdTable = ({
                               )
                             }
                             className="border p-2 w-full"
-                            placeholder="Enter child prompt"
+                            placeholder="Enter Child Prompt"
                           />
                         </td>
                         <td className="px-4 py-2">
@@ -1099,7 +1250,7 @@ const TraceIdTable = ({
                               )
                             }
                             className="border p-2 w-full"
-                            placeholder="Enter child column"
+                            placeholder="Enter Child Column"
                           />
                         </td>
                         <td className="px-4 py-2">
@@ -1185,7 +1336,328 @@ const TraceIdTable = ({
           </div>
           <div className="mt-4 text-sm text-gray-500">TraceId: {traceId}</div>
         </div>
-      )}
+      )} */}
+
+      {/* with distinguish line and drag and drop
+       */}
+      <DragDropContext onDragEnd={onDragEnd}>
+        {status === "fulfilled" && (
+          <div className="p-4 rounded-md shadow-md w-full">
+            <div className="rounded-md shadow-lg">
+              <Droppable droppableId="table" type="list">
+                {(provided) => (
+                  <table
+                    className="text-left border-separate border-spacing-y-3 w-full"
+                    {...provided.droppableProps}
+                    ref={provided.innerRef}
+                  >
+                    <thead>
+                      <tr>
+                        <th className="px-6 py-3 text-gray-600 w-1/3">
+                          Prompt
+                        </th>
+                        <th className="px-6 py-3 text-gray-600 w-1/3">
+                          Column
+                        </th>
+                        <th className="px-6 py-3 text-gray-600 w-1/3">
+                          Result
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {items.map((item, index) => (
+                        <Draggable
+                          key={index}
+                          draggableId={String(index)}
+                          index={index}
+                        >
+                          {(provided) => (
+                            <>
+                              {/* Top horizontal line for Table Prompts */}
+                              {item.isTablePrompt && (
+                                <tr>
+                                  <td colSpan="3">
+                                    <hr className="border-t-4 border-gray-500 w-1/2 mx-auto my-6 rounded" />
+                                  </td>
+                                </tr>
+                              )}
+
+                              {/* Parent Prompt */}
+                              <tr
+                                ref={provided.innerRef}
+                                {...provided.draggableProps}
+                                {...provided.dragHandleProps}
+                                className="hover:bg-gray-100"
+                              >
+                                <td className="px-6 py-3 flex items-center text-gray-800">
+                                  <RiDragMove2Line className="cursor-move mr-3" />
+                                  <button
+                                    onClick={() => handleDeleteItem(index)}
+                                    className="bg-red-500 text-white rounded-full p-1 mr-4"
+                                  >
+                                    <FaMinusCircle size={14} />
+                                  </button>
+                                  <input
+                                    type="text"
+                                    value={item.prompt}
+                                    onChange={(e) =>
+                                      handleInputChange(
+                                        index,
+                                        "prompt",
+                                        e.target.value
+                                      )
+                                    }
+                                    className="border border-gray-300 p-2 w-full rounded"
+                                    placeholder={`${
+                                      item.isTablePrompt
+                                        ? "Enter Table Prompt"
+                                        : "Enter Prompt"
+                                    }`}
+                                  />
+                                </td>
+                                <td className="px-6 py-3">
+                                  <input
+                                    type="text"
+                                    value={item.column}
+                                    onChange={(e) =>
+                                      handleInputChange(
+                                        index,
+                                        "column",
+                                        e.target.value
+                                      )
+                                    }
+                                    className="border border-gray-300 p-2 w-full rounded"
+                                    placeholder={`${
+                                      item.isTablePrompt
+                                        ? "Enter Table Column "
+                                        : "Enter Column"
+                                    }`}
+                                  />
+                                </td>
+                                <td className="px-6 py-3">
+                                  <input
+                                    type="text"
+                                    value={item.result || ""}
+                                    readOnly
+                                    className="border border-gray-300 p-2 w-full rounded"
+                                    placeholder="Result"
+                                  />
+                                </td>
+                              </tr>
+
+                              {/* Add Sub Prompt Button for Table Prompts */}
+                              {item.isTablePrompt && (
+                                <tr>
+                                  <td colSpan="3" className="text-center">
+                                    <button
+                                      onClick={() => handleAddSubPrompt(index)}
+                                      className="text-blue-500 hover:underline"
+                                    >
+                                      + Add Sub Prompt
+                                    </button>
+                                  </td>
+                                </tr>
+                              )}
+
+                              {/* Children Nested Under Parent */}
+                              {item.children?.length > 0 && (
+                                <Droppable
+                                  droppableId={`children-${index}`}
+                                  type="child"
+                                >
+                                  {(provided) => (
+                                    <tr>
+                                      <td colSpan="3">
+                                        <div
+                                          ref={provided.innerRef}
+                                          {...provided.droppableProps}
+                                          className="ml-10 p-4 bg-gray-100 rounded-md"
+                                        >
+                                          {item.children.map(
+                                            (child, childIndex) => (
+                                              <Draggable
+                                                key={`child-${index}-${childIndex}`}
+                                                draggableId={`child-${index}-${childIndex}`}
+                                                index={childIndex}
+                                              >
+                                                {(provided) => (
+                                                  <div
+                                                    ref={provided.innerRef}
+                                                    {...provided.draggableProps}
+                                                    className="flex items-center my-3 gap-4"
+                                                  >
+                                                    {/* Drag Handle */}
+                                                    <div
+                                                      {...provided.dragHandleProps}
+                                                      className="cursor-move text-gray-400"
+                                                    >
+                                                      <RiDragMove2Line />
+                                                    </div>
+
+                                                    {/* Delete Child Button */}
+                                                    <button
+                                                      onClick={() =>
+                                                        handleDeleteItem(
+                                                          index,
+                                                          true,
+                                                          childIndex
+                                                        )
+                                                      }
+                                                      className="bg-red-500 text-white rounded-full p-1"
+                                                    >
+                                                      <FaMinusCircle
+                                                        size={14}
+                                                      />
+                                                    </button>
+
+                                                    {/* Child Prompt Input */}
+                                                    <input
+                                                      type="text"
+                                                      value={child.prompt}
+                                                      onChange={(e) =>
+                                                        handleInputChange(
+                                                          index,
+                                                          "prompt",
+                                                          e.target.value,
+                                                          true,
+                                                          childIndex
+                                                        )
+                                                      }
+                                                      className="border border-gray-300 p-2 flex-1 rounded"
+                                                      placeholder="Enter Child Prompt"
+                                                    />
+
+                                                    {/* Child Column Input */}
+                                                    <input
+                                                      type="text"
+                                                      value={child.column}
+                                                      onChange={(e) =>
+                                                        handleInputChange(
+                                                          index,
+                                                          "column",
+                                                          e.target.value,
+                                                          true,
+                                                          childIndex
+                                                        )
+                                                      }
+                                                      className="border border-gray-300 p-2 flex-1 rounded"
+                                                      placeholder="Enter Child Column"
+                                                    />
+
+                                                    {/* Child Result Input */}
+                                                    <input
+                                                      type="text"
+                                                      value={child.result || ""}
+                                                      readOnly
+                                                      className="border border-gray-300 p-2 flex-1 rounded"
+                                                      placeholder="Result"
+                                                    />
+                                                  </div>
+                                                )}
+                                              </Draggable>
+                                            )
+                                          )}
+                                          {provided.placeholder}
+                                        </div>
+                                      </td>
+                                    </tr>
+                                  )}
+                                </Droppable>
+                              )}
+
+                              {/* Bottom horizontal line for Table Prompts */}
+                              {item.isTablePrompt &&
+                                item.children?.length > 0 && (
+                                  <tr>
+                                    <td colSpan="3">
+                                      <hr className="border-t-4 border-gray-500 w-1/2 mx-auto my-6 rounded" />
+                                    </td>
+                                  </tr>
+                                )}
+                            </>
+                          )}
+                        </Draggable>
+                      ))}
+                      {provided.placeholder}
+                    </tbody>
+                  </table>
+                )}
+              </Droppable>
+
+              {/* Add Row and Add Table Buttons */}
+              <div className="flex items-center justify-between mt-6">
+                <div className="flex gap-4">
+                  <button
+                    onClick={handleAddRow}
+                    className="text-blue-500 hover:underline"
+                  >
+                    + Add Row
+                  </button>
+                  <button
+                    onClick={handleAddTable}
+                    className="text-blue-500 hover:underline"
+                  >
+                    + Add Table
+                  </button>
+                </div>
+
+                <div className="flex gap-6">
+                  <button
+                    onClick={() => handleClear(index, traceId)}
+                    className="px-5 py-3 bg-black text-white rounded-lg"
+                  >
+                    Clear
+                  </button>
+                  <button
+                    onClick={handleViewJson}
+                    className="px-5 py-3 bg-purple-500 text-white rounded-lg"
+                  >
+                    View Json
+                  </button>
+
+                  {isJsonModalOpen && (
+                    <JsonModal
+                      isOpen={isJsonModalOpen}
+                      closeModal={closeJsonModal}
+                      data={jsonData}
+                      file={getFileName(files)}
+                    />
+                  )}
+
+                  <button
+                    onClick={() => generatePromptSqlQuery(items, index)}
+                    className="px-5 py-3 bg-amber-500 text-white rounded-lg hover:bg-amber-600"
+                  >
+                    Generate Query
+                  </button>
+                  <button
+                    onClick={() => handleSubmit(index, files)}
+                    disabled={isProcessing}
+                    className={`px-5 py-3 text-white rounded-lg ${
+                      isProcessing
+                        ? "bg-blue-400 opacity-50"
+                        : "bg-blue-600 hover:bg-blue-700"
+                    }`}
+                  >
+                    {isProcessing ? "Executing..." : "Execute"}
+                  </button>
+
+                  {isModalOpen && (
+                    <ParentTableSqlGenerator
+                      isOpen={isModalOpen}
+                      closeModal={closeModal}
+                      item={items}
+                    />
+                  )}
+                </div>
+              </div>
+              <div className="mt-6 text-sm text-gray-500">
+                TraceId: {traceId}
+              </div>
+            </div>
+          </div>
+        )}
+      </DragDropContext>
 
       {/* jsx for failed  */}
       {status === "failed" && (
@@ -1270,7 +1742,7 @@ const TraceIdTable = ({
                                 )
                               }
                               className="border p-2 w-full"
-                              placeholder="Enter child prompt"
+                              placeholder="Enter Child Prompt"
                             />
                           </td>
                           <td className="px-4 py-2">
@@ -1287,7 +1759,7 @@ const TraceIdTable = ({
                                 )
                               }
                               className="border p-2 w-full"
-                              placeholder="Enter child column"
+                              placeholder="Enter Child Column"
                             />
                           </td>
                         </tr>

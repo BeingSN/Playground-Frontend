@@ -11,7 +11,9 @@ import {
   faPlayCircle,
   faChevronLeft,
   faChevronRight,
+  faFilePdf,
 } from "@fortawesome/free-solid-svg-icons";
+import SplitPdf from "../components/SplitPdf";
 
 const Home = () => {
   const [activeTab, setActiveTab] = useState("Vendor's Name");
@@ -74,6 +76,17 @@ const Home = () => {
                 <FontAwesomeIcon icon={faPlayCircle} />
                 {!isSidebarCollapsed && <span>Playground</span>}
               </li>
+              <li
+                className={`cursor-pointer flex items-center ${
+                  isSidebarCollapsed ? "justify-center" : ""
+                } space-x-2 p-2 rounded-md ${
+                  activeTab === "SplitPdf" ? "bg-gray-300 font-bold" : ""
+                }`}
+                onClick={() => setActiveTab("SplitPdf")}
+              >
+                <FontAwesomeIcon icon={faFilePdf} />
+                {!isSidebarCollapsed && <span>Split Pdf</span>}
+              </li>
             </ul>
           </div>
 
@@ -90,6 +103,12 @@ const Home = () => {
               <div>
                 <UploadFile />
                 <PromptResult />
+              </div>
+            )}
+            {activeTab === "SplitPdf" && (
+              <div>
+                <UploadFile />
+                <SplitPdf />
               </div>
             )}
           </div>
