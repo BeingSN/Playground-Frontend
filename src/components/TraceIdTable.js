@@ -487,6 +487,7 @@ const TraceIdTable = ({
   //     }
   //   }
   // };
+
   useEffect(() => {
     if (
       query &&
@@ -521,26 +522,28 @@ const TraceIdTable = ({
           };
 
           // Child prompts nested under the table
-          tablePrompt.children = tableQueries.map((childQuery) => {
-            // Flatten table rows for robust matching
-            const fulfilledTableRows = fulfilledItem?.table?.flat() || [];
+          tablePrompt.children = (fulfilledItem?.table || [])
+            .map((tableRow) => {
+              return tableQueries.map((childQuery) => {
+                // Normalize alias and match
+                const childResult =
+                  tableRow.find(
+                    (item) =>
+                      item.alias?.toLowerCase() ===
+                      childQuery.Alias.toLowerCase()
+                  )?.text || "";
 
-            // Normalize alias and match
-            const childResult =
-              fulfilledTableRows.find(
-                (item) =>
-                  item.alias?.toLowerCase() === childQuery.Alias.toLowerCase()
-              )?.text || "";
-
-            return {
-              prompt: childQuery.Text,
-              column: childQuery.Alias,
-              showIcon: false,
-              children: [],
-              isTablePrompt: false,
-              result: childResult, // Populate result
-            };
-          });
+                return {
+                  prompt: childQuery.Text,
+                  column: childQuery.Alias,
+                  showIcon: false,
+                  children: [],
+                  isTablePrompt: false,
+                  result: childResult, // Populate result
+                };
+              });
+            })
+            .flat();
 
           return tablePrompt;
         }
