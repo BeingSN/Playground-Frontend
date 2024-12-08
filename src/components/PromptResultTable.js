@@ -245,7 +245,7 @@ const PromptResultTable = () => {
       },
       {
         prompt: "Return me the 'Catalog code / Description' for each item.",
-        column: "catalog_code_description",
+        column: "catalog_code/description",
         showIcon: false,
         children: [],
         isTablePrompt: false,

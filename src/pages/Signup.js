@@ -118,7 +118,7 @@ const SignUp = () => {
               </label>
               <input
                 type={
-                  name.includes("password" || "confirmPassword")
+                  name.includes("password") || name.includes("confirmPassword")
                     ? "password"
                     : "text"
                 }

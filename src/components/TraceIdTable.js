@@ -488,6 +488,81 @@ const TraceIdTable = ({
   //   }
   // };
 
+  // useEffect(() => {
+  //   if (
+  //     query &&
+  //     Array.isArray(query) &&
+  //     fulfilledData &&
+  //     Array.isArray(fulfilledData)
+  //   ) {
+  //     const processedItems = query.map((queryItem, idx) => {
+  //       const fulfilledItem = fulfilledData[idx]; // Get corresponding fulfilled data item
+
+  //       if (queryItem.Text && queryItem.Alias) {
+  //         // Handle simple prompts
+  //         return {
+  //           prompt: queryItem.Text,
+  //           column: queryItem.Alias,
+  //           showIcon: false,
+  //           children: [],
+  //           isTablePrompt: false,
+  //           result: fulfilledItem?.text || "", // Populate result from fulfilledData
+  //         };
+  //       } else if (queryItem.Table) {
+  //         const { query: tableQuery, queries: tableQueries } = queryItem.Table;
+
+  //         // Parent table prompt
+  //         const tablePrompt = {
+  //           prompt: tableQuery.Text,
+  //           column: tableQuery.Alias,
+  //           showIcon: false,
+  //           children: [],
+  //           isTablePrompt: true,
+  //           result: "", // No result for the parent table prompt itself
+  //         };
+
+  //         // Child prompts nested under the table
+  //         tablePrompt.children = (fulfilledItem?.table || [])
+  //           .map((tableRow) => {
+  //             return tableQueries.map((childQuery) => {
+  //               // Normalize alias and match
+  //               const childResult =
+  //                 tableRow.find(
+  //                   (item) =>
+  //                     item.alias?.toLowerCase() ===
+  //                     childQuery.Alias.toLowerCase()
+  //                 )?.text || "";
+
+  //               return {
+  //                 prompt: childQuery.Text,
+  //                 column: childQuery.Alias,
+  //                 showIcon: false,
+  //                 children: [],
+  //                 isTablePrompt: false,
+  //                 result: childResult, // Populate result
+  //               };
+  //             });
+  //           })
+  //           .flat();
+
+  //         return tablePrompt;
+  //       }
+
+  //       // Fallback for unexpected cases
+  //       return {
+  //         prompt: queryItem.Text || "",
+  //         column: queryItem.Alias || "",
+  //         showIcon: false,
+  //         children: [],
+  //         isTablePrompt: false,
+  //         result: fulfilledItem?.text || "", // Populate fallback result
+  //       };
+  //     });
+
+  //     setItems(processedItems);
+  //   }
+  // }, [query, fulfilledData, setItems]);
+
   useEffect(() => {
     if (
       query &&
@@ -495,18 +570,31 @@ const TraceIdTable = ({
       fulfilledData &&
       Array.isArray(fulfilledData)
     ) {
-      const processedItems = query.map((queryItem, idx) => {
-        const fulfilledItem = fulfilledData[idx]; // Get corresponding fulfilled data item
+      // Define a function to format an object into a human-readable string
+      const formatText = (item) => {
+        if (typeof item === "object" && item !== null) {
+          return Object.entries(item)
+            .map(([key, value]) => `${key}: ${value}`) // Format key-value pairs
+            .join("\n"); // Join each pair with a line break
+        }
+        return item || ""; // If it's not an object, return it as is
+      };
 
+      // Process the fulfilled data items based on the query
+      const processedItems = fulfilledData.map((fulfilledItem, idx) => {
+        const queryItem = query[idx]; // Get corresponding query item
+
+        // Handle simple prompts
         if (queryItem.Text && queryItem.Alias) {
-          // Handle simple prompts
           return {
             prompt: queryItem.Text,
             column: queryItem.Alias,
             showIcon: false,
             children: [],
             isTablePrompt: false,
-            result: fulfilledItem?.text || "", // Populate result from fulfilledData
+            result: Array.isArray(fulfilledItem?.text)
+              ? fulfilledItem.text.map((item) => formatText(item)) // Format each array item
+              : formatText(fulfilledItem?.text), // Format single item
           };
         } else if (queryItem.Table) {
           const { query: tableQuery, queries: tableQueries } = queryItem.Table;
@@ -539,7 +627,9 @@ const TraceIdTable = ({
                   showIcon: false,
                   children: [],
                   isTablePrompt: false,
-                  result: childResult, // Populate result
+                  result: Array.isArray(childResult)
+                    ? childResult.map((item) => formatText(item)) // Format each array item
+                    : formatText(childResult), // Format single item
                 };
               });
             })
@@ -555,10 +645,13 @@ const TraceIdTable = ({
           showIcon: false,
           children: [],
           isTablePrompt: false,
-          result: fulfilledItem?.text || "", // Populate fallback result
+          result: Array.isArray(fulfilledItem?.text)
+            ? fulfilledItem.text.map((item) => formatText(item)) // Format each array item
+            : formatText(fulfilledItem?.text), // Format single item
         };
       });
 
+      // Set the state with the processedItems where each entry corresponds to an individual element
       setItems(processedItems);
     }
   }, [query, fulfilledData, setItems]);
