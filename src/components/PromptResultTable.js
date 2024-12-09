@@ -977,7 +977,7 @@ const PromptResultTable = () => {
                                     >
                                       <FaMinusCircle size={14} />
                                     </button>
-                                    <input
+                                    <textarea
                                       type="text"
                                       value={item.prompt}
                                       onChange={(e) =>
@@ -998,7 +998,7 @@ const PromptResultTable = () => {
 
                                   {/* Column Input */}
                                   <td className="px-6 py-3">
-                                    <input
+                                    <textarea
                                       type="text"
                                       value={item.column}
                                       onChange={(e) =>
@@ -1084,7 +1084,7 @@ const PromptResultTable = () => {
                                                   </button>
 
                                                   {/* Child Prompt Input */}
-                                                  <input
+                                                  <textarea
                                                     type="text"
                                                     value={child.prompt}
                                                     onChange={(e) =>
@@ -1101,7 +1101,7 @@ const PromptResultTable = () => {
                                                   />
 
                                                   {/* Child Column Input */}
-                                                  <input
+                                                  <textarea
                                                     type="text"
                                                     value={child.column}
                                                     onChange={(e) =>

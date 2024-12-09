@@ -9,14 +9,15 @@ import { MD5 } from "crypto-js"; // Correct import
 import * as XLSX from "xlsx"; // Import xlsx
 
 const Prompt = () => {
-  const defaultText = `Perform OCR on the provided document. If the document contains multiple pages or images (more than 4 or 5), analyse only the first page or image. Extract and provide only the following values, if present: 
-  1. Company Name (clearly identified in the text or logo) 
-  2. Vendor Name (clearly identified in the text or logo) 
-  3. Document Title (derived from the logo or prominent header) 
-  4. URL information (derived from the first page of the invoice). 
-  Output format instructions: Provide each field in the format: Field: Value; Separate fields using a semicolon (;) and a single space. Do not include any escape characters, such as \\r or \\n, in the output. Ensure all values are concatenated into a single plain text line. If a value is unavailable, return Field: Not Found; in the same format. 
-  
-  Example Output: Company Name: Example Inc; Vendor Name: VendorCo; Document Title: Invoice 2023; URL: www.example.com;`;
+  const defaultText = `Perform OCR on the first page of the provided invoice document. Extract and provide only the following three values, ensuring proper formatting, consistent handling of missing values, and a semicolon (;) always at the end of the result. 
+  1. Company Name: Extract only the primary company name from the first line of the text or logo. Exclude any taglines, slogans, or additional descriptive text that may appear in subsequent lines. If the company name spans multiple lines, use only the text from the first line. If the company name is not found, return "Company Name: Not Found". Ensure the company name is consistently extracted using positional and structural logic for invoices with the same template.
+  2. Vendor Name: Extract only the vendor name as it appears in the text or logo. Apply the same rule as Company Name: use only the first line and ignore any taglines or additional text in subsequent lines. If the vendor name is not found, return "Vendor Name: Not Found". Ensure the vendor name is consistently extracted using positional and structural logic for invoices with the same template.
+  3. Website Address: Extract the website address derived from the first page. The website address can include prefixes such as www., http://, or https://. If the website address is not found, return "Website Address: Not Found". Ensure the website address is consistently extracted from the same location across invoices with the same template.
+  Output Format Instructions: Provide only the three specified fields in the format: Field: Value;. Separate fields using a semicolon (;) followed by a single space. Always append exactly one semicolon (;) at the end of the result, with no trailing spaces or additional semicolons. Ensure all values are concatenated into a single plain text line. If a value is unavailable, always return it in the format: Field: Not Found;. Ensure each field appears only once in the output (no duplicates).
+  Execution Context: Single Invoice Input: Process only the invoice provided as input during each execution. Validate extracted results against database-stored values to confirm consistency. Use template-based logic to ensure invoices with the same structure retrieve identical static information.
+  Template-Based Extraction: If invoices share a common format or template, use positional and layout-specific patterns to consistently identify fields. For example, if the company name is always at the top left corner of the page, use this structural position to extract the value uniformly across all invoices with the same format. Similarly, ensure the vendor name and website address are extracted from their fixed positions for this template.
+  Example Output: For the provided invoice: Company Name: Action Paper & Packaging; Vendor Name: Axiom Plastics Inc; Website Address: www.actionpaper.ca;. If Vendor Name is Missing: Company Name: Action Paper & Packaging; Vendor Name: Not Found; Website Address: www.actionpaper.ca;. If All Values Are Missing: Company Name: Not Found; Vendor Name: Not Found; Website Address: Not Found;.
+  Additional Notes: Focus on processing only the given invoice in each execution. Validate the output to ensure consistent results across invoices of the same format. Limit the OCR process strictly to the first page of the provided document, ignoring all subsequent pages or images. Use template-based or positional logic to identify and extract the required fields consistently.`;
 
   const [inputValue, setInputValue] = useState(defaultText);
 
@@ -436,7 +437,7 @@ const Prompt = () => {
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           defaultValue={defaultText}
-          className="w-full placeholder:text-black placeholder:p-1 h-52 p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+          className="w-full placeholder:text-black placeholder:p-1 h-52 p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 "
           placeholder="Enter your prompt"
         />
       </div>

@@ -856,8 +856,25 @@ const TraceIdTable = ({
 
   const handleSubmit = async (executingIndex, fileName) => {
     if (isProcessing) return; // Prevent multiple executions
+
     if (!uploadedFiles?.length) {
       toast.error("No files uploaded");
+      return;
+    }
+
+    // Validate that all prompts and columns are filled
+    const invalidItem = items.find(
+      (item) => !item.prompt.trim() || !item.column.trim()
+    );
+
+    if (invalidItem) {
+      toast.error("Please fill the prompt and column before executing.", {
+        className: "bg-red-100 text-red-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "🚨",
+      });
       return;
     }
 
@@ -907,7 +924,7 @@ const TraceIdTable = ({
       });
 
       if (response.status === 200) {
-        toast.success(`${fileName} is being processed please wait`, {
+        toast.success(`${fileName} is being processed, please wait`, {
           className: "bg-green-100 text-green-600",
           position: "top-right",
           autoClose: 3000,
@@ -1493,7 +1510,7 @@ const TraceIdTable = ({
                                   >
                                     <FaMinusCircle size={14} />
                                   </button>
-                                  <input
+                                  <textarea
                                     type="text"
                                     value={item.prompt}
                                     onChange={(e) =>
@@ -1512,7 +1529,7 @@ const TraceIdTable = ({
                                   />
                                 </td>
                                 <td className="px-6 py-3">
-                                  <input
+                                  <textarea
                                     type="text"
                                     value={item.column}
                                     onChange={(e) =>
@@ -1531,7 +1548,7 @@ const TraceIdTable = ({
                                   />
                                 </td>
                                 <td className="px-6 py-3">
-                                  <input
+                                  <textarea
                                     type="text"
                                     value={item.result || ""}
                                     readOnly
@@ -1607,7 +1624,7 @@ const TraceIdTable = ({
                                                     </button>
 
                                                     {/* Child Prompt Input */}
-                                                    <input
+                                                    <textarea
                                                       type="text"
                                                       value={child.prompt}
                                                       onChange={(e) =>
@@ -1624,7 +1641,7 @@ const TraceIdTable = ({
                                                     />
 
                                                     {/* Child Column Input */}
-                                                    <input
+                                                    <textarea
                                                       type="text"
                                                       value={child.column}
                                                       onChange={(e) =>
@@ -1641,7 +1658,7 @@ const TraceIdTable = ({
                                                     />
 
                                                     {/* Child Result Input */}
-                                                    <input
+                                                    <textarea
                                                       type="text"
                                                       value={child.result || ""}
                                                       readOnly
@@ -1778,7 +1795,7 @@ const TraceIdTable = ({
                           >
                             <FaMinusCircle size={12} />
                           </button>
-                          <input
+                          <textarea
                             type="text"
                             value={item.prompt || ""}
                             onChange={(e) =>
@@ -1789,7 +1806,7 @@ const TraceIdTable = ({
                           />
                         </td>
                         <td className="px-4 py-2">
-                          <input
+                          <textarea
                             type="text"
                             value={item.column || ""}
                             onChange={(e) =>
@@ -1825,7 +1842,7 @@ const TraceIdTable = ({
                             >
                               <FaMinusCircle size={12} />
                             </button>
-                            <input
+                            <textarea
                               type="text"
                               value={child.prompt || ""}
                               onChange={(e) =>
@@ -1842,7 +1859,7 @@ const TraceIdTable = ({
                             />
                           </td>
                           <td className="px-4 py-2">
-                            <input
+                            <textarea
                               type="text"
                               value={child.column || ""}
                               onChange={(e) =>
