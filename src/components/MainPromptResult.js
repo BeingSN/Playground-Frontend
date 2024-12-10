@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-import { Tooltip } from "react-tooltip";
 
 const MainPromptResult = ({
   traceId,
@@ -10,12 +9,10 @@ const MainPromptResult = ({
   fulfilledData,
   md5Hash, // Receiving the MD5 hash directly from parent
 }) => {
-  console.log("file in vendor", file);
   const [currentStatus, setCurrentStatus] = useState(status);
   const [currentValue, setCurrentValue] = useState(value);
   const [currentRequestResponse, setCurrentRequestResponse] =
     useState(fulfilledData);
-  console.log("inside mainprompt", currentRequestResponse);
 
   // Re-render component if the status changes (from "in_progress" to "fulfilled")
   useEffect(() => {
@@ -25,85 +22,102 @@ const MainPromptResult = ({
   }, [status, value, fulfilledData]);
 
   const getFileName = (fileName) => {
-    const MAX_LENGTH = 30;
-
     if (!fileName) return "";
 
-    if (fileName.length > MAX_LENGTH) {
-      const truncatedName = fileName.substring(0, MAX_LENGTH) + "...";
-      return (
-        <>
-          <span
-            data-tooltip-id="fileNameTooltip"
-            data-tooltip-content={fileName}
-          >
-            {truncatedName}
-          </span>
-          <Tooltip
-            id="fileNameTooltip"
-            style={{
-              fontSize: "10px", // Adjust this value for smaller text
-            }}
-          />
-        </>
-      );
-    }
-
-    return fileName;
+    return (
+      <div className="w-full text-md font-bold text-black max-w-[800px] break-words whitespace-normal overflow-wrap">
+        {fileName}
+      </div>
+    );
   };
 
+  const renderFileName = () => {
+    if (!file || file.length === 0) return "No file uploaded";
+
+    return getFileName(file[0]); // Assuming file[0] contains the file name
+  };
+
+  // In-progress status layout
   if (currentStatus === "in_progress") {
     return (
-      <div className="p-4 border rounded-lg shadow-md bg-white mb-4 mt-4">
-        <h2 className="text-xl font-bold text-blue-600">
-          File: {getFileName(file[0])}
-        </h2>
+      <div className="p-6 bg-white rounded-lg shadow-lg mb-6">
+        <div className="space-y-6">
+          {/* File Section */}
+          <div className="flex items-center space-x-4">
+            <h2 className="text-md font-semibold text-black">File:</h2>
+            <div className="text-sm text-gray-600">{renderFileName()}</div>
+          </div>
 
-        <div className="text-sm text-gray-500">
-          Status: <span className="text-yellow-600">{currentStatus}</span>
-        </div>
-        <div className="mt-2">
-          <p>
-            <strong>Step:</strong> {step}
-          </p>
-          <p>
-            <strong>Value:</strong> {currentValue || "Processing..."}
-          </p>
-          <p>
-            <strong>Request Response:</strong>{" "}
-            {currentRequestResponse || "Still processing..."}
-          </p>
-          <p>
-            <strong>FileName:</strong> {"Still processing..."}
-          </p>
+          {/* Status Section */}
+          <div className="flex items-center space-x-4">
+            <p className="text-sm font-medium text-black">Status:</p>
+            <span className="text-sm font-semibold text-yellow-600">
+              {currentStatus}
+            </span>
+          </div>
+
+          {/* Details Section */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
+            <div>
+              <p className="text-sm font-semibold text-black mb-2">
+                <strong>Step:</strong> {step}
+              </p>
+              <p className="text-sm font-semibold text-black mb-2">
+                <strong>Value:</strong> {currentValue || "Processing..."}
+              </p>
+              <p className="text-sm font-semibold text-black mb-2">
+                <strong>Request Response:</strong>{" "}
+                {currentRequestResponse || "Still processing..."}
+              </p>
+              {/* FileName Section (moved below Request Response) */}
+              <p className="text-sm font-semibold text-black">
+                <strong>FileName:</strong> {"Still processing..."}
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     );
   }
 
+  // Fulfilled status layout
   if (currentStatus === "fulfilled") {
     return (
-      <div className="p-4 border rounded-lg shadow-md bg-white mb-4">
-        <h2 className="text-xl font-bold text-blue-600">
-          File: {getFileName(file[0])}
-        </h2>
-        <div className="text-sm text-gray-500">
-          Status: <span className="text-green-600">{currentStatus}</span>
-        </div>
-        <div className="mt-2">
-          <p>
-            <strong>Step:</strong> {step}
-          </p>
-          <p>
-            <strong>Value:</strong> {currentValue}
-          </p>
-          <p>
-            <strong>Request Response:</strong> {currentRequestResponse}
-          </p>
-          <p>
-            <strong>FileName:</strong> {md5Hash || "Still processing..."}{" "}
-            {/* Display MD5 hash */}
-          </p>
+      <div className="p-6 bg-white rounded-lg shadow-lg mb-6">
+        <div className="space-y-6">
+          {/* File Section */}
+          <div className="flex items-center space-x-4">
+            <h2 className="text-md font-semibold text-black">File:</h2>
+            <div className="text-sm text-gray-600">{renderFileName()}</div>
+          </div>
+
+          {/* Status Section */}
+          <div className="flex items-center space-x-4">
+            <p className="text-sm font-medium text-black">Status:</p>
+            <span className="text-sm font-semibold text-green-600">
+              {currentStatus}
+            </span>
+          </div>
+
+          {/* Details Section */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
+            <div>
+              <p className="text-sm font-semibold text-black mb-2">
+                <strong>Step:</strong> {step}
+              </p>
+              <p className="text-sm font-semibold text-black mb-2">
+                <strong>Value:</strong> {currentValue}
+              </p>
+              <p className="text-sm font-semibold text-black mb-2">
+                <strong>Request Response:</strong> {currentRequestResponse}
+              </p>
+              {/* FileName Section (below Request Response) */}
+              <p className="text-sm font-semibold text-black">
+                <strong>FileName:</strong> {md5Hash || "Still processing..."}{" "}
+                {/* Display MD5 hash */}
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     );

@@ -6,6 +6,7 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
   const [errors, setErrors] = useState({});
   const [showForm, setShowForm] = useState(true);
   const [invalidColumns, setInvalidColumns] = useState([]);
+  console.log("inside item", item);
 
   useEffect(() => {
     if (isOpen) {
@@ -28,12 +29,12 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
     });
   };
 
-  const validateColumn = (column) => {
-    const sanitizedColumn = column
-      .replace(/\s+/g, "")
-      .replace(/[^a-zA-Z0-9_]/g, "");
-    return /^[a-zA-Z_][a-zA-Z0-9_]{0,63}$/.test(sanitizedColumn);
-  };
+  // const validateColumn = (column) => {
+  //   const sanitizedColumn = column
+  //     .replace(/\s+/g, "")
+  //     .replace(/[^a-zA-Z0-9_]/g, "");
+  //   return /^[a-zA-Z_][a-zA-Z0-9_]{0,63}$/.test(sanitizedColumn);
+  // };
 
   const escapeQuotes = (str) => {
     return str
@@ -46,47 +47,84 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
   const generateSqlQuery = (e) => {
     e.preventDefault();
 
+    // Check if parser_id is provided
     if (!formData.parser_id) {
       setErrors({ parser_id: "Parser ID is required." });
       return;
     }
 
+    // Check if 'item' is valid
     if (!item || !Array.isArray(item) || item.length === 0) {
       setGeneratedQuery("No valid data available.");
       return;
     }
 
-    const invalidCols = [];
+    // Track columns to check for duplicates and empty values
+    const seenColumns = new Set(); // Track columns that have already been processed
+    const duplicateColumns = new Set(); // Track duplicate column names
+    const emptyColumns = []; // Track empty columns
 
     item.forEach((queryItem) => {
-      if (!validateColumn(queryItem.column)) {
-        invalidCols.push(queryItem.column);
+      // Check if the column is empty
+      if (!queryItem.column || queryItem.column.trim() === "") {
+        emptyColumns.push(queryItem.column);
       }
+
+      // Check if the column is already in the 'seenColumns' set (i.e., duplicate)
+      if (seenColumns.has(queryItem.column)) {
+        duplicateColumns.add(queryItem.column); // Add to duplicate set if found again
+      } else {
+        seenColumns.add(queryItem.column); // Otherwise, add to 'seenColumns'
+      }
+
+      // If it's a table prompt and has children, check for duplicates and empty columns among children
       if (queryItem.isTablePrompt && queryItem.children) {
         queryItem.children.forEach((child) => {
-          if (!validateColumn(child.column)) {
-            invalidCols.push(child.column);
+          if (!child.column || child.column.trim() === "") {
+            emptyColumns.push(child.column); // Add to empty columns if found
+          }
+          if (seenColumns.has(child.column)) {
+            duplicateColumns.add(child.column); // Add to duplicate set if child column is a duplicate
+          } else {
+            seenColumns.add(child.column); // Otherwise, add child column to 'seenColumns'
           }
         });
       }
     });
 
-    if (invalidCols.length > 0) {
-      setInvalidColumns(invalidCols);
-      return;
+    // If there are empty columns, set the error message
+    if (emptyColumns.length > 0) {
+      setInvalidColumns([
+        `Empty column name(s) found: ${emptyColumns.join(
+          ", "
+        )}. Please ensure all column names are filled in.`,
+      ]);
+      return; // Stop further processing if empty columns are found
     }
 
+    // If there are duplicate columns, set the error message
+    if (duplicateColumns.size > 0) {
+      const duplicateColumnsList = Array.from(duplicateColumns).join(", ");
+      setInvalidColumns([
+        `Duplicate columns found with column name: ${duplicateColumnsList}. All columns should be unique.`,
+      ]);
+      return; // Stop further processing if duplicates are found
+    }
+
+    // Continue processing SQL queries only if there are no duplicates or empty columns
     let sqlQueries = [];
 
     const generateQueryForItem = (queryItem) => {
+      // Sanitize and escape input values to prevent SQL injection
       const sanitizedPrompt = escapeQuotes(queryItem.prompt);
       const sanitizedColumn = escapeQuotes(queryItem.column)
         .replace(/\s+/g, "")
         .replace(/[^a-zA-Z0-9_]/g, "")
-        .toLowerCase();
+        .toLowerCase(); // Clean the column name
 
-      const columnType = queryItem.isTablePrompt ? "table" : "common";
+      const columnType = queryItem.isTablePrompt ? "table" : "common"; // Determine if the column is a table prompt
 
+      // Generate queries for table prompts with children
       if (queryItem.isTablePrompt && queryItem.children) {
         const childPrompts = queryItem.children
           .map((child) => escapeQuotes(child.prompt))
@@ -98,7 +136,7 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
               .replace(/[^a-zA-Z0-9_]/g, "")
               .toLowerCase()
           )
-          .join(", ");
+          .join(", "); // Clean child columns
 
         const tableQuery = `INSERT INTO llm_parser_prompt (id, prompt, db_column, column_type, parser_id, date_created, date_updated)
           VALUES (null, '${sanitizedPrompt} | ${childPrompts}', '${sanitizedColumn}, ${childColumns}', '${columnType}', '${escapeQuotes(
@@ -106,6 +144,7 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
         )}', now(), now())`;
         sqlQueries.push(tableQuery);
       } else {
+        // Common query for non-table prompts
         const query = `INSERT INTO llm_parser_prompt (id, prompt, db_column, column_type, parser_id, date_created, date_updated)
           VALUES (null, '${sanitizedPrompt}', '${sanitizedColumn}', '${columnType}', '${escapeQuotes(
           formData.parser_id
@@ -114,13 +153,15 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
       }
     };
 
+    // Generate queries for all items
     item.forEach((queryItem) => {
       generateQueryForItem(queryItem);
     });
 
+    // Combine all SQL queries and set the final result
     const combinedSqlQueries = sqlQueries.join(";\n") + ";";
-    setGeneratedQuery(combinedSqlQueries);
-    setShowForm(false);
+    setGeneratedQuery(combinedSqlQueries); // Set the final SQL queries
+    setShowForm(false); // Hide the form after query generation
   };
 
   const handleDownload = () => {

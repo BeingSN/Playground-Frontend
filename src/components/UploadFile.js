@@ -3,7 +3,6 @@ import { FiUploadCloud } from "react-icons/fi";
 import { useDispatch, useSelector } from "react-redux";
 import { setTableFileUpload, setUploadFiles } from "../redux/slice/fileSlice";
 import { toast } from "react-toastify";
-import { Tooltip } from "react-tooltip";
 
 const UploadFile = () => {
   const [files, setFiles] = useState([]);
@@ -124,32 +123,32 @@ const UploadFile = () => {
     dispatch(setUploadFiles(filteredFiles)); // Update Redux state
   };
 
-  const truncateFileName = (fileName) => {
-    const MAX_LENGTH = 30;
-    if (!fileName) return "";
+  // const truncateFileName = (fileName) => {
+  //   const MAX_LENGTH = 30;
+  //   if (!fileName) return "";
 
-    if (fileName.length > MAX_LENGTH) {
-      const truncatedName = fileName.substring(0, MAX_LENGTH) + "...";
-      return (
-        <>
-          <span
-            data-tooltip-id="fileNameTooltip"
-            data-tooltip-content={fileName}
-          >
-            {truncatedName}
-          </span>
-          <Tooltip
-            id="fileNameTooltip"
-            style={{
-              fontSize: "10px", // Adjust this value for smaller text
-            }}
-          />
-        </>
-      );
-    }
+  //   if (fileName.length > MAX_LENGTH) {
+  //     const truncatedName = fileName.substring(0, MAX_LENGTH) + "...";
+  //     return (
+  //       <>
+  //         <span
+  //           data-tooltip-id="fileNameTooltip"
+  //           data-tooltip-content={fileName}
+  //         >
+  //           {truncatedName}
+  //         </span>
+  //         <Tooltip
+  //           id="fileNameTooltip"
+  //           style={{
+  //             fontSize: "10px", // Adjust this value for smaller text
+  //           }}
+  //         />
+  //       </>
+  //     );
+  //   }
 
-    return fileName;
-  };
+  //   return fileName;
+  // };
 
   return (
     <>
@@ -205,8 +204,11 @@ const UploadFile = () => {
                   ? uploadedFiles.map((file) => (
                       <tr key={file.id} className="text-center">
                         <td className="border border-gray-300 px-4 py-2">
-                          {truncateFileName(file.name)}
+                          <div className="w-full max-w-[500px] break-words overflow-wrap break-word whitespace-normal">
+                            {file.name}
+                          </div>
                         </td>
+
                         <td className="border border-gray-300 px-4 py-2">
                           {(file.size / 1024).toFixed(2)} KB
                         </td>

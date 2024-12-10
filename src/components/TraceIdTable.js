@@ -1219,17 +1219,37 @@ const TraceIdTable = ({
   return (
     <div className="trace-id-table mt-10 p-4 border rounded-md shadow">
       <div className="flex flex-col items-center justify-center">
-        <div className="flex flex-col">
+        <div className="flex flex-col justify-center items-center gap-6 ">
           <h3 className="font-bold text-lg">
-            {/* File Name: {files?.join(", ")} */}
-            <div>
-              <span>File Name: </span>
-              {getFileName(files)}
+            <div
+              className={`flex ${
+                files.join(", ").length > 40
+                  ? "flex-col items-center gap-2"
+                  : "flex-row items-center"
+              }`}
+            >
+              <span className="mr-1">File&nbsp;Name:</span>
+
+              <div
+                className={`inline-block w-full max-w-[500px] break-words overflow-wrap break-word whitespace-normal ${
+                  files.join(", ").length > 40
+                    ? "text-sm text-center"
+                    : "text-base text-left"
+                }`}
+              >
+                {files.join(", ")}
+              </div>
             </div>
           </h3>
-          <h3 className="h4 font-bold text-lg">Step: {step}</h3>
+          <h3
+            className={`h4 font-bold ${
+              step.length > 40 ? "text-sm" : "text-md"
+            }`}
+          >
+            Step: {step}
+          </h3>
         </div>
-        <div className="status mt-2 flex flex-col items-center justify-center">
+        <div className="status mt-6 flex flex-col items-center justify-center">
           <span
             className={`status-text capitalize ${
               status === "in_progress"
@@ -1698,7 +1718,7 @@ const TraceIdTable = ({
               </Droppable>
 
               {/* Add Row and Add Table Buttons */}
-              <div className="flex items-center justify-between mt-6">
+              <div className="flex items-center justify-between mt-6 mx-4">
                 <div className="flex gap-4">
                   <button
                     onClick={handleAddRow}
@@ -1764,7 +1784,7 @@ const TraceIdTable = ({
                   )}
                 </div>
               </div>
-              <div className="mt-6 text-sm text-gray-500">
+              <div className="mt-6 text-sm text-gray-500 ml-4">
                 TraceId: {traceId}
               </div>
             </div>
@@ -1883,7 +1903,7 @@ const TraceIdTable = ({
               </table>
             </div>
 
-            <div className="flex items-center justify-between mt-4">
+            <div className="flex items-center justify-between mt-4 mx-4">
               <div className="flex gap-2">
                 <button
                   onClick={handleAddRow}
@@ -1919,7 +1939,9 @@ const TraceIdTable = ({
                 </button>
               </div>
             </div>
-            <div className="mt-4 text-sm text-gray-500">TraceId: {traceId}</div>
+            <div className="mt-4 text-sm text-gray-500 ml-4">
+              TraceId: {traceId}
+            </div>
           </div>
         </div>
       )}

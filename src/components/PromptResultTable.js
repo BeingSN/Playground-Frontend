@@ -480,114 +480,6 @@ const PromptResultTable = () => {
     }
     setItems(updatedItems);
   };
-  // old without p-limit
-  // const handleSubmit = async () => {
-  //   const traceIdsList = [];
-
-  //   // Validation
-  //   for (const item of items) {
-  //     if (!item.prompt || !item.column) {
-  //       toast.error("Please fill the prompt and column before executing.", {
-  //         className: "bg-red-100 text-red-600",
-  //         position: "top-right",
-  //         autoClose: 3000,
-  //         theme: "colored",
-  //         icon: "🚨",
-  //       });
-  //       return;
-  //     }
-  //   }
-
-  //   if (!uploadedFiles || uploadedFiles.length === 0) {
-  //     toast.error("Please upload at least one file before executing.", {
-  //       className: "bg-red-100 text-red-600",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "🚨",
-  //     });
-  //     return;
-  //   }
-
-  //   try {
-  //     setLoading(true);
-
-  //     // Throttle the number of concurrent uploads
-  //     const limit = pLimit(5); // Limit to 5 concurrent uploads
-
-  //     const uploadPromises = uploadedFiles.map((file) =>
-  //       limit(async () => {
-  //         if (!(file instanceof File)) {
-  //           console.error("The file object is not a valid File instance");
-  //           return; // Skip invalid files
-  //         }
-
-  //         const formData = new FormData();
-  //         const payload = {
-  //           Queries: items.map((item) => {
-  //             if (item.isTablePrompt) {
-  //               return {
-  //                 Table: {
-  //                   query: {
-  //                     Text: item.prompt,
-  //                     Alias: item.column,
-  //                   },
-  //                   queries: item.children.map((child) => ({
-  //                     Text: child.prompt,
-  //                     Alias: child.column,
-  //                   })),
-  //                 },
-  //               };
-  //             } else {
-  //               return {
-  //                 Text: item.prompt,
-  //                 Alias: item.column,
-  //               };
-  //             }
-  //           }),
-  //         };
-
-  //         formData.append("files", file);
-  //         formData.append("query", JSON.stringify(payload));
-  //         formData.append("enable_validation", "False");
-
-  //         try {
-  //           const response = await axios.post(ENDPOINTS.QNA_ASYNC, formData, {
-  //             headers: {
-  //               Authorization:
-  //                 "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
-  //             },
-  //           });
-
-  //           const result = response.data;
-  //           if (result && result.trace_id) {
-  //             traceIdsList.push(result.trace_id);
-  //           }
-  //           console.log(`Success for file ${file.name}:`, result);
-  //         } catch (error) {
-  //           console.error(`Error for file ${file.name}:`, error.message);
-  //           toast.error(`Error for ${file.name}: ${error.message}`, {
-  //             className: "bg-red-100 text-red-600",
-  //             position: "top-right",
-  //             autoClose: 3000,
-  //             theme: "colored",
-  //             icon: "🚨",
-  //           });
-  //         }
-  //       })
-  //     );
-
-  //     // Wait for all uploads to complete
-  //     await Promise.allSettled(uploadPromises);
-
-  //     setTraceIds((prevState) => [...prevState, ...traceIdsList]);
-  //     console.log("All trace IDs:", traceIdsList);
-  //   } catch (error) {
-  //     console.error("Unexpected error:", error);
-  //   } finally {
-  //     setLoading(false);
-  //   }
-  // };
 
   // new
   const handleSubmit = async () => {
@@ -719,6 +611,7 @@ const PromptResultTable = () => {
   };
 
   //for sending trace id req immediately
+
   // const handleSubmit = async () => {
   //   // Validation for items
   //   for (const item of items) {
@@ -913,7 +806,7 @@ const PromptResultTable = () => {
   return (
     <>
       <div className="">
-        <div className="container mx-auto p-4">
+        <div className="mx-auto p-4">
           <DragDropContext onDragEnd={handleDragEnd}>
             <Droppable droppableId="droppable" type="list">
               {(provided) => (
@@ -938,13 +831,17 @@ const PromptResultTable = () => {
                       <tbody>
                         {items.map((item, index) => (
                           <React.Fragment key={index}>
-                            {item.isTablePrompt && (
-                              <tr>
-                                <td colSpan="3">
-                                  <hr className="border-t-4 border-gray-500 w-1/2 mx-auto my-6 rounded" />
-                                </td>
-                              </tr>
-                            )}
+                            {/* Starting line for tables */}
+                            {item.isTablePrompt &&
+                              (index === 0 ||
+                                !items[index - 1]?.isTablePrompt) && (
+                                <tr>
+                                  <td colSpan="3">
+                                    <hr className="border-t-4 border-gray-500 w-1/2 mx-auto my-6 rounded" />
+                                  </td>
+                                </tr>
+                              )}
+
                             <Draggable
                               key={`item-${index}`}
                               draggableId={`item-${index}`}
@@ -1129,7 +1026,7 @@ const PromptResultTable = () => {
                               </Droppable>
                             )}
 
-                            {/* Add another <hr> after all children */}
+                            {/* Ending line for each table */}
                             {item.isTablePrompt && (
                               <tr>
                                 <td colSpan="3">
