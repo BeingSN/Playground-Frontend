@@ -48,12 +48,12 @@ const TraceIdTable = ({
   const [jsonData, setJsonData] = useState({});
 
   const handleViewJson = () => {
-    setJsonData(data); // Set the data you want to display in the modal
-    setIsJsonModalOpen(true); // Open the modal
+    setJsonData(data);
+    setIsJsonModalOpen(true);
   };
 
   const closeJsonModal = () => {
-    setIsJsonModalOpen(false); // Close the modal
+    setIsJsonModalOpen(false);
   };
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -1077,10 +1077,9 @@ const TraceIdTable = ({
       setColumnType("Common");
     }
 
-    setIsModalOpen(true); // Show the modal
+    setIsModalOpen(true);
   };
 
-  // Close the modal
   const closeModal = () => {
     setIsModalOpen(false);
   };
@@ -1925,9 +1924,20 @@ const TraceIdTable = ({
                 >
                   Clear
                 </button>
-                <button className="px-4 py-2 bg-purple-500 text-white rounded-md">
-                  Results
+                <button
+                  onClick={handleViewJson}
+                  className="px-5 py-3 bg-purple-500 text-white rounded-lg"
+                >
+                  View Json
                 </button>
+                {isJsonModalOpen && (
+                  <JsonModal
+                    isOpen={isJsonModalOpen}
+                    closeModal={closeJsonModal}
+                    data={jsonData}
+                    file={getFileName(files)}
+                  />
+                )}
                 <button
                   onClick={() => handleFailedSubmit(index, files)}
                   disabled={isProcessing}

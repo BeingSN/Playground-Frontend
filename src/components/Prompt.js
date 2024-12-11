@@ -39,6 +39,7 @@ const Prompt = () => {
 
   const { traceIdsResponse, setTraceIdsResponse } =
     useContext(GlobalStateContext);
+
   console.log("response", traceIdsResponse);
 
   useEffectAfterInitialRender(() => {

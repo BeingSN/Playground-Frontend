@@ -6,6 +6,7 @@ import { toast } from "react-toastify";
 
 const UploadFile = () => {
   const [files, setFiles] = useState([]);
+  console.log("files", files);
   const dispatch = useDispatch();
 
   // const handleFileChange = (event) => {
