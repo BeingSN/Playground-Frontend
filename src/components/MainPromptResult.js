@@ -67,13 +67,17 @@ const MainPromptResult = ({
 
   // In-progress status layout
   if (currentStatus === "in_progress") {
+    const closeJsonModal = () => {
+      setIsJsonModalOpen(false);
+    };
+
     return (
-      <div className={`p-6 ${cardBackground} rounded-lg shadow-lg mb-6 `}>
+      <div className={`p-6 ${cardBackground} rounded-lg shadow-lg mb-6`}>
         <div className="space-y-2">
           {/* File Section */}
           <div className="flex items-center space-x-4">
             <h2 className={`text-sm font-semibold ${textColor}`}>
-              <strong> File:</strong>
+              <strong>File:</strong>
             </h2>
             <div className="text-sm text-gray-600">{renderFileName()}</div>
           </div>
@@ -92,29 +96,46 @@ const MainPromptResult = ({
           </div>
 
           {/* Details Section */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
-            <div>
-              <p className={`text-sm font-semibold ${textColor} mb-2`}>
-                <strong>Step:</strong> {step}
-              </p>
-              <p className={`text-sm font-semibold ${textColor} mb-2`}>
-                <strong>Value:</strong> {currentValue || "Processing..."}
-              </p>
-              <p className={`text-sm font-semibold ${textColor} mb-2`}>
-                <strong>Request Response:</strong>{" "}
-                {currentRequestResponse || "Still processing..."}
-              </p>
-              {/* FileName Section (moved below Request Response) */}
-              <p className={`text-sm font-semibold ${textColor}`}>
-                <strong>FileName:</strong> {"Still processing..."}
-              </p>
-              {/* Trace ID and View JSON Button */}
-              <div className="flex justify-between items-center w-full mt-4">
-                <p className="text-sm font-semibold">
-                  <strong>Trace ID:</strong> {traceId || "N/A"}
-                </p>
+          <div>
+            <p className={`text-sm font-semibold ${textColor} mb-2`}>
+              <strong>Step:</strong> {step}
+            </p>
+            <p className={`text-sm font-semibold ${textColor} mb-2`}>
+              <strong>Value:</strong> {currentValue || "Processing..."}
+            </p>
+            <p className={`text-sm font-semibold ${textColor} mb-2`}>
+              <strong>Request Response:</strong>{" "}
+              {currentRequestResponse || "Still processing..."}
+            </p>
+            <p className={`text-sm font-semibold ${textColor}`}>
+              <strong>FileName:</strong> {"Still processing..."}
+            </p>
+
+            {/* Trace ID and View JSON Button */}
+            <div className="w-full flex justify-between items-center mt-4">
+              <div className="text-xs font-bold text-gray-800">
+                <strong className="mr-2">Trace ID:</strong>
+                <span
+                  className={traceId ? "text-xs font-bold text-gray-800" : ""}
+                >
+                  {traceId || "N/A"}
+                </span>
               </div>
+              <button
+                onClick={() => handleViewJson(data, traceId)}
+                className="px-4 py-2 bg-purple-500 text-white rounded-md"
+              >
+                View JSON
+              </button>
             </div>
+            {isJsonModalOpen && (
+              <JsonModal
+                isOpen={isJsonModalOpen}
+                closeModal={closeJsonModal}
+                data={jsonData}
+                file={renderFileName()}
+              />
+            )}
           </div>
         </div>
       </div>
