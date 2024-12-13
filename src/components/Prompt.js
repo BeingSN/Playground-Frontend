@@ -343,6 +343,7 @@ const Prompt = () => {
     setLoading(true);
 
     try {
+      setLoading(true);
       // Map files to a promise with `pLimit` to handle concurrency
       const tasks = uploadedFiles.map((file) =>
         limit(async () => {
@@ -396,6 +397,7 @@ const Prompt = () => {
         theme: "colored",
         icon: "🚀",
       });
+      setLoading(false);
     } finally {
       // After processing all files, update state and stop loading
       setTraceIds((prevState) => [...prevState, ...traceIdsList]);

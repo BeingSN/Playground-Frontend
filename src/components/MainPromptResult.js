@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import JsonModal from "./Modals/JsonModal";
 
 const MainPromptResult = ({
   traceId,
@@ -7,12 +8,16 @@ const MainPromptResult = ({
   value,
   file,
   fulfilledData,
-  md5Hash, // Receiving the MD5 hash directly from parent
+  md5Hash,
+  data, // Receiving the MD5 hash directly from parent
 }) => {
   const [currentStatus, setCurrentStatus] = useState(status);
   const [currentValue, setCurrentValue] = useState(value);
   const [currentRequestResponse, setCurrentRequestResponse] =
     useState(fulfilledData);
+
+  const [isJsonModalOpen, setIsJsonModalOpen] = useState(false);
+  const [jsonData, setJsonData] = useState({});
 
   // Re-render component if the status changes (from "in_progress" to "fulfilled")
   useEffect(() => {
@@ -25,7 +30,7 @@ const MainPromptResult = ({
     if (!fileName) return "";
 
     return (
-      <div className="w-full text-md font-bold text-black max-w-[800px] break-words whitespace-normal overflow-wrap">
+      <div className="w-96 text-md font-semibold break-words whitespace-normal overflow-wrap ">
         {fileName}
       </div>
     );
@@ -37,21 +42,51 @@ const MainPromptResult = ({
     return getFileName(file[0]); // Assuming file[0] contains the file name
   };
 
+  const handleViewJson = (data, traceId) => {
+    if (!data || !traceId) {
+      console.error("Invalid data or traceId");
+      return;
+    }
+
+    // Find the matching data for the traceId
+    const matchingData = data[traceId];
+
+    if (matchingData) {
+      // Set the JSON data and open the modal
+      setJsonData(matchingData);
+      setIsJsonModalOpen(true);
+    } else {
+      console.error(`TraceId: ${traceId} not found in data`);
+    }
+  };
+
+  const statusClasses = "text-yellow-600";
+  const fulfilledStatusClasses = "text-green-600";
+  const cardBackground = "bg-white";
+  const textColor = "text-black";
+
   // In-progress status layout
   if (currentStatus === "in_progress") {
     return (
-      <div className="p-6 bg-white rounded-lg shadow-lg mb-6">
-        <div className="space-y-6">
+      <div className={`p-6 ${cardBackground} rounded-lg shadow-lg mb-6 `}>
+        <div className="space-y-2">
           {/* File Section */}
           <div className="flex items-center space-x-4">
-            <h2 className="text-md font-semibold text-black">File:</h2>
+            <h2 className={`text-sm font-semibold ${textColor}`}>
+              <strong> File:</strong>
+            </h2>
             <div className="text-sm text-gray-600">{renderFileName()}</div>
           </div>
 
           {/* Status Section */}
           <div className="flex items-center space-x-4">
-            <p className="text-sm font-medium text-black">Status:</p>
-            <span className="text-sm font-semibold text-yellow-600">
+            <p className={`text-sm font-semibold ${textColor}`}>
+              <strong>Status:</strong>
+            </p>
+
+            <span
+              className={`text-sm capitalize font-bold ${statusClasses} mx-2`}
+            >
               {currentStatus}
             </span>
           </div>
@@ -59,20 +94,26 @@ const MainPromptResult = ({
           {/* Details Section */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
             <div>
-              <p className="text-sm font-semibold text-black mb-2">
+              <p className={`text-sm font-semibold ${textColor} mb-2`}>
                 <strong>Step:</strong> {step}
               </p>
-              <p className="text-sm font-semibold text-black mb-2">
+              <p className={`text-sm font-semibold ${textColor} mb-2`}>
                 <strong>Value:</strong> {currentValue || "Processing..."}
               </p>
-              <p className="text-sm font-semibold text-black mb-2">
+              <p className={`text-sm font-semibold ${textColor} mb-2`}>
                 <strong>Request Response:</strong>{" "}
                 {currentRequestResponse || "Still processing..."}
               </p>
               {/* FileName Section (moved below Request Response) */}
-              <p className="text-sm font-semibold text-black">
+              <p className={`text-sm font-semibold ${textColor}`}>
                 <strong>FileName:</strong> {"Still processing..."}
               </p>
+              {/* Trace ID and View JSON Button */}
+              <div className="flex justify-between items-center w-full mt-4">
+                <p className="text-sm font-semibold">
+                  <strong>Trace ID:</strong> {traceId || "N/A"}
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -82,41 +123,72 @@ const MainPromptResult = ({
 
   // Fulfilled status layout
   if (currentStatus === "fulfilled") {
+    const closeJsonModal = () => {
+      setIsJsonModalOpen(false);
+    };
     return (
-      <div className="p-6 bg-white rounded-lg shadow-lg mb-6">
-        <div className="space-y-6">
+      <div className={`p-6 ${cardBackground} rounded-lg shadow-lg mb-6`}>
+        <div className="space-y-2">
           {/* File Section */}
-          <div className="flex items-center space-x-4">
-            <h2 className="text-md font-semibold text-black">File:</h2>
-            <div className="text-sm text-gray-600">{renderFileName()}</div>
+          <div className="flex items-center">
+            <h2 className={`text-sm font-semibold ${textColor}`}>
+              <strong>File:</strong>
+            </h2>
+            <div className="text-sm text-gray-600 mx-2">{renderFileName()}</div>
           </div>
 
           {/* Status Section */}
-          <div className="flex items-center space-x-4">
-            <p className="text-sm font-medium text-black">Status:</p>
-            <span className="text-sm font-semibold text-green-600">
+          <div className="flex items-center">
+            <p className={`text-sm font-semibold ${textColor}`}>
+              <strong>Status:</strong>
+            </p>
+            <span
+              className={`text-sm font-bold capitalize ${fulfilledStatusClasses} mx-2`}
+            >
               {currentStatus}
             </span>
           </div>
 
           {/* Details Section */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
-            <div>
-              <p className="text-sm font-semibold text-black mb-2">
-                <strong>Step:</strong> {step}
-              </p>
-              <p className="text-sm font-semibold text-black mb-2">
-                <strong>Value:</strong> {currentValue}
-              </p>
-              <p className="text-sm font-semibold text-black mb-2">
-                <strong>Request Response:</strong> {currentRequestResponse}
-              </p>
-              {/* FileName Section (below Request Response) */}
-              <p className="text-sm font-semibold text-black">
-                <strong>FileName:</strong> {md5Hash || "Still processing..."}{" "}
-                {/* Display MD5 hash */}
-              </p>
+          <div>
+            <p className={`text-sm font-semibold ${textColor} mb-2`}>
+              <strong>Step:</strong> {step}
+            </p>
+            <p className={`text-sm font-semibold ${textColor} mb-2`}>
+              <strong>Value:</strong> {currentValue}
+            </p>
+            <p className={`text-sm font-semibold ${textColor} mb-2`}>
+              <strong>Request Response:</strong> {currentRequestResponse}
+            </p>
+            <p className={`text-sm font-semibold ${textColor}`}>
+              <strong>FileName:</strong> {md5Hash || "Still processing..."}{" "}
+            </p>
+
+            {/* Trace ID and View JSON Button */}
+            <div className="w-full flex justify-between items-center ">
+              <div className="text-xs font-bold   text-gray-800">
+                <strong className="mr-2">Trace ID:</strong>
+                <span
+                  className={traceId ? "text-xs font-bold text-gray-800  " : ""}
+                >
+                  {traceId || "N/A"}
+                </span>
+              </div>
+              <button
+                onClick={() => handleViewJson(data, traceId)}
+                className="px-4 py-2 bg-purple-500 text-white rounded-md"
+              >
+                View Json
+              </button>
             </div>
+            {isJsonModalOpen && (
+              <JsonModal
+                isOpen={isJsonModalOpen}
+                closeModal={closeJsonModal}
+                data={jsonData}
+                file={renderFileName()}
+              />
+            )}
           </div>
         </div>
       </div>
