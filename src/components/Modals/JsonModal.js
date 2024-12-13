@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
 import ReactJson from "react-json-view";
+import { RxCross2 } from "react-icons/rx";
 
 const JsonModal = ({ isOpen, closeModal, data, file }) => {
   // Close modal when clicking outside
@@ -31,9 +32,21 @@ const JsonModal = ({ isOpen, closeModal, data, file }) => {
     >
       <div className="bg-white p-6 rounded-md shadow-lg w-3/4 max-w-4xl">
         <div className="flex justify-between items-center">
-          <h2 className="text-xl font-bold">JSON Data for {file}</h2>
-          <button onClick={closeModal} className="text-red-500">
-            X
+          <h2
+            className={`font-bold ${file.length > 20 ? "text-xl" : "text-sm"}`}
+          >
+            JSON Data for{" "}
+            <span className={file.length > 20 ? "text-xl" : "text-md"}>
+              {file}
+            </span>
+          </h2>
+
+          <button
+            onClick={closeModal}
+            className="p-2 rounded hover:bg-gray-100 focus:ring focus:ring-blue-300"
+            aria-label="Close modal"
+          >
+            <RxCross2 className="text-2xl" />
           </button>
         </div>
         <div className="mt-4 max-h-[600px] overflow-auto">
