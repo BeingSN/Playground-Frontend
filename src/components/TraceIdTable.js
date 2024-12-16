@@ -68,501 +68,6 @@ const TraceIdTable = ({
   // Redux file selector
   const uploadedFiles = useSelector((state) => state?.file?.files);
 
-  // useEffect(() => {
-
-  //   if (
-  //     status === "fulfilled" &&
-  //     fulfilledData &&
-  //     Array.isArray(fulfilledData)
-  //   ) {
-  //     const processFulfilledData = (data) => {
-  //       return data.flatMap((item, idx) => {
-  //         const processedItems = [];
-
-  //         if (item) {
-  //           // Process main item for non-table responses
-  //           if (item.text && item.alias) {
-  //             processedItems.push({
-  //               prompt: query[idx]?.Text || "",
-  //               column: item.alias || "",
-  //               showIcon: false,
-  //               isTablePrompt: false,
-  //               result: item.text || "",
-  //             });
-  //           }
-
-  //           // Process table data if available
-  //           if (item.table && Array.isArray(item.table)) {
-  //             item.table.forEach((row) => {
-  //               row.forEach((nestedItem) => {
-  //                 // Map the prompt using the alias from the query array
-  //                 const queryPrompt =
-  //                   query[idx]?.Table?.queries?.find(
-  //                     (q) => q.Alias === nestedItem.alias
-  //                   )?.Text || "";
-
-  //                 processedItems.push({
-  //                   prompt: queryPrompt, // Use the Text from the query object
-  //                   column: nestedItem.alias || "",
-  //                   showIcon: false,
-  //                   isTablePrompt: true, // Mark as table data
-  //                   result: nestedItem.text || "", // Use the text from the nested item
-  //                 });
-  //               });
-  //             });
-  //           }
-  //         }
-
-  //         return processedItems;
-  //       });
-  //     };
-
-  //     const processedItems = processFulfilledData(fulfilledData);
-  //     setItems(processedItems);
-  //   }
-  // }, [status, fulfilledData, query]);
-
-  //process the fullfiled data
-
-  // useEffect(() => {
-  //   if (
-  //     status === "fulfilled" &&
-  //     fulfilledData &&
-  //     Array.isArray(fulfilledData)
-  //   ) {
-  //     // const processFulfilledData = (data) => {
-  //     //   return data.flatMap((item, idx) => {
-  //     //     const processedItems = [];
-
-  //     //     if (item) {
-  //     //       // Process main item for non-table responses
-  //     //       // Handle array text for table-like data
-  //     //       if (item.text && item.alias) {
-  //     //         if (Array.isArray(item.text)) {
-  //     //           // Specifically handle array of objects (like Items Table)
-  //     //           if (
-  //     //             item.text.length > 0 &&
-  //     //             typeof item.text[0] === "object" &&
-  //     //             item.text[0].hasOwnProperty("catalog_code_/_description")
-  //     //           ) {
-  //     //             // Extract catalog_code_/_description
-  //     //             const extractedDescriptions = item.text
-  //     //               .map((row) => row["catalog_code_/_description"])
-  //     //               .join(", ");
-
-  //     //             processedItems.push({
-  //     //               prompt: query[idx]?.Text || "",
-  //     //               column: item.alias || "",
-  //     //               showIcon: false,
-  //     //               isTablePrompt: false,
-  //     //               result: extractedDescriptions,
-  //     //             });
-  //     //           } else {
-  //     //             // Fallback for other array types
-  //     //             processedItems.push({
-  //     //               prompt: query[idx]?.Text || "",
-  //     //               column: item.alias || "",
-  //     //               showIcon: false,
-  //     //               isTablePrompt: false,
-  //     //               result: item.text.join(", "),
-  //     //             });
-  //     //           }
-  //     //         } else {
-  //     //           // Regular string text handling
-  //     //           processedItems.push({
-  //     //             prompt: query[idx]?.Text || "",
-  //     //             column: item.alias || "",
-  //     //             showIcon: false,
-  //     //             isTablePrompt: false,
-  //     //             result: item.text || "",
-  //     //           });
-  //     //         }
-  //     //       }
-
-  //     //       // Process table data if available
-  //     //       if (item.table && Array.isArray(item.table)) {
-  //     //         item.table.forEach((row) => {
-  //     //           row.forEach((nestedItem) => {
-  //     //             // Map the prompt using the alias from the query array
-  //     //             const queryPrompt =
-  //     //               query[idx]?.Table?.queries?.find(
-  //     //                 (q) => q.Alias === nestedItem.alias
-  //     //               )?.Text || "";
-
-  //     //             processedItems.push({
-  //     //               prompt: queryPrompt,
-  //     //               column: nestedItem.alias || "",
-  //     //               showIcon: false,
-  //     //               isTablePrompt: true,
-  //     //               result: nestedItem.text || "",
-  //     //             });
-  //     //           });
-  //     //         });
-  //     //       }
-  //     //     }
-
-  //     //     return processedItems;
-  //     //   });
-  //     // };
-
-  //     const processFulfilledData = (data) => {
-  //       return data.flatMap((item, idx) => {
-  //         const processedItems = [];
-  //         const { text, alias } = item;
-
-  //         if (item) {
-  //           if (Array.isArray(text)) {
-  //             if (text.length > 0 && typeof text[0] === "object") {
-  //               // Handle arrays of objects dynamically
-  //               text.forEach((row) => {
-  //                 // For each object in the array, create a separate input for each property
-  //                 Object.entries(row).forEach(([key, value]) => {
-  //                   // Dynamically create inputs based on object properties
-  //                   processedItems.push({
-  //                     prompt: query[idx]?.Text || "",
-  //                     column: alias || "",
-  //                     showIcon: false,
-  //                     isTablePrompt: false,
-  //                     result: `${key}: ${value}`, // Display key-value pairs dynamically
-  //                   });
-  //                 });
-  //               });
-  //             } else {
-  //               // Handle other array types (if needed)
-  //               console.warn(
-  //                 `Unexpected array format in text for alias: ${alias}`
-  //               );
-  //             }
-  //           } else if (typeof text === "string") {
-  //             // Handle simple string case
-  //             processedItems.push({
-  //               prompt: query[idx]?.Text || "",
-  //               column: alias || "",
-  //               showIcon: false,
-  //               isTablePrompt: false,
-  //               result: text,
-  //             });
-  //           } else {
-  //             console.warn(`Unsupported text format for alias: ${alias}`);
-  //           }
-
-  //           // Process table data if available (not changed)
-  //           if (item.table && Array.isArray(item.table)) {
-  //             item.table.forEach((row) => {
-  //               row.forEach((nestedItem) => {
-  //                 const queryPrompt =
-  //                   query[idx]?.Table?.queries?.find(
-  //                     (q) => q.Alias === nestedItem.alias
-  //                   )?.Text || "";
-
-  //                 processedItems.push({
-  //                   prompt: queryPrompt,
-  //                   column: nestedItem.alias || "",
-  //                   showIcon: false,
-  //                   isTablePrompt: true,
-  //                   result: nestedItem.text || "",
-  //                 });
-  //               });
-  //             });
-  //           }
-  //         }
-
-  //         return processedItems;
-  //       });
-  //     };
-
-  //     const processedItems = processFulfilledData(fulfilledData);
-  //     setItems(processedItems);
-  //   }
-  // }, [status, fulfilledData, query]);
-
-  // useEffect(() => {
-  //   if (
-  //     status === "fulfilled" &&
-  //     fulfilledData &&
-  //     Array.isArray(fulfilledData)
-  //   ) {
-  //     const processFulfilledData = (data) => {
-  //       return data.flatMap((item, idx) => {
-  //         const processedItems = [];
-
-  //         if (item) {
-  //           // Process non-table responses
-  //           if (item.text && typeof item.text === "string" && item.alias) {
-  //             processedItems.push({
-  //               prompt: query[idx]?.Text || "",
-  //               column: item.alias || "",
-  //               showIcon: false,
-  //               isTablePrompt: false,
-  //               result: item.text || "",
-  //             });
-  //           }
-
-  //           // Process table responses
-  //           if (item.text && Array.isArray(item.text)) {
-  //             // Add individual rows as prompts
-  //             item.text.forEach((row) => {
-  //               const catalogDescription =
-  //                 row["catalog_code_/_description"] || "Unknown Description";
-
-  //               processedItems.push({
-  //                 prompt: query[idx]?.Text || "Table Data",
-  //                 column: item.alias || "Catalog Code / Description",
-  //                 showIcon: item.showIcon || false,
-  //                 isTablePrompt: true,
-  //                 result: catalogDescription,
-  //               });
-  //             });
-
-  //             // Add entire table as a formatted string
-  //             if (item.alias) {
-  //               const tableData = item.text
-  //                 .map(
-  //                   (row, rowIndex) =>
-  //                     `${rowIndex + 1}. ${
-  //                       row["catalog_code_/_description"]
-  //                     } (Code: ${row.code}, Unit Price: ${
-  //                       row.unit_price
-  //                     }, Discount: ${row.discount}, Net Amount: ${
-  //                       row.net_amount
-  //                     })`
-  //                 )
-  //                 .join("\n");
-
-  //               processedItems.push({
-  //                 prompt: query[idx]?.Text || "Table Data",
-  //                 column: item.alias || "Items Table",
-  //                 showIcon: false,
-  //                 isTablePrompt: true,
-  //                 result: tableData, // Formatted table rows as readable text
-  //               });
-  //             }
-  //           }
-  //         }
-
-  //         return processedItems;
-  //       });
-  //     };
-
-  //     const processedItems = processFulfilledData(fulfilledData);
-  //     setItems(processedItems);
-  //   }
-  // }, [status, fulfilledData, query]);
-
-  // Trace Status Checking
-
-  // const checkTraceStatus = async (index, newTraceId) => {
-  //   const MAX_RETRIES = 10;
-  //   let retries = 0;
-  //   let currentStatus = "in_progress";
-
-  //   while (currentStatus === "in_progress" && retries < MAX_RETRIES) {
-  //     try {
-  //       const response = await axios.get(
-  //         `https://dev-llm.hachiai.com/slm/v1/trace_id/${newTraceId}`,
-  //         {
-  //           headers: {
-  //             Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
-  //           },
-  //         }
-  //       );
-
-  //       const traceData = response.data;
-
-  //       // Update trace ID response at the specified index
-  //       setTraceIdResponse((prevState) => {
-  //         const updatedState = [...prevState]; // Copy of the previous state
-
-  //         // Replace element at the index with the new traceId and data
-  //         updatedState.splice(index, 1, {
-  //           traceId: newTraceId, // Use the trace_id from the response
-  //           data: traceData, // Full response data
-  //         });
-
-  //         return updatedState; // Return updated state to trigger re-render
-  //       });
-
-  //       // Check the trace status for the new trace ID
-
-  //       // Check final status
-  //       if (traceData.status === "fulfilled" || traceData.status === "failed") {
-  //         currentStatus = traceData.status;
-
-  //         // If failed, reset items to initial state
-  //         if (currentStatus === "failed") {
-  //           setItems([
-  //             {
-  //               prompt: "",
-  //               column: "",
-  //               result: "",
-  //               showIcon: false,
-  //               isTablePrompt: false,
-  //               children: [],
-  //             },
-  //           ]);
-  //         }
-  //         break;
-  //       }
-
-  //       // Wait and retry
-  //       await new Promise((resolve) => setTimeout(resolve, 20000));
-  //       retries++;
-  //     } catch (error) {
-  //       console.error(`Error checking trace ID ${newTraceId}:`, error);
-  //       retries++;
-  //       await new Promise((resolve) => setTimeout(resolve, 20000));
-  //     }
-  //   }
-
-  //   // Max retries reached
-  //   if (retries >= MAX_RETRIES) {
-  //     toast.error(`Max retries reached for trace ID ${newTraceId}`, {
-  //       className: "bg-red-100 text-red-600",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "🚨",
-  //     });
-  //     return;
-  //   }
-  // };
-
-  // const checkTraceStatus = async (index, newTraceId) => {
-  //   let currentStatus = "in_progress";
-
-  //   while (currentStatus === "in_progress") {
-  //     try {
-  //       const response = await axios.get(
-  //         // `https://dev-llm.hachiai.com/slm/v1/trace_id/${newTraceId}`,
-  //         `${ENDPOINTS.TRACE_ID(newTraceId)}`,
-  //         {
-  //           headers: {
-  //             Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
-  //           },
-  //         }
-  //       );
-
-  //       const traceData = response.data;
-
-  //       // Update trace ID response at the specified index
-  //       setTraceIdResponse((prevState) => {
-  //         const updatedState = [...prevState]; // Copy of the previous state
-
-  //         // Replace element at the index with the new traceId and data
-  //         updatedState.splice(index, 1, {
-  //           traceId: newTraceId, // Use the trace_id from the response
-  //           data: traceData, // Full response data
-  //         });
-
-  //         return updatedState; // Return updated state to trigger re-render
-  //       });
-
-  //       // Check the trace status for the new trace ID
-  //       if (traceData.status === "fulfilled" || traceData.status === "failed") {
-  //         currentStatus = traceData.status;
-
-  //         // If failed, reset items to initial state
-  //         if (currentStatus === "failed") {
-  //           setItems([
-  //             {
-  //               prompt: "",
-  //               column: "",
-  //               result: "",
-  //               showIcon: false,
-  //               isTablePrompt: false,
-  //               children: [],
-  //             },
-  //           ]);
-  //         }
-  //         break;
-  //       }
-
-  //       // Wait and retry
-  //       await new Promise((resolve) => setTimeout(resolve, 30000));
-  //     } catch (error) {
-  //       console.error(`Error checking trace ID ${newTraceId}:`, error);
-
-  //       // Optional: Handle retry delay for transient issues
-  //       await new Promise((resolve) => setTimeout(resolve, 30000));
-  //     }
-  //   }
-  // };
-
-  // useEffect(() => {
-  //   if (
-  //     query &&
-  //     Array.isArray(query) &&
-  //     fulfilledData &&
-  //     Array.isArray(fulfilledData)
-  //   ) {
-  //     const processedItems = query.map((queryItem, idx) => {
-  //       const fulfilledItem = fulfilledData[idx]; // Get corresponding fulfilled data item
-
-  //       if (queryItem.Text && queryItem.Alias) {
-  //         // Handle simple prompts
-  //         return {
-  //           prompt: queryItem.Text,
-  //           column: queryItem.Alias,
-  //           showIcon: false,
-  //           children: [],
-  //           isTablePrompt: false,
-  //           result: fulfilledItem?.text || "", // Populate result from fulfilledData
-  //         };
-  //       } else if (queryItem.Table) {
-  //         const { query: tableQuery, queries: tableQueries } = queryItem.Table;
-
-  //         // Parent table prompt
-  //         const tablePrompt = {
-  //           prompt: tableQuery.Text,
-  //           column: tableQuery.Alias,
-  //           showIcon: false,
-  //           children: [],
-  //           isTablePrompt: true,
-  //           result: "", // No result for the parent table prompt itself
-  //         };
-
-  //         // Child prompts nested under the table
-  //         tablePrompt.children = (fulfilledItem?.table || [])
-  //           .map((tableRow) => {
-  //             return tableQueries.map((childQuery) => {
-  //               // Normalize alias and match
-  //               const childResult =
-  //                 tableRow.find(
-  //                   (item) =>
-  //                     item.alias?.toLowerCase() ===
-  //                     childQuery.Alias.toLowerCase()
-  //                 )?.text || "";
-
-  //               return {
-  //                 prompt: childQuery.Text,
-  //                 column: childQuery.Alias,
-  //                 showIcon: false,
-  //                 children: [],
-  //                 isTablePrompt: false,
-  //                 result: childResult, // Populate result
-  //               };
-  //             });
-  //           })
-  //           .flat();
-
-  //         return tablePrompt;
-  //       }
-
-  //       // Fallback for unexpected cases
-  //       return {
-  //         prompt: queryItem.Text || "",
-  //         column: queryItem.Alias || "",
-  //         showIcon: false,
-  //         children: [],
-  //         isTablePrompt: false,
-  //         result: fulfilledItem?.text || "", // Populate fallback result
-  //       };
-  //     });
-
-  //     setItems(processedItems);
-  //   }
-  // }, [query, fulfilledData, setItems]);
-
   useEffect(() => {
     if (
       query &&
@@ -1265,7 +770,6 @@ const TraceIdTable = ({
           )}
         </div>
       </div>
-
       {/* {status === "fulfilled" && (
         <div className="p-4 rounded-md shadow-md w-full">
           <div className="rounded-md shadow">
@@ -1469,7 +973,6 @@ const TraceIdTable = ({
           <div className="mt-4 text-sm text-gray-500">TraceId: {traceId}</div>
         </div>
       )} */}
-
       {/* with distinguish line and drag and drop
        */}
       <DragDropContext onDragEnd={onDragEnd}>
@@ -1497,219 +1000,229 @@ const TraceIdTable = ({
                       </tr>
                     </thead>
                     <tbody>
-                      {items.map((item, index) => (
-                        <Draggable
-                          key={index}
-                          draggableId={String(index)}
-                          index={index}
-                        >
-                          {(provided) => (
-                            <>
-                              {/* Top horizontal line for Table Prompts */}
-                              {item.isTablePrompt && (
-                                <tr>
-                                  <td colSpan="3">
-                                    <hr className="border-t-4 border-gray-500 w-1/2 mx-auto my-6 rounded" />
-                                  </td>
-                                </tr>
-                              )}
+                      {items.map((item, index) => {
+                        const isNextTablePrompt =
+                          items[index + 1]?.isTablePrompt ?? false;
 
-                              {/* Parent Prompt */}
-                              <tr
-                                ref={provided.innerRef}
-                                {...provided.draggableProps}
-                                {...provided.dragHandleProps}
-                                className="hover:bg-gray-100"
-                              >
-                                <td className="px-6 py-3 flex items-center text-gray-800">
-                                  <RiDragMove2Line className="cursor-move mr-3" />
-                                  <button
-                                    onClick={() => handleDeleteItem(index)}
-                                    className="bg-red-500 text-white rounded-full p-1 mr-4"
-                                  >
-                                    <FaMinusCircle size={14} />
-                                  </button>
-                                  <textarea
-                                    type="text"
-                                    value={item.prompt}
-                                    onChange={(e) =>
-                                      handleInputChange(
-                                        index,
-                                        "prompt",
-                                        e.target.value
-                                      )
-                                    }
-                                    className="border border-gray-300 p-2 w-full rounded"
-                                    placeholder={`${
-                                      item.isTablePrompt
-                                        ? "Enter Table Prompt"
-                                        : "Enter Prompt"
-                                    }`}
-                                  />
-                                </td>
-                                <td className="px-6 py-3">
-                                  <textarea
-                                    type="text"
-                                    value={item.column}
-                                    onChange={(e) =>
-                                      handleInputChange(
-                                        index,
-                                        "column",
-                                        e.target.value
-                                      )
-                                    }
-                                    className="border border-gray-300 p-2 w-full rounded"
-                                    placeholder={`${
-                                      item.isTablePrompt
-                                        ? "Enter Table Column "
-                                        : "Enter Column"
-                                    }`}
-                                  />
-                                </td>
-                                <td className="px-6 py-3">
-                                  <textarea
-                                    type="text"
-                                    value={item.result || ""}
-                                    readOnly
-                                    className="border border-gray-300 p-2 w-full rounded"
-                                    placeholder="Result"
-                                  />
-                                </td>
-                              </tr>
-
-                              {/* Add Sub Prompt Button for Table Prompts */}
-                              {item.isTablePrompt && (
-                                <tr>
-                                  <td colSpan="3" className="text-center">
-                                    <button
-                                      onClick={() => handleAddSubPrompt(index)}
-                                      className="text-blue-500 hover:underline"
-                                    >
-                                      + Add Sub Prompt
-                                    </button>
-                                  </td>
-                                </tr>
-                              )}
-
-                              {/* Children Nested Under Parent */}
-                              {item.children?.length > 0 && (
-                                <Droppable
-                                  droppableId={`children-${index}`}
-                                  type="child"
-                                >
-                                  {(provided) => (
-                                    <tr>
-                                      <td colSpan="3">
-                                        <div
-                                          ref={provided.innerRef}
-                                          {...provided.droppableProps}
-                                          className="ml-10 p-4 bg-gray-100 rounded-md"
-                                        >
-                                          {item.children.map(
-                                            (child, childIndex) => (
-                                              <Draggable
-                                                key={`child-${index}-${childIndex}`}
-                                                draggableId={`child-${index}-${childIndex}`}
-                                                index={childIndex}
-                                              >
-                                                {(provided) => (
-                                                  <div
-                                                    ref={provided.innerRef}
-                                                    {...provided.draggableProps}
-                                                    className="flex items-center my-3 gap-4"
-                                                  >
-                                                    {/* Drag Handle */}
-                                                    <div
-                                                      {...provided.dragHandleProps}
-                                                      className="cursor-move text-gray-400"
-                                                    >
-                                                      <RiDragMove2Line />
-                                                    </div>
-
-                                                    {/* Delete Child Button */}
-                                                    <button
-                                                      onClick={() =>
-                                                        handleDeleteItem(
-                                                          index,
-                                                          true,
-                                                          childIndex
-                                                        )
-                                                      }
-                                                      className="bg-red-500 text-white rounded-full p-1"
-                                                    >
-                                                      <FaMinusCircle
-                                                        size={14}
-                                                      />
-                                                    </button>
-
-                                                    {/* Child Prompt Input */}
-                                                    <textarea
-                                                      type="text"
-                                                      value={child.prompt}
-                                                      onChange={(e) =>
-                                                        handleInputChange(
-                                                          index,
-                                                          "prompt",
-                                                          e.target.value,
-                                                          true,
-                                                          childIndex
-                                                        )
-                                                      }
-                                                      className="border border-gray-300 p-2 flex-1 rounded"
-                                                      placeholder="Enter Child Prompt"
-                                                    />
-
-                                                    {/* Child Column Input */}
-                                                    <textarea
-                                                      type="text"
-                                                      value={child.column}
-                                                      onChange={(e) =>
-                                                        handleInputChange(
-                                                          index,
-                                                          "column",
-                                                          e.target.value,
-                                                          true,
-                                                          childIndex
-                                                        )
-                                                      }
-                                                      className="border border-gray-300 p-2 flex-1 rounded"
-                                                      placeholder="Enter Child Column"
-                                                    />
-
-                                                    {/* Child Result Input */}
-                                                    <textarea
-                                                      type="text"
-                                                      value={child.result || ""}
-                                                      readOnly
-                                                      className="border border-gray-300 p-2 flex-1 rounded"
-                                                      placeholder="Result"
-                                                    />
-                                                  </div>
-                                                )}
-                                              </Draggable>
-                                            )
-                                          )}
-                                          {provided.placeholder}
-                                        </div>
-                                      </td>
-                                    </tr>
-                                  )}
-                                </Droppable>
-                              )}
-
-                              {/* Bottom horizontal line for Table Prompts */}
-                              {item.isTablePrompt &&
-                                item.children?.length > 0 && (
+                        return (
+                          <Draggable
+                            key={index}
+                            draggableId={String(index)}
+                            index={index}
+                          >
+                            {(provided) => (
+                              <>
+                                {/* Top horizontal line for Table Prompts */}
+                                {item.isTablePrompt && (
                                   <tr>
                                     <td colSpan="3">
                                       <hr className="border-t-4 border-gray-500 w-1/2 mx-auto my-6 rounded" />
                                     </td>
                                   </tr>
                                 )}
-                            </>
-                          )}
-                        </Draggable>
-                      ))}
+
+                                {/* Parent Prompt */}
+                                <tr
+                                  ref={provided.innerRef}
+                                  {...provided.draggableProps}
+                                  {...provided.dragHandleProps}
+                                  className="hover:bg-gray-100"
+                                >
+                                  <td className="px-6 py-3 flex items-center text-gray-800">
+                                    <RiDragMove2Line className="cursor-move mr-3" />
+                                    <button
+                                      onClick={() => handleDeleteItem(index)}
+                                      className="bg-red-500 text-white rounded-full p-1 mr-4"
+                                    >
+                                      <FaMinusCircle size={14} />
+                                    </button>
+                                    <textarea
+                                      type="text"
+                                      value={item.prompt}
+                                      onChange={(e) =>
+                                        handleInputChange(
+                                          index,
+                                          "prompt",
+                                          e.target.value
+                                        )
+                                      }
+                                      className="border border-gray-300 p-2 w-full rounded"
+                                      placeholder={`${
+                                        item.isTablePrompt
+                                          ? "Enter Table Prompt"
+                                          : "Enter Prompt"
+                                      }`}
+                                    />
+                                  </td>
+                                  <td className="px-6 py-3">
+                                    <textarea
+                                      type="text"
+                                      value={item.column}
+                                      onChange={(e) =>
+                                        handleInputChange(
+                                          index,
+                                          "column",
+                                          e.target.value
+                                        )
+                                      }
+                                      className="border border-gray-300 p-2 w-full rounded"
+                                      placeholder={`${
+                                        item.isTablePrompt
+                                          ? "Enter Table Column "
+                                          : "Enter Column"
+                                      }`}
+                                    />
+                                  </td>
+                                  <td className="px-6 py-3">
+                                    <textarea
+                                      type="text"
+                                      value={item.result || ""}
+                                      readOnly
+                                      className="border border-gray-300 p-2 w-full rounded"
+                                      placeholder="Result"
+                                    />
+                                  </td>
+                                </tr>
+
+                                {/* Add Sub Prompt Button for Table Prompts */}
+                                {item.isTablePrompt && (
+                                  <tr>
+                                    <td colSpan="3" className="text-center">
+                                      <button
+                                        onClick={() =>
+                                          handleAddSubPrompt(index)
+                                        }
+                                        className="text-blue-500 hover:underline"
+                                      >
+                                        + Add Sub Prompt
+                                      </button>
+                                    </td>
+                                  </tr>
+                                )}
+
+                                {/* Children Nested Under Parent */}
+                                {item.children?.length > 0 && (
+                                  <Droppable
+                                    droppableId={`children-${index}`}
+                                    type="child"
+                                  >
+                                    {(provided) => (
+                                      <tr>
+                                        <td colSpan="3">
+                                          <div
+                                            ref={provided.innerRef}
+                                            {...provided.droppableProps}
+                                            className="ml-10 p-4 bg-gray-100 rounded-md"
+                                          >
+                                            {item.children.map(
+                                              (child, childIndex) => (
+                                                <Draggable
+                                                  key={`child-${index}-${childIndex}`}
+                                                  draggableId={`child-${index}-${childIndex}`}
+                                                  index={childIndex}
+                                                >
+                                                  {(provided) => (
+                                                    <div
+                                                      ref={provided.innerRef}
+                                                      {...provided.draggableProps}
+                                                      className="flex items-center my-3 gap-4"
+                                                    >
+                                                      {/* Drag Handle */}
+                                                      <div
+                                                        {...provided.dragHandleProps}
+                                                        className="cursor-move text-gray-400"
+                                                      >
+                                                        <RiDragMove2Line />
+                                                      </div>
+
+                                                      {/* Delete Child Button */}
+                                                      <button
+                                                        onClick={() =>
+                                                          handleDeleteItem(
+                                                            index,
+                                                            true,
+                                                            childIndex
+                                                          )
+                                                        }
+                                                        className="bg-red-500 text-white rounded-full p-1"
+                                                      >
+                                                        <FaMinusCircle
+                                                          size={14}
+                                                        />
+                                                      </button>
+
+                                                      {/* Child Prompt Input */}
+                                                      <textarea
+                                                        type="text"
+                                                        value={child.prompt}
+                                                        onChange={(e) =>
+                                                          handleInputChange(
+                                                            index,
+                                                            "prompt",
+                                                            e.target.value,
+                                                            true,
+                                                            childIndex
+                                                          )
+                                                        }
+                                                        className="border border-gray-300 p-2 flex-1 rounded"
+                                                        placeholder="Enter Child Prompt"
+                                                      />
+
+                                                      {/* Child Column Input */}
+                                                      <textarea
+                                                        type="text"
+                                                        value={child.column}
+                                                        onChange={(e) =>
+                                                          handleInputChange(
+                                                            index,
+                                                            "column",
+                                                            e.target.value,
+                                                            true,
+                                                            childIndex
+                                                          )
+                                                        }
+                                                        className="border border-gray-300 p-2 flex-1 rounded"
+                                                        placeholder="Enter Child Column"
+                                                      />
+
+                                                      {/* Child Result Input */}
+                                                      <textarea
+                                                        type="text"
+                                                        value={
+                                                          child.result || ""
+                                                        }
+                                                        readOnly
+                                                        className="border border-gray-300 p-2 flex-1 rounded"
+                                                        placeholder="Result"
+                                                      />
+                                                    </div>
+                                                  )}
+                                                </Draggable>
+                                              )
+                                            )}
+                                            {provided.placeholder}
+                                          </div>
+                                        </td>
+                                      </tr>
+                                    )}
+                                  </Droppable>
+                                )}
+
+                                {/* Bottom horizontal line for Table Prompts (Avoid duplication) */}
+                                {item.isTablePrompt &&
+                                  item.children?.length > 0 &&
+                                  !isNextTablePrompt && (
+                                    <tr>
+                                      <td colSpan="3">
+                                        <hr className="border-t-4 border-gray-500 w-1/2 mx-auto my-6 rounded" />
+                                      </td>
+                                    </tr>
+                                  )}
+                              </>
+                            )}
+                          </Draggable>
+                        );
+                      })}
                       {provided.placeholder}
                     </tbody>
                   </table>
@@ -1790,8 +1303,7 @@ const TraceIdTable = ({
           </div>
         )}
       </DragDropContext>
-
-      {/* jsx for failed  */}
+      ;{/* jsx for failed  */}
       {status === "failed" && (
         <div className="">
           <div className="p-4 rounded-md shadow-md w-full">
