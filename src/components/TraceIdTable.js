@@ -1303,7 +1303,7 @@ const TraceIdTable = ({
           </div>
         )}
       </DragDropContext>
-      ;{/* jsx for failed  */}
+      {/* jsx for failed  */}
       {status === "failed" && (
         <div className="">
           <div className="p-4 rounded-md shadow-md w-full">
