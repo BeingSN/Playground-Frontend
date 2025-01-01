@@ -163,110 +163,111 @@ const TraceIdTable = ({
 
   //new with exact mapping
   useEffect(() => {
-    if (query && Array.isArray(query) && traceIdResponse && traceId) {
-      const formatText = (item) => {
-        if (typeof item === "object" && item !== null) {
-          return Object.entries(item)
-            .map(([key, value]) => `${key}: ${value}`)
-            .join("\n");
-        }
-        return item || "";
-      };
+    if (!query?.length || !traceIdResponse?.length || !traceId) {
+      return;
+    }
 
-      // Find the data that matches the traceId in the response
+    try {
+      // Get the response data
       const traceData = traceIdResponse.find(
         (response) => response.traceId === traceId
       )?.data;
 
-      if (traceData && traceData.value) {
-        try {
-          const parsedData = JSON.parse(traceData.value); // Only parse if value exists
-          const responseArray = parsedData?.result?.response || [];
+      if (!traceData?.value) {
+        console.error("No valid trace data found");
+        return;
+      }
 
-          const processedItems = query.map((queryItem) => {
-            if (queryItem.Text && queryItem.Alias) {
-              // For text queries, match by alias
-              const matchingResponse = responseArray.find(
-                (response) =>
-                  response.alias?.toLowerCase() ===
-                  queryItem.Alias?.toLowerCase()
-              );
+      const parsedData = JSON.parse(traceData.value);
+      const responseArray = parsedData?.result?.response || [];
 
-              return {
-                prompt: queryItem.Text,
-                column: queryItem.Alias,
-                showIcon: false,
-                children: [],
-                isTablePrompt: false,
-                result: matchingResponse
-                  ? formatText(matchingResponse.text)
-                  : "",
-              };
-            } else if (queryItem.Table) {
-              // For table queries, process table and match child queries
-              const { query: tableQuery, queries: tableQueries } =
-                queryItem.Table;
-              const tableResponse = responseArray.find(
-                (response) =>
-                  response.alias?.toLowerCase() ===
-                  tableQuery.Alias?.toLowerCase()
-              );
+      const processedItems = query.map((queryItem) => {
+        // Base item structure
+        const baseItem = {
+          prompt: queryItem.Text || "",
+          column: queryItem.Alias || "",
+          showIcon: false,
+          children: [],
+          isTablePrompt: false,
+          result: "",
+        };
 
-              const tablePrompt = {
-                prompt: tableQuery.Text,
-                column: tableQuery.Alias,
-                showIcon: false,
-                children: [],
-                isTablePrompt: true,
-                result: "",
-              };
+        // Handle table queries
+        if (queryItem.Table) {
+          const { query: tableQuery, queries: tableQueries } = queryItem.Table;
 
-              if (tableResponse?.table) {
-                // Process table rows and child queries
-                tablePrompt.children = tableResponse.table
-                  .map((tableRow) => {
-                    return tableQueries.map((childQuery) => {
-                      const childResult =
-                        tableRow.find(
-                          (item) =>
-                            item.alias?.toLowerCase() ===
-                            childQuery.Alias?.toLowerCase()
-                        )?.text || "";
+          // Find table response by matching any alias that contains 'table' or matches query alias
+          const tableResponse = responseArray.find((response) => {
+            const responseAlias = response.alias?.toLowerCase() || "";
+            const queryAlias = tableQuery.Alias?.toLowerCase() || "";
 
-                      return {
-                        prompt: childQuery.Text,
-                        column: childQuery.Alias,
-                        showIcon: false,
-                        children: [],
-                        isTablePrompt: false,
-                        result: formatText(childResult),
-                      };
-                    });
-                  })
-                  .flat();
-              }
-
-              return tablePrompt;
-            }
-
-            // For items that don't match Text or Table (fallback case)
-            return {
-              prompt: queryItem.Text || "",
-              column: queryItem.Alias || "",
-              showIcon: false,
-              children: [],
-              isTablePrompt: false,
-              result: "",
-            };
+            // Check if the response has a table property and either:
+            // 1. The aliases match exactly
+            // 2. The response alias is part of the query alias or vice versa
+            return (
+              response.table &&
+              (responseAlias === queryAlias ||
+                queryAlias.includes(responseAlias) ||
+                responseAlias.includes(queryAlias))
+            );
           });
 
-          setItems(processedItems);
-        } catch (error) {
-          console.error("Error parsing JSON:", error);
+          if (tableResponse?.table) {
+            // Process each table row
+            const tableChildren = tableResponse.table.flatMap((row) => {
+              // Process each column query for this row
+              return tableQueries.map((columnQuery) => {
+                const cell = row.find((item) => {
+                  const cellAlias = item.alias?.toLowerCase() || "";
+                  const queryAlias = columnQuery.Alias?.toLowerCase() || "";
+                  return cellAlias === queryAlias;
+                });
+
+                return {
+                  prompt: columnQuery.Text,
+                  column: columnQuery.Alias,
+                  showIcon: false,
+                  children: [],
+                  isTablePrompt: false,
+                  result: cell?.text || "",
+                };
+              });
+            });
+
+            return {
+              prompt: tableQuery.Text,
+              column: tableQuery.Alias,
+              showIcon: false,
+              children: tableChildren,
+              isTablePrompt: true,
+              result: "",
+            };
+          }
+        } else {
+          // Handle non-table queries
+          const response = responseArray.find((item) => {
+            const itemAlias = item.alias?.toLowerCase() || "";
+            const queryAlias = queryItem.Alias?.toLowerCase() || "";
+            return itemAlias === queryAlias;
+          });
+
+          return {
+            ...baseItem,
+            result: response?.text || "",
+          };
         }
-      } else {
-        console.error("No valid response data found");
-      }
+
+        return baseItem;
+      });
+
+      // Filter out metadata and empty items
+      const filteredItems = processedItems.filter(
+        (item) => item.column && item.column !== "metadata"
+      );
+
+      setItems(filteredItems);
+    } catch (error) {
+      console.error("Error processing data:", error);
     }
   }, [query, traceIdResponse, traceId, setItems]);
 
