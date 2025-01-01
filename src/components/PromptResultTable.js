@@ -289,7 +289,7 @@ const PromptResultTable = () => {
             showIcon: false,
           },
           {
-            prompt: "What are 'unit_price' of each item?",
+            prompt: "What is 'unit_price' of each item?",
             column: "unit_price",
             showIcon: false,
           },
