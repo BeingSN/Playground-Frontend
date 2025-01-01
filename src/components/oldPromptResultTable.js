@@ -183,7 +183,7 @@
   {/* with new state  */}
   {traceIdResponse.map(({ traceId, data }, index) => {
     const { status, value, request_response, query, files, step } = data;
-    // debugger;
+
     const fulfilledData =
       status === "fulfilled" && request_response?.result?.response;
 

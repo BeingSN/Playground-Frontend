@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { FaMinusCircle } from "react-icons/fa";
 import { RiDragMove2Line } from "react-icons/ri";
-
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import axios from "axios";
@@ -26,7 +25,7 @@ const TraceIdTable = ({
   data,
 }) => {
   // State Management
-  console.log("query", query);
+  console.log("response", traceIdResponse);
   const [items, setItems] = useState([
     {
       prompt: "",
@@ -68,98 +67,208 @@ const TraceIdTable = ({
   // Redux file selector
   const uploadedFiles = useSelector((state) => state?.file?.files);
 
+  //old
+  // useEffect(() => {
+  //   if (
+  //     query &&
+  //     Array.isArray(query) &&
+  //     fulfilledData &&
+  //     Array.isArray(fulfilledData)
+  //   ) {
+  //     // Define a function to format an object into a human-readable string
+  //     const formatText = (item) => {
+  //       if (typeof item === "object" && item !== null) {
+  //         return Object.entries(item)
+  //           .map(([key, value]) => `${key}: ${value}`) // Format key-value pairs
+  //           .join("\n"); // Join each pair with a line break
+  //       }
+  //       return item || ""; // If it's not an object, return it as is
+  //     };
+
+  //     // Process the fulfilled data items based on the query
+  //     const processedItems = fulfilledData.map((fulfilledItem, idx) => {
+  //       const queryItem = query[idx]; // Get corresponding query item
+
+  //       // Handle simple prompts
+  //       if (queryItem.Text && queryItem.Alias) {
+  //         return {
+  //           prompt: queryItem.Text,
+  //           column: queryItem.Alias,
+  //           showIcon: false,
+  //           children: [],
+  //           isTablePrompt: false,
+  //           result: Array.isArray(fulfilledItem?.text)
+  //             ? fulfilledItem.text.map((item) => formatText(item)) // Format each array item
+  //             : formatText(fulfilledItem?.text), // Format single item
+  //         };
+  //       } else if (queryItem.Table) {
+  //         const { query: tableQuery, queries: tableQueries } = queryItem.Table;
+
+  //         // Parent table prompt
+  //         const tablePrompt = {
+  //           prompt: tableQuery.Text,
+  //           column: tableQuery.Alias,
+  //           showIcon: false,
+  //           children: [],
+  //           isTablePrompt: true,
+  //           result: "", // No result for the parent table prompt itself
+  //         };
+
+  //         // Child prompts nested under the table
+  //         tablePrompt.children = (fulfilledItem?.table || [])
+  //           .map((tableRow) => {
+  //             return tableQueries.map((childQuery) => {
+  //               // Normalize alias and match
+  //               const childResult =
+  //                 tableRow.find(
+  //                   (item) =>
+  //                     item.alias?.toLowerCase() ===
+  //                     childQuery.Alias.toLowerCase()
+  //                 )?.text || "";
+
+  //               return {
+  //                 prompt: childQuery.Text,
+  //                 column: childQuery.Alias,
+  //                 showIcon: false,
+  //                 children: [],
+  //                 isTablePrompt: false,
+  //                 result: Array.isArray(childResult)
+  //                   ? childResult.map((item) => formatText(item)) // Format each array item
+  //                   : formatText(childResult), // Format single item
+  //               };
+  //             });
+  //           })
+  //           .flat();
+
+  //         return tablePrompt;
+  //       }
+
+  //       // Fallback for unexpected cases
+  //       return {
+  //         prompt: queryItem.Text || "",
+  //         column: queryItem.Alias || "",
+  //         showIcon: false,
+  //         children: [],
+  //         isTablePrompt: false,
+  //         result: Array.isArray(fulfilledItem?.text)
+  //           ? fulfilledItem.text.map((item) => formatText(item)) // Format each array item
+  //           : formatText(fulfilledItem?.text), // Format single item
+  //       };
+  //     });
+
+  //     // Set the state with the processedItems where each entry corresponds to an individual element
+  //     setItems(processedItems);
+  //   }
+  // }, [query, fulfilledData, setItems]);
+
+  //new with exact mapping
   useEffect(() => {
-    if (
-      query &&
-      Array.isArray(query) &&
-      fulfilledData &&
-      Array.isArray(fulfilledData)
-    ) {
-      // Define a function to format an object into a human-readable string
+    if (query && Array.isArray(query) && traceIdResponse && traceId) {
       const formatText = (item) => {
         if (typeof item === "object" && item !== null) {
           return Object.entries(item)
-            .map(([key, value]) => `${key}: ${value}`) // Format key-value pairs
-            .join("\n"); // Join each pair with a line break
+            .map(([key, value]) => `${key}: ${value}`)
+            .join("\n");
         }
-        return item || ""; // If it's not an object, return it as is
+        return item || "";
       };
 
-      // Process the fulfilled data items based on the query
-      const processedItems = fulfilledData.map((fulfilledItem, idx) => {
-        const queryItem = query[idx]; // Get corresponding query item
+      // Find the data that matches the traceId in the response
+      const traceData = traceIdResponse.find(
+        (response) => response.traceId === traceId
+      )?.data;
 
-        // Handle simple prompts
-        if (queryItem.Text && queryItem.Alias) {
-          return {
-            prompt: queryItem.Text,
-            column: queryItem.Alias,
-            showIcon: false,
-            children: [],
-            isTablePrompt: false,
-            result: Array.isArray(fulfilledItem?.text)
-              ? fulfilledItem.text.map((item) => formatText(item)) // Format each array item
-              : formatText(fulfilledItem?.text), // Format single item
-          };
-        } else if (queryItem.Table) {
-          const { query: tableQuery, queries: tableQueries } = queryItem.Table;
+      if (traceData && traceData.value) {
+        try {
+          const parsedData = JSON.parse(traceData.value); // Only parse if value exists
+          const responseArray = parsedData?.result?.response || [];
 
-          // Parent table prompt
-          const tablePrompt = {
-            prompt: tableQuery.Text,
-            column: tableQuery.Alias,
-            showIcon: false,
-            children: [],
-            isTablePrompt: true,
-            result: "", // No result for the parent table prompt itself
-          };
+          const processedItems = query.map((queryItem) => {
+            if (queryItem.Text && queryItem.Alias) {
+              // For text queries, match by alias
+              const matchingResponse = responseArray.find(
+                (response) =>
+                  response.alias?.toLowerCase() ===
+                  queryItem.Alias?.toLowerCase()
+              );
 
-          // Child prompts nested under the table
-          tablePrompt.children = (fulfilledItem?.table || [])
-            .map((tableRow) => {
-              return tableQueries.map((childQuery) => {
-                // Normalize alias and match
-                const childResult =
-                  tableRow.find(
-                    (item) =>
-                      item.alias?.toLowerCase() ===
-                      childQuery.Alias.toLowerCase()
-                  )?.text || "";
+              return {
+                prompt: queryItem.Text,
+                column: queryItem.Alias,
+                showIcon: false,
+                children: [],
+                isTablePrompt: false,
+                result: matchingResponse
+                  ? formatText(matchingResponse.text)
+                  : "",
+              };
+            } else if (queryItem.Table) {
+              // For table queries, process table and match child queries
+              const { query: tableQuery, queries: tableQueries } =
+                queryItem.Table;
+              const tableResponse = responseArray.find(
+                (response) =>
+                  response.alias?.toLowerCase() ===
+                  tableQuery.Alias?.toLowerCase()
+              );
 
-                return {
-                  prompt: childQuery.Text,
-                  column: childQuery.Alias,
-                  showIcon: false,
-                  children: [],
-                  isTablePrompt: false,
-                  result: Array.isArray(childResult)
-                    ? childResult.map((item) => formatText(item)) // Format each array item
-                    : formatText(childResult), // Format single item
-                };
-              });
-            })
-            .flat();
+              const tablePrompt = {
+                prompt: tableQuery.Text,
+                column: tableQuery.Alias,
+                showIcon: false,
+                children: [],
+                isTablePrompt: true,
+                result: "",
+              };
 
-          return tablePrompt;
+              if (tableResponse?.table) {
+                // Process table rows and child queries
+                tablePrompt.children = tableResponse.table
+                  .map((tableRow) => {
+                    return tableQueries.map((childQuery) => {
+                      const childResult =
+                        tableRow.find(
+                          (item) =>
+                            item.alias?.toLowerCase() ===
+                            childQuery.Alias?.toLowerCase()
+                        )?.text || "";
+
+                      return {
+                        prompt: childQuery.Text,
+                        column: childQuery.Alias,
+                        showIcon: false,
+                        children: [],
+                        isTablePrompt: false,
+                        result: formatText(childResult),
+                      };
+                    });
+                  })
+                  .flat();
+              }
+
+              return tablePrompt;
+            }
+
+            // For items that don't match Text or Table (fallback case)
+            return {
+              prompt: queryItem.Text || "",
+              column: queryItem.Alias || "",
+              showIcon: false,
+              children: [],
+              isTablePrompt: false,
+              result: "",
+            };
+          });
+
+          setItems(processedItems);
+        } catch (error) {
+          console.error("Error parsing JSON:", error);
         }
-
-        // Fallback for unexpected cases
-        return {
-          prompt: queryItem.Text || "",
-          column: queryItem.Alias || "",
-          showIcon: false,
-          children: [],
-          isTablePrompt: false,
-          result: Array.isArray(fulfilledItem?.text)
-            ? fulfilledItem.text.map((item) => formatText(item)) // Format each array item
-            : formatText(fulfilledItem?.text), // Format single item
-        };
-      });
-
-      // Set the state with the processedItems where each entry corresponds to an individual element
-      setItems(processedItems);
+      } else {
+        console.error("No valid response data found");
+      }
     }
-  }, [query, fulfilledData, setItems]);
+  }, [query, traceIdResponse, traceId, setItems]);
 
   const checkTraceStatus = async (index, newTraceId) => {
     let currentStatus = "in_progress";
@@ -564,7 +673,7 @@ const TraceIdTable = ({
 
   const generatePromptSqlQuery = (state) => {
     console.log("state for sql generation", state);
-    // debugger;
+
     // Check if any object in the state array has isTablePrompt === true
     let isTablePrompt = false;
 
