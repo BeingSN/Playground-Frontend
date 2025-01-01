@@ -192,6 +192,32 @@ const TraceIdTable = ({
           result: "",
         };
 
+        // Handle metadata queries (JSON strings)
+        if (
+          typeof queryItem.Text === "string" &&
+          queryItem.Text.trim().startsWith("{")
+        ) {
+          try {
+            const parsedMetadata = JSON.parse(queryItem.Text);
+            console.log(parsedMetadata);
+            // Find matching response like other cases
+            const response = responseArray.find((item) => {
+              const itemAlias = item.alias?.toLowerCase() || "";
+              const queryAlias = queryItem.Alias?.toLowerCase() || "";
+              return itemAlias === queryAlias;
+            });
+
+            return {
+              ...baseItem,
+              result: response?.text || "", // Will be "" if not found in response
+              isMetadata: true,
+            };
+          } catch (e) {
+            console.error("Invalid metadata JSON:", e);
+            return baseItem; // Return base item with empty result if JSON parsing fails
+          }
+        }
+
         // Handle table queries
         if (queryItem.Table) {
           const { query: tableQuery, queries: tableQueries } = queryItem.Table;
@@ -201,9 +227,6 @@ const TraceIdTable = ({
             const responseAlias = response.alias?.toLowerCase() || "";
             const queryAlias = tableQuery.Alias?.toLowerCase() || "";
 
-            // Check if the response has a table property and either:
-            // 1. The aliases match exactly
-            // 2. The response alias is part of the query alias or vice versa
             return (
               response.table &&
               (responseAlias === queryAlias ||
@@ -257,15 +280,11 @@ const TraceIdTable = ({
           };
         }
 
-        return baseItem;
+        return baseItem; // Default return if no conditions are met
       });
 
-      // Filter out metadata and empty items
-      const filteredItems = processedItems.filter(
-        (item) => item.column && item.column !== "metadata"
-      );
-
-      setItems(filteredItems);
+      // Set the processed items to state
+      setItems(processedItems);
     } catch (error) {
       console.error("Error processing data:", error);
     }
