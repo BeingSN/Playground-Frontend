@@ -168,127 +168,72 @@ const TraceIdTable = ({
     }
 
     try {
-      // Get the response data
       const traceData = traceIdResponse.find(
-        (response) => response.traceId === traceId
-      )?.data;
+        (response) => response.traceId === String(traceId)
+      );
 
-      if (!traceData?.value) {
-        console.error("No valid trace data found");
-        return;
-      }
+      const responseArray = Array.isArray(
+        traceData?.data?.request_response?.result?.response
+      )
+        ? traceData.data.request_response.result.response
+        : [];
 
-      const parsedData = JSON.parse(traceData.value);
-      const responseArray = parsedData?.result?.response || [];
+      console.log("Response Array:", responseArray);
 
       const processedItems = query.map((queryItem) => {
-        // Base item structure
-        const baseItem = {
+        if (queryItem.Table) {
+          const { query: tableQuery, queries: tableQueries } = queryItem.Table;
+
+          const tableResponse = responseArray.find(
+            (item) => item.alias === "items"
+          );
+
+          const processedChildren = tableQueries.map((columnQuery) => {
+            const values =
+              tableResponse?.table?.map((row) => {
+                const cell = row.find(
+                  (cell) => cell.alias === columnQuery.Alias
+                );
+                return cell?.text || "";
+              }) || [];
+
+            return {
+              prompt: columnQuery.Text,
+              column: columnQuery.Alias,
+              showIcon: false,
+              result: values.join("\n"),
+            };
+          });
+
+          return {
+            prompt: tableQuery.Text,
+            column: tableQuery.Alias,
+            showIcon: false,
+            children: processedChildren,
+            isTablePrompt: true,
+            result: "",
+          };
+        }
+
+        const response = responseArray.find(
+          (item) => item.alias === queryItem.Alias
+        );
+
+        return {
           prompt: queryItem.Text || "",
           column: queryItem.Alias || "",
           showIcon: false,
           children: [],
           isTablePrompt: false,
-          result: "",
+          result: response?.text || "",
         };
-
-        // Handle metadata queries (JSON strings)
-        if (
-          typeof queryItem.Text === "string" &&
-          queryItem.Text.trim().startsWith("{")
-        ) {
-          try {
-            const parsedMetadata = JSON.parse(queryItem.Text);
-            console.log(parsedMetadata);
-            // Find matching response like other cases
-            const response = responseArray.find((item) => {
-              const itemAlias = item.alias?.toLowerCase() || "";
-              const queryAlias = queryItem.Alias?.toLowerCase() || "";
-              return itemAlias === queryAlias;
-            });
-
-            return {
-              ...baseItem,
-              result: response?.text || "", // Will be "" if not found in response
-              isMetadata: true,
-            };
-          } catch (e) {
-            console.error("Invalid metadata JSON:", e);
-            return baseItem; // Return base item with empty result if JSON parsing fails
-          }
-        }
-
-        // Handle table queries
-        if (queryItem.Table) {
-          const { query: tableQuery, queries: tableQueries } = queryItem.Table;
-
-          // Find table response by matching any alias that contains 'table' or matches query alias
-          const tableResponse = responseArray.find((response) => {
-            const responseAlias = response.alias?.toLowerCase() || "";
-            const queryAlias = tableQuery.Alias?.toLowerCase() || "";
-
-            return (
-              response.table &&
-              (responseAlias === queryAlias ||
-                queryAlias.includes(responseAlias) ||
-                responseAlias.includes(queryAlias))
-            );
-          });
-
-          if (tableResponse?.table) {
-            // Process each table row
-            const tableChildren = tableResponse.table.flatMap((row) => {
-              // Process each column query for this row
-              return tableQueries.map((columnQuery) => {
-                const cell = row.find((item) => {
-                  const cellAlias = item.alias?.toLowerCase() || "";
-                  const queryAlias = columnQuery.Alias?.toLowerCase() || "";
-                  return cellAlias === queryAlias;
-                });
-
-                return {
-                  prompt: columnQuery.Text,
-                  column: columnQuery.Alias,
-                  showIcon: false,
-                  children: [],
-                  isTablePrompt: false,
-                  result: cell?.text || "",
-                };
-              });
-            });
-
-            return {
-              prompt: tableQuery.Text,
-              column: tableQuery.Alias,
-              showIcon: false,
-              children: tableChildren,
-              isTablePrompt: true,
-              result: "",
-            };
-          }
-        } else {
-          // Handle non-table queries
-          const response = responseArray.find((item) => {
-            const itemAlias = item.alias?.toLowerCase() || "";
-            const queryAlias = queryItem.Alias?.toLowerCase() || "";
-            return itemAlias === queryAlias;
-          });
-
-          return {
-            ...baseItem,
-            result: response?.text || "",
-          };
-        }
-
-        return baseItem; // Default return if no conditions are met
       });
 
-      // Set the processed items to state
       setItems(processedItems);
     } catch (error) {
       console.error("Error processing data:", error);
     }
-  }, [query, traceIdResponse, traceId, setItems]);
+  }, [query, traceIdResponse, traceId]);
 
   const checkTraceStatus = async (index, newTraceId) => {
     let currentStatus = "in_progress";
