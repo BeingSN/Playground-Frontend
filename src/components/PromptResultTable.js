@@ -795,6 +795,8 @@ const PromptResultTable = () => {
           dateUpdated,
         ] = sanitizedValues;
 
+        console.log(id, dateCreated, dateUpdated);
+
         if (!prompt || !dbColumn || !columnType || !parserId) {
           throw new Error(`Missing essential fields in query: ${query}`);
         }
@@ -804,7 +806,6 @@ const PromptResultTable = () => {
 
         // Check for columns related to 'invoice' dynamically and update them
         if (normalizedDbColumn.toLowerCase().includes("invoice")) {
-          // Clean up if it contains unwanted parts like "or Invoice."
           if (
             normalizedDbColumn.toLowerCase().includes("invoice") &&
             !normalizedDbColumn.toLowerCase().includes("number") &&
@@ -819,7 +820,10 @@ const PromptResultTable = () => {
         }
 
         // Handle table-related items (e.g., items_table)
-        if (normalizedDbColumn.includes("items_table")) {
+        if (
+          normalizedDbColumn.includes("items_table") ||
+          normalizedDbColumn.includes("table_items")
+        ) {
           const columnParts = normalizedDbColumn
             .split(",")
             .map((part) => part.trim());
@@ -917,7 +921,7 @@ const PromptResultTable = () => {
           <label htmlFor="sql-upload" className="cursor-pointer">
             <div className="flex items-center justify-center p-4 border-2 border-dashed border-gray-300 rounded-md hover:border-gray-500">
               <FaUpload className="text-2xl mr-2 text-blue-500" />
-              <span className="text-md">Click to upload SQL</span>
+              <span className="text-sm font-bold">Click to upload SQL</span>
             </div>
           </label>
           <input

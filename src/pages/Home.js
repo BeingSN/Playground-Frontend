@@ -143,7 +143,7 @@ const Home = () => {
             className="bg-white p-10 rounded-lg shadow-xl w-128 animate__animated animate__fadeIn"
             onClick={(e) => e.stopPropagation()} // Prevent click event from propagating to overlay
           >
-            <h3 className="text-xl font-semibold mb-6 text-gray-800 text-center">
+            <h3 className="text-sm font-semibold mb-6 text-gray-800 text-center">
               Do you want to change the page to{" "}
               <span className="font-bold text-blue-500">{nextTab}</span>?
             </h3>
@@ -151,13 +151,13 @@ const Home = () => {
             {/* Button Section */}
             <div className="flex justify-between mt-8">
               <button
-                className="px-7 py-3 bg-red-500 text-white font-semibold rounded-lg hover:bg-red-600 transition-all duration-300 ease-in-out"
+                className="px-7 py-3 text-sm bg-red-500 text-white font-semibold rounded-lg hover:bg-red-600 transition-all duration-300 ease-in-out"
                 onClick={handleCancelSwitch}
               >
                 No
               </button>
               <button
-                className="px-7 py-3 bg-gray-400 text-white font-semibold rounded-lg hover:bg-gray-500 transition-all duration-300 ease-in-out"
+                className="px-7 py-3 text-sm bg-gray-400 text-white font-semibold rounded-lg hover:bg-gray-500 transition-all duration-300 ease-in-out"
                 onClick={handleConfirmSwitch}
               >
                 Yes

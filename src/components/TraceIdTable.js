@@ -174,6 +174,7 @@ const TraceIdTable = ({
 
       const processedItems = query.map((queryItem) => {
         if (queryItem.Table) {
+          // Process the table query (items_table)
           const tableResponse = responseArray.find(
             (item) => item.alias === "items"
           );
@@ -194,9 +195,10 @@ const TraceIdTable = ({
             });
           });
 
+          // Add the main table query prompt (items_table)
           return {
-            prompt: queryItem.Text || "",
-            column: queryItem.Alias || "",
+            prompt: queryItem.Table.query.Text || "", // This is the prompt "Extract 'items' from items table."
+            column: queryItem.Table.query.Alias || "items_table", // This is the alias "items_table"
             showIcon: false,
             children: rowBasedQueries,
             isTablePrompt: true,
@@ -204,6 +206,7 @@ const TraceIdTable = ({
           };
         }
 
+        // Process non-table prompts
         const response = responseArray.find(
           (item) => item.alias === queryItem.Alias
         );
