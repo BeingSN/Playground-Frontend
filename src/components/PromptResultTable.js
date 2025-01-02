@@ -720,13 +720,6 @@ const PromptResultTable = () => {
 
   const parseSQLFile = (fileContent) => {
     try {
-      // Create a mapping of db_column to the state column names
-      const dbColumnMapping = {
-        invoice_number: "invoice", // Normalize 'invoice_number' to 'invoice'
-        vendor_name: "vendor", // Example mapping for 'vendor_name'
-        // Add more mappings as needed
-      };
-
       // Split by semicolon to process each SQL statement
       const queries = fileContent
         .split(";")
@@ -806,19 +799,26 @@ const PromptResultTable = () => {
           throw new Error(`Missing essential fields in query: ${query}`);
         }
 
-        // Normalize dbColumn using the mapping
-        let normalizedDbColumn =
-          dbColumnMapping[dbColumn.toLowerCase()] || dbColumn.toLowerCase();
+        // Normalize dbColumn by trimming quotes and extra spaces
+        let normalizedDbColumn = dbColumn.replace(/'|"/g, "").trim();
 
-        // Handle edge cases where dbColumn may have extra characters like `' or 'invoice'`
-        if (normalizedDbColumn.includes("' or '")) {
-          normalizedDbColumn = normalizedDbColumn
-            .replace("' or '", "")
-            .replace("'", "")
-            .trim();
+        // Check for columns related to 'invoice' dynamically and update them
+        if (normalizedDbColumn.toLowerCase().includes("invoice")) {
+          // Clean up if it contains unwanted parts like "or Invoice."
+          if (
+            normalizedDbColumn.toLowerCase().includes("invoice") &&
+            !normalizedDbColumn.toLowerCase().includes("number") &&
+            !normalizedDbColumn.toLowerCase().includes("date")
+          ) {
+            normalizedDbColumn = "invoice_number"; // default to invoice_number if no specific match
+          } else if (normalizedDbColumn.toLowerCase().includes("date")) {
+            normalizedDbColumn = "invoice_date";
+          } else if (normalizedDbColumn.toLowerCase().includes("number")) {
+            normalizedDbColumn = "invoice_number";
+          }
         }
 
-        // Handle table-related items
+        // Handle table-related items (e.g., items_table)
         if (normalizedDbColumn.includes("items_table")) {
           const columnParts = normalizedDbColumn
             .split(",")
@@ -875,6 +875,11 @@ const PromptResultTable = () => {
         isTablePrompt: false, // Flag to mark this as a table prompt
       },
     ]);
+
+    // Show success toast with filename
+    toast.success(`File "${fileName}" has been deleted!`, {
+      autoClose: 3000, // Toast auto-closes after 3 seconds
+    });
   };
 
   // const renderFilePreview = (file) => {
@@ -933,17 +938,22 @@ const PromptResultTable = () => {
               <thead>
                 <tr className="bg-gray-100">
                   <th className="px-4 py-2 text-left border-b">File Name</th>
-                  <th className="px-4 py-2 border-b">Action</th>
+                  <th className="px-4 py-2 text-right border-b p-2 mr-11">
+                    {" "}
+                    {/* Added mr-4 */}
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {files.map((file) => (
                   <tr key={file.name} className="border-b">
                     <td className="px-4 py-2">{file.name}</td>
-                    <td className="px-4 py-2 flex items-center justify-center">
+                    <td className="px-4 py-2 text-right">
+                      {" "}
+                      {/* Added text-right */}
                       <button
                         onClick={() => handleDelete(file.name)}
-                        className="text-red-500 hover:text-red-700"
+                        className="bg-red-500 text-white px-4 py-1 rounded-md hover:bg-red-700"
                       >
                         Delete
                       </button>
