@@ -238,7 +238,7 @@ const PromptResultTable = () => {
     const defaultItems = [
       {
         prompt:
-          "Extract the vendor's name from the invoice. It is typically located at the top of the document, near the logo.",
+          "Extract the vendor name from the invoice. It is typically located at the top of the document, near the logo.",
         column: "vendor_name",
         showIcon: false,
         children: [],
@@ -720,6 +720,13 @@ const PromptResultTable = () => {
 
   const parseSQLFile = (fileContent) => {
     try {
+      // Create a mapping of db_column to the state column names
+      const dbColumnMapping = {
+        invoice_number: "invoice", // Normalize 'invoice_number' to 'invoice'
+        vendor_name: "vendor", // Example mapping for 'vendor_name'
+        // Add more mappings as needed
+      };
+
       // Split by semicolon to process each SQL statement
       const queries = fileContent
         .split(";")
@@ -745,6 +752,7 @@ const PromptResultTable = () => {
         let current = "";
         let inQuotes = false;
 
+        // Loop through characters in rawValues to parse values
         for (let i = 0; i < rawValues.length; i++) {
           const char = rawValues[i];
 
@@ -770,9 +778,13 @@ const PromptResultTable = () => {
         }
         if (current) values.push(current.trim());
 
-        // Remove surrounding quotes from values
+        // Remove surrounding quotes and escape characters from values
         const sanitizedValues = values.map((val) =>
-          val.replace(/^['"]|['"]$/g, "").trim()
+          val
+            .replace(/^['"]|['"]$/g, "") // Trim surrounding quotes
+            .replace(/\\'/g, "'") // Unescape single quotes
+            .replace(/\\\\/g, "\\") // Unescape backslashes
+            .trim()
         );
 
         if (sanitizedValues.length < 7) {
@@ -794,19 +806,33 @@ const PromptResultTable = () => {
           throw new Error(`Missing essential fields in query: ${query}`);
         }
 
+        // Normalize dbColumn using the mapping
+        let normalizedDbColumn =
+          dbColumnMapping[dbColumn.toLowerCase()] || dbColumn.toLowerCase();
+
+        // Handle edge cases where dbColumn may have extra characters like `' or 'invoice'`
+        if (normalizedDbColumn.includes("' or '")) {
+          normalizedDbColumn = normalizedDbColumn
+            .replace("' or '", "")
+            .replace("'", "")
+            .trim();
+        }
+
         // Handle table-related items
-        if (dbColumn.toLowerCase().includes("items_table")) {
-          const columnParts = dbColumn.split(",").map((part) => part.trim());
+        if (normalizedDbColumn.includes("items_table")) {
+          const columnParts = normalizedDbColumn
+            .split(",")
+            .map((part) => part.trim());
           const promptParts = prompt.split("|").map((part) => part.trim());
 
           const children = columnParts.slice(1).map((colName, index) => ({
-            prompt: promptParts[index + 1] || "",
+            prompt: promptParts[index + 1]?.replace(/\\'/g, "'") || "",
             column: colName.trim().toLowerCase(),
             showIcon: false,
           }));
 
           parsedItems.push({
-            prompt: promptParts[0],
+            prompt: promptParts[0]?.replace(/\\'/g, "'"),
             column: "items_table",
             showIcon: false,
             children,
@@ -815,8 +841,8 @@ const PromptResultTable = () => {
         } else {
           // Handle regular entries
           parsedItems.push({
-            prompt,
-            column: dbColumn.toLowerCase(),
+            prompt: prompt.replace(/\\'/g, "'"),
+            column: normalizedDbColumn,
             showIcon: false,
             children: [],
             isTablePrompt: false,
@@ -840,6 +866,15 @@ const PromptResultTable = () => {
   const handleDelete = (fileName) => {
     // Using functional update for setFiles to ensure the state is updated correctly
     setFiles((prevFiles) => prevFiles.filter((file) => file.name !== fileName)); // Remove the file from the state
+    setItems([
+      {
+        prompt: "",
+        column: "",
+        showIcon: false,
+        children: [],
+        isTablePrompt: false, // Flag to mark this as a table prompt
+      },
+    ]);
   };
 
   // const renderFilePreview = (file) => {
