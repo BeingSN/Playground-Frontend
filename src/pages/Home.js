@@ -18,6 +18,24 @@ import SplitPdf from "../components/SplitPdf";
 const Home = () => {
   const [activeTab, setActiveTab] = useState("Vendor's Name");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [nextTab, setNextTab] = useState(""); // To store the next tab to switch to
+
+  const handleTabSwitch = (tab) => {
+    if (activeTab !== tab) {
+      setNextTab(tab); // Set the tab to switch to
+      setIsModalOpen(true); // Open the modal
+    }
+  };
+
+  const handleConfirmSwitch = () => {
+    setActiveTab(nextTab); // Switch to the next tab
+    setIsModalOpen(false); // Close the modal
+  };
+
+  const handleCancelSwitch = () => {
+    setIsModalOpen(false); // Close the modal without switching
+  };
 
   return (
     <>
@@ -60,7 +78,7 @@ const Home = () => {
                 } space-x-2 p-2 rounded-md ${
                   activeTab === "Vendor's Name" ? "bg-gray-300 font-bold" : ""
                 }`}
-                onClick={() => setActiveTab("Vendor's Name")}
+                onClick={() => handleTabSwitch("Vendor's Name")}
               >
                 <FontAwesomeIcon icon={faUser} />
                 {!isSidebarCollapsed && <span>Vendor's Name</span>}
@@ -71,7 +89,7 @@ const Home = () => {
                 } space-x-2 p-2 rounded-md ${
                   activeTab === "Playground" ? "bg-gray-300 font-bold" : ""
                 }`}
-                onClick={() => setActiveTab("Playground")}
+                onClick={() => handleTabSwitch("Playground")}
               >
                 <FontAwesomeIcon icon={faPlayCircle} />
                 {!isSidebarCollapsed && <span>Playground</span>}
@@ -82,7 +100,7 @@ const Home = () => {
                 } space-x-2 p-2 rounded-md ${
                   activeTab === "SplitPdf" ? "bg-gray-300 font-bold" : ""
                 }`}
-                onClick={() => setActiveTab("SplitPdf")}
+                onClick={() => handleTabSwitch("SplitPdf")}
               >
                 <FontAwesomeIcon icon={faFilePdf} />
                 {!isSidebarCollapsed && <span>Split Pdf</span>}
@@ -114,6 +132,41 @@ const Home = () => {
           </div>
         </div>
       </main>
+
+      {/* Modal Popup */}
+      {isModalOpen && (
+        <div
+          className="fixed inset-0 bg-gray-600 bg-opacity-50 flex justify-center items-center z-50"
+          onClick={() => setIsModalOpen(false)} // Close modal on overlay click
+        >
+          <div
+            className="bg-white p-10 rounded-lg shadow-xl w-128 animate__animated animate__fadeIn"
+            onClick={(e) => e.stopPropagation()} // Prevent click event from propagating to overlay
+          >
+            <h3 className="text-xl font-semibold mb-6 text-gray-800 text-center">
+              Do you want to change the page to{" "}
+              <span className="font-bold text-blue-500">{nextTab}</span>?
+            </h3>
+
+            {/* Button Section */}
+            <div className="flex justify-between mt-8">
+              <button
+                className="px-7 py-3 bg-gray-400 text-white font-semibold rounded-lg hover:bg-gray-500 transition-all duration-300 ease-in-out"
+                onClick={handleConfirmSwitch}
+              >
+                Yes
+              </button>
+              <button
+                className="px-7 py-3 bg-red-500 text-white font-semibold rounded-lg hover:bg-red-600 transition-all duration-300 ease-in-out"
+                onClick={handleCancelSwitch}
+              >
+                No
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <footer className="text-center p-2">
         <p>
           &copy; {new Date().getFullYear()}{" "}

@@ -178,8 +178,6 @@ const TraceIdTable = ({
         ? traceData.data.request_response.result.response
         : [];
 
-      console.log("Response Array:", responseArray);
-
       const processedItems = query.map((queryItem) => {
         if (queryItem.Table) {
           const { query: tableQuery, queries: tableQueries } = queryItem.Table;
@@ -188,21 +186,28 @@ const TraceIdTable = ({
             (item) => item.alias === "items"
           );
 
-          const processedChildren = tableQueries.map((columnQuery) => {
-            const values =
-              tableResponse?.table?.map((row) => {
-                const cell = row.find(
-                  (cell) => cell.alias === columnQuery.Alias
-                );
-                return cell?.text || "";
-              }) || [];
+          // Transform the table data to create individual entries for each row
+          const processedChildren = [];
 
-            return {
-              prompt: columnQuery.Text,
-              column: columnQuery.Alias,
-              showIcon: false,
-              result: values.join("\n"),
-            };
+          // Get number of rows in the table
+          const numRows = tableResponse?.table?.length || 0;
+
+          // For each column query
+          tableQueries.forEach((columnQuery) => {
+            // For each row in that column
+            for (let i = 0; i < numRows; i++) {
+              const cellValue =
+                tableResponse?.table[i].find(
+                  (cell) => cell.alias === columnQuery.Alias
+                )?.text || "";
+
+              processedChildren.push({
+                prompt: columnQuery.Text,
+                column: columnQuery.Alias,
+                showIcon: false,
+                result: cellValue,
+              });
+            }
           });
 
           return {
@@ -211,7 +216,7 @@ const TraceIdTable = ({
             showIcon: false,
             children: processedChildren,
             isTablePrompt: true,
-            result: "",
+            result: [],
           };
         }
 

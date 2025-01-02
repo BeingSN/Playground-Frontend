@@ -4,7 +4,6 @@ import { auth, db } from "../firebase";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { useDispatch } from "react-redux";
-
 import { toast } from "react-toastify";
 import { setAuthUser } from "../redux/slice/userSlice";
 
