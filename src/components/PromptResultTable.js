@@ -719,99 +719,121 @@ const PromptResultTable = () => {
   };
 
   const parseSQLFile = (fileContent) => {
-    console.log("content", fileContent);
+    try {
+      // Split by semicolon to process each SQL statement
+      const queries = fileContent
+        .split(";")
+        .map((query) => query.trim())
+        .filter((query) => query.toUpperCase().startsWith("INSERT INTO"));
 
-    // Split the content by semicolon, and filter out non-INSERT INTO queries
-    const queries = fileContent
-      .split(";")
-      .map((query) => query.trim())
-      .filter((query) => query.startsWith("INSERT INTO"));
-
-    const parsedItems = [];
-
-    // Process each query
-    for (const query of queries) {
-      const valuesIndex = query.indexOf("VALUES");
-      if (valuesIndex === -1) continue; // If no "VALUES", skip this query
-
-      // Extract the values part of the query
-      const valuesPart = query.slice(valuesIndex);
-      const valueStart = valuesPart.indexOf("(");
-      const valueEnd = valuesPart.lastIndexOf(")");
-
-      if (valueStart === -1 || valueEnd === -1) continue;
-
-      // Extract all values from the SQL statement and remove unwanted characters like single/double quotes
-      const values = valuesPart
-        .slice(valueStart + 1, valueEnd)
-        .split(",")
-        .map((v) => v.trim().replace(/['"]/g, "")); // Remove quotes
-
-      if (values.length < 5) {
-        toast.error("Invalid SQL format in the file.");
-        return;
+      if (queries.length === 0) {
+        throw new Error("No valid INSERT INTO statements found.");
       }
 
-      console.log("values", values);
+      const valuesRegex = /VALUES\s*\((.*)\)/i;
+      const parsedItems = [];
 
-      // Handle multi-line or multi-part prompt and column values
-      const prompt = values[1]; // Second value is the prompt
-      let column = values[2]; // Third value is the column
+      for (const query of queries) {
+        const match = valuesRegex.exec(query);
 
-      // If the column is in the next value (in case of multi-part prompt and column)
-      if (values.length > 3 && values[2].endsWith("vendor_name")) {
-        // Concatenate the prompt and column values
-        const combinedPrompt = `${prompt} ${values[2]}`;
-        column = values[3]; // Take the actual column value
-        values[1] = combinedPrompt; // Update the prompt
-      }
+        if (!match) {
+          throw new Error(`Invalid SQL syntax in query: ${query}`);
+        }
 
-      // Clean up the prompt and column by removing unnecessary escape characters
-      const cleanedPrompt = values[1].replace(/\\+/g, "").trim(); // Remove backslashes from prompt
-      const cleanedColumn = column.replace(/\\+/g, "").trim(); // Remove backslashes from column
+        const rawValues = match[1]; // Extract the content inside VALUES ( ... )
+        const values = [];
+        let current = "";
+        let inQuotes = false;
 
-      console.log("cleanedPrompt", cleanedPrompt);
-      console.log("cleanedColumn", cleanedColumn);
+        for (let i = 0; i < rawValues.length; i++) {
+          const char = rawValues[i];
 
-      // Special handling for table-related items (if it's the items_table)
-      if (cleanedColumn.toLowerCase() === "items_table") {
-        // Handle the multi-column format
-        const columnParts = cleanedColumn.split(",").map((part) => part.trim());
-        const promptParts = cleanedPrompt.split("|").map((part) => part.trim());
+          if (char === "'" || char === '"') {
+            if (inQuotes) {
+              // Handle escaped quotes (e.g., '')
+              if (rawValues[i + 1] === char) {
+                current += char;
+                i++;
+              } else {
+                inQuotes = false;
+              }
+            } else {
+              inQuotes = true;
+            }
+            current += char;
+          } else if (char === "," && !inQuotes) {
+            values.push(current.trim());
+            current = "";
+          } else {
+            current += char;
+          }
+        }
+        if (current) values.push(current.trim());
 
-        // Generate children for the 'items_table'
-        const children = columnParts.slice(1).map((columnName, index) => {
-          return {
-            prompt: promptParts[index + 1], // Skip first part for the main description
-            column: columnName.trim().toLowerCase(),
+        // Remove surrounding quotes from values
+        const sanitizedValues = values.map((val) =>
+          val.replace(/^['"]|['"]$/g, "").trim()
+        );
+
+        if (sanitizedValues.length < 7) {
+          throw new Error(`Insufficient fields in VALUES: ${rawValues}`);
+        }
+
+        // Map fields to the expected structure
+        const [
+          id,
+          prompt,
+          dbColumn,
+          columnType,
+          parserId,
+          dateCreated,
+          dateUpdated,
+        ] = sanitizedValues;
+
+        if (!prompt || !dbColumn || !columnType || !parserId) {
+          throw new Error(`Missing essential fields in query: ${query}`);
+        }
+
+        // Handle table-related items
+        if (dbColumn.toLowerCase().includes("items_table")) {
+          const columnParts = dbColumn.split(",").map((part) => part.trim());
+          const promptParts = prompt.split("|").map((part) => part.trim());
+
+          const children = columnParts.slice(1).map((colName, index) => ({
+            prompt: promptParts[index + 1] || "",
+            column: colName.trim().toLowerCase(),
             showIcon: false,
-          };
-        });
+          }));
 
-        parsedItems.push({
-          prompt: promptParts[0], // First part as the main prompt
-          column: "items_table", // Main column
-          showIcon: false,
-          children,
-          isTablePrompt: true,
-        });
-      } else {
-        // Handle standard column prompts
-        parsedItems.push({
-          prompt: cleanedPrompt,
-          column: cleanedColumn.toLowerCase(),
-          showIcon: false,
-          children: [],
-          isTablePrompt: false,
-        });
+          parsedItems.push({
+            prompt: promptParts[0],
+            column: "items_table",
+            showIcon: false,
+            children,
+            isTablePrompt: true,
+          });
+        } else {
+          // Handle regular entries
+          parsedItems.push({
+            prompt,
+            column: dbColumn.toLowerCase(),
+            showIcon: false,
+            children: [],
+            isTablePrompt: false,
+          });
+        }
       }
-    }
 
-    if (parsedItems.length > 0) {
+      if (parsedItems.length === 0) {
+        throw new Error("No valid data extracted from the SQL file.");
+      }
+
+      // Update your app's state with the parsed items
       setItems(parsedItems);
-      toast.success("File parsed successfully!");
-    } else {
-      toast.error("No valid SQL queries found. Please check the file format.");
+      toast.success("SQL file parsed successfully!");
+    } catch (error) {
+      console.error("Error parsing SQL file:", error.message);
+      toast.error(`Invalid SQL file: ${error.message}`);
     }
   };
 
