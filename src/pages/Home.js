@@ -151,16 +151,16 @@ const Home = () => {
             {/* Button Section */}
             <div className="flex justify-between mt-8">
               <button
-                className="px-7 py-3 bg-gray-400 text-white font-semibold rounded-lg hover:bg-gray-500 transition-all duration-300 ease-in-out"
-                onClick={handleConfirmSwitch}
-              >
-                Yes
-              </button>
-              <button
                 className="px-7 py-3 bg-red-500 text-white font-semibold rounded-lg hover:bg-red-600 transition-all duration-300 ease-in-out"
                 onClick={handleCancelSwitch}
               >
                 No
+              </button>
+              <button
+                className="px-7 py-3 bg-gray-400 text-white font-semibold rounded-lg hover:bg-gray-500 transition-all duration-300 ease-in-out"
+                onClick={handleConfirmSwitch}
+              >
+                Yes
               </button>
             </div>
           </div>
