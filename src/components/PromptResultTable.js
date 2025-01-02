@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { FaMinusCircle } from "react-icons/fa";
+import { FaMinusCircle, FaUpload } from "react-icons/fa";
 import { RiDragMove2Line } from "react-icons/ri";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
@@ -691,10 +691,211 @@ const PromptResultTable = () => {
     }
   };
 
+  const [files, setFiles] = useState([]);
+
+  const handleFileChange = (event) => {
+    const selectedFile = event.target.files[0];
+
+    if (selectedFile) {
+      const fileExtension = selectedFile.name.split(".").pop().toLowerCase();
+      if (fileExtension !== "sql") {
+        toast.error("Only .sql files are allowed!");
+        return;
+      }
+
+      if (files.length >= 1) {
+        toast.error("Only one SQL file can be uploaded at a time!");
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const fileContent = reader.result;
+        parseSQLFile(fileContent);
+        setFiles([...files, selectedFile]);
+      };
+      reader.readAsText(selectedFile);
+    }
+  };
+
+  const parseSQLFile = (fileContent) => {
+    console.log("content", fileContent);
+
+    // Split the content by semicolon, and filter out non-INSERT INTO queries
+    const queries = fileContent
+      .split(";")
+      .map((query) => query.trim())
+      .filter((query) => query.startsWith("INSERT INTO"));
+
+    const parsedItems = [];
+
+    // Process each query
+    for (const query of queries) {
+      const valuesIndex = query.indexOf("VALUES");
+      if (valuesIndex === -1) continue; // If no "VALUES", skip this query
+
+      // Extract the values part of the query
+      const valuesPart = query.slice(valuesIndex);
+      const valueStart = valuesPart.indexOf("(");
+      const valueEnd = valuesPart.lastIndexOf(")");
+
+      if (valueStart === -1 || valueEnd === -1) continue;
+
+      // Extract all values from the SQL statement and remove unwanted characters like single/double quotes
+      const values = valuesPart
+        .slice(valueStart + 1, valueEnd)
+        .split(",")
+        .map((v) => v.trim().replace(/['"]/g, "")); // Remove quotes
+
+      if (values.length < 5) {
+        toast.error("Invalid SQL format in the file.");
+        return;
+      }
+
+      console.log("values", values);
+
+      // Handle multi-line or multi-part prompt and column values
+      const prompt = values[1]; // Second value is the prompt
+      let column = values[2]; // Third value is the column
+
+      // If the column is in the next value (in case of multi-part prompt and column)
+      if (values.length > 3 && values[2].endsWith("vendor_name")) {
+        // Concatenate the prompt and column values
+        const combinedPrompt = `${prompt} ${values[2]}`;
+        column = values[3]; // Take the actual column value
+        values[1] = combinedPrompt; // Update the prompt
+      }
+
+      // Clean up the prompt and column by removing unnecessary escape characters
+      const cleanedPrompt = values[1].replace(/\\+/g, "").trim(); // Remove backslashes from prompt
+      const cleanedColumn = column.replace(/\\+/g, "").trim(); // Remove backslashes from column
+
+      console.log("cleanedPrompt", cleanedPrompt);
+      console.log("cleanedColumn", cleanedColumn);
+
+      // Special handling for table-related items (if it's the items_table)
+      if (cleanedColumn.toLowerCase() === "items_table") {
+        // Handle the multi-column format
+        const columnParts = cleanedColumn.split(",").map((part) => part.trim());
+        const promptParts = cleanedPrompt.split("|").map((part) => part.trim());
+
+        // Generate children for the 'items_table'
+        const children = columnParts.slice(1).map((columnName, index) => {
+          return {
+            prompt: promptParts[index + 1], // Skip first part for the main description
+            column: columnName.trim().toLowerCase(),
+            showIcon: false,
+          };
+        });
+
+        parsedItems.push({
+          prompt: promptParts[0], // First part as the main prompt
+          column: "items_table", // Main column
+          showIcon: false,
+          children,
+          isTablePrompt: true,
+        });
+      } else {
+        // Handle standard column prompts
+        parsedItems.push({
+          prompt: cleanedPrompt,
+          column: cleanedColumn.toLowerCase(),
+          showIcon: false,
+          children: [],
+          isTablePrompt: false,
+        });
+      }
+    }
+
+    if (parsedItems.length > 0) {
+      setItems(parsedItems);
+      toast.success("File parsed successfully!");
+    } else {
+      toast.error("No valid SQL queries found. Please check the file format.");
+    }
+  };
+
+  const handleDelete = (fileName) => {
+    // Using functional update for setFiles to ensure the state is updated correctly
+    setFiles((prevFiles) => prevFiles.filter((file) => file.name !== fileName)); // Remove the file from the state
+  };
+
+  // const renderFilePreview = (file) => {
+  //   const fileType = file?.type?.split("/")[0];
+
+  //   if (fileType === "image") {
+  //     return (
+  //       <img
+  //         src={URL.createObjectURL(file)}
+  //         alt="File preview"
+  //         className="w-16 h-16 object-cover"
+  //       />
+  //     );
+  //   } else if (fileType === "video") {
+  //     return (
+  //       <video controls className="w-16 h-16">
+  //         <source src={URL.createObjectURL(file)} type={file.type} />
+  //       </video>
+  //     );
+  //   } else if (file?.type === "application/pdf") {
+  //     return (
+  //       <iframe
+  //         title="PDF Preview"
+  //         src={URL.createObjectURL(file)}
+  //         className="w-16 h-16"
+  //       />
+  //     );
+  //   }
+  // };
+
   return (
     <>
       <div className="">
         <div className="mx-auto p-4">
+          <label htmlFor="sql-upload" className="cursor-pointer">
+            <div className="flex items-center justify-center p-4 border-2 border-dashed border-gray-300 rounded-md hover:border-gray-500">
+              <FaUpload className="text-2xl mr-2 text-blue-500" />
+              <span className="text-md">Click to upload SQL</span>
+            </div>
+          </label>
+          <input
+            id="sql-upload"
+            type="file"
+            onChange={handleFileChange}
+            className="hidden" // Hide the default file input
+          />
+          {files?.length > 0 ? (
+            <div className="pl-4">
+              {" "}
+              <h1 className="text-lg font-bold my-10">Uploaded Scripts</h1>
+            </div>
+          ) : null}
+
+          {files.length > 0 && (
+            <table className="min-w-full table-auto mt-6 border-collapse border border-gray-300">
+              <thead>
+                <tr className="bg-gray-100">
+                  <th className="px-4 py-2 text-left border-b">File Name</th>
+                  <th className="px-4 py-2 border-b">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {files.map((file) => (
+                  <tr key={file.name} className="border-b">
+                    <td className="px-4 py-2">{file.name}</td>
+                    <td className="px-4 py-2 flex items-center justify-center">
+                      <button
+                        onClick={() => handleDelete(file.name)}
+                        className="text-red-500 hover:text-red-700"
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
           <DragDropContext onDragEnd={handleDragEnd}>
             <Droppable droppableId="droppable" type="list">
               {(provided) => (
