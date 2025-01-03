@@ -694,17 +694,20 @@ const PromptResultTable = () => {
   const [files, setFiles] = useState([]);
 
   const handleFileChange = (event) => {
+    // Reset the file input value after handling the file
     const selectedFile = event.target.files[0];
 
     if (selectedFile) {
       const fileExtension = selectedFile.name.split(".").pop().toLowerCase();
       if (fileExtension !== "sql") {
         toast.error("Only .sql files are allowed!");
+        event.target.value = ""; // Reset the input
         return;
       }
 
       if (files.length >= 1) {
         toast.error("Only one SQL file can be uploaded at a time!");
+        event.target.value = ""; // Reset the input
         return;
       }
 
@@ -713,112 +716,132 @@ const PromptResultTable = () => {
         const fileContent = reader.result;
         parseSQLFile(fileContent);
         setFiles([...files, selectedFile]);
+        event.target.value = ""; // Reset the input after successful upload
       };
       reader.readAsText(selectedFile);
     }
   };
 
+  const extractSQLValues = (valuesString) => {
+    const values = [];
+    let currentValue = "";
+    let inQuote = false;
+    let quoteChar = null;
+    let depth = 0; // Track nested quotes
+
+    for (let i = 0; i < valuesString.length; i++) {
+      const char = valuesString[i];
+      const nextChar = valuesString[i + 1];
+
+      if (char === "'") {
+        if (!inQuote) {
+          inQuote = true;
+          quoteChar = "'";
+        } else if (quoteChar === "'") {
+          if (nextChar === "'") {
+            // Handle escaped quote
+            currentValue += " ' ";
+            i++; // Skip the next quote
+          } else {
+            // Only end quote if we're not inside a nested quote
+            if (depth === 0) {
+              inQuote = false;
+              quoteChar = null;
+            } else {
+              currentValue += " ' ";
+            }
+          }
+        } else {
+          if (inQuote) depth++;
+          currentValue += char;
+        }
+      } else if (char === "\\" && nextChar === "'") {
+        currentValue += " ' ";
+        i++; // Skip the escaped quote
+      } else if (char === "," && !inQuote) {
+        values.push(currentValue.trim());
+        currentValue = "";
+        depth = 0;
+      } else {
+        currentValue += char;
+      }
+    }
+
+    if (currentValue.trim()) {
+      values.push(currentValue.trim());
+    }
+
+    return values;
+  };
+
+  const handleQuotes = (str) => {
+    if (!str) return "";
+
+    // Remove outer quotes if present
+    let result = str.trim();
+    if (result.startsWith("'") && result.endsWith("'")) {
+      result = result.slice(1, -1);
+    }
+
+    // Handle escaped quotes with proper spacing
+    result = result.replace(/\\[']/g, " ' ");
+    result = result.replace(/''/g, " ' ");
+
+    // Clean up any extra spaces around quotes
+    result = result.replace(/\s+'\s+/g, " ' ");
+
+    return result.trim();
+  };
+
   const parseSQLFile = (fileContent) => {
     try {
+      // Split into individual queries and clean them
       const queries = fileContent
         .split(";")
         .map((query) => query.trim())
-        .filter((query) => query.toUpperCase().startsWith("INSERT INTO"));
+        .filter((query) => query.length > 0);
 
-      if (queries.length === 0) {
-        throw new Error("No valid INSERT INTO statements found.");
-      }
-
-      const valuesRegex = /VALUES\s*\((.*)\)/i;
       const parsedItems = [];
 
       for (const query of queries) {
-        const match = valuesRegex.exec(query);
+        // Extract the values part
+        const valuesMatch = query.match(/VALUES\s*\((.*)\)/is);
+        if (!valuesMatch) continue;
 
-        if (!match) {
-          throw new Error(`Invalid SQL syntax in query: ${query}`);
-        }
+        const valuesContent = valuesMatch[1];
+        const values = extractSQLValues(valuesContent);
 
-        const rawValues = match[1];
-        const values = [];
-        let current = "";
-        let inQuotes = false;
-
-        for (let i = 0; i < rawValues.length; i++) {
-          const char = rawValues[i];
-
-          if (char === "'" || char === '"') {
-            if (inQuotes) {
-              if (rawValues[i + 1] === char) {
-                current += char;
-                i++;
-              } else {
-                inQuotes = false;
-              }
-            } else {
-              inQuotes = true;
-            }
-            current += char;
-          } else if (char === "," && !inQuotes) {
-            values.push(current.trim());
-            current = "";
-          } else {
-            current += char;
-          }
-        }
-        if (current) values.push(current.trim());
-
-        const sanitizedValues = values.map((val) =>
-          val
-            .replace(/^['"]|['"]$/g, "")
-            .replace(/\\'/g, "'")
-            .replace(/\\\\/g, "\\")
-            .trim()
-        );
-
-        if (sanitizedValues.length < 7) {
-          throw new Error(`Insufficient fields in VALUES: ${rawValues}`);
-        }
-
-        const [
-          id,
-          prompt,
-          dbColumn,
-          columnType,
-          parserId,
-          dateCreated,
-          dateUpdated,
-        ] = sanitizedValues;
-
-        if (!prompt || !dbColumn || !columnType || !parserId) {
-          throw new Error(`Missing essential fields in query: ${query}`);
-        }
-
-        let normalizedDbColumn = dbColumn.replace(/'|"/g, "").trim();
+        // Values order: id, prompt, db_column, column_type, parser_id, date_created, date_updated
+        const prompt = handleQuotes(values[1]);
+        const dbColumn = handleQuotes(values[2]);
+        const columnType = handleQuotes(values[3]);
 
         if (columnType.toLowerCase() === "table") {
-          const columnParts = normalizedDbColumn
-            .split(",")
-            .map((part) => part.trim());
-          const promptParts = prompt.split("|").map((part) => part.trim());
+          // Handle table type entries
+          const columnParts = dbColumn.split(",").map((col) => col.trim());
+          const promptParts = prompt.split("|").map((p) => p.trim());
 
-          const children = columnParts.slice(1).map((colName, index) => ({
-            prompt: promptParts[index + 1]?.replace(/\\'/g, "'") || "",
-            column: colName.trim().toLowerCase(),
+          const mainPrompt = promptParts[0];
+          const mainColumn = columnParts[0];
+
+          const children = columnParts.slice(1).map((col, idx) => ({
+            prompt: handleQuotes(promptParts[idx + 1] || ""),
+            column: col,
             showIcon: false,
           }));
 
           parsedItems.push({
-            prompt: promptParts[0]?.replace(/\\'/g, "'"),
-            column: columnParts[0], // The main table name
+            prompt: mainPrompt,
+            column: mainColumn,
             showIcon: false,
             children,
             isTablePrompt: true,
           });
         } else {
+          // Handle regular entries
           parsedItems.push({
-            prompt: prompt.replace(/\\'/g, "'"),
-            column: normalizedDbColumn,
+            prompt,
+            column: dbColumn,
             showIcon: false,
             children: [],
             isTablePrompt: false,
@@ -826,15 +849,11 @@ const PromptResultTable = () => {
         }
       }
 
-      if (parsedItems.length === 0) {
-        throw new Error("No valid data extracted from the SQL file.");
-      }
-
       setItems(parsedItems);
       toast.success("SQL file parsed successfully!");
     } catch (error) {
-      console.error("Error parsing SQL file:", error.message);
-      toast.error(`Invalid SQL file: ${error.message}`);
+      console.error("Error parsing SQL file:", error);
+      toast.error(`Error parsing SQL file: ${error.message}`);
     }
   };
 
