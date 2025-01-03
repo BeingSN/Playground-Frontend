@@ -776,19 +776,25 @@ const PromptResultTable = () => {
 
   const handleQuotes = (str) => {
     if (!str) return "";
+    let result = str.trim();
 
     // Remove outer quotes if present
-    let result = str.trim();
     if (result.startsWith("'") && result.endsWith("'")) {
       result = result.slice(1, -1);
     }
 
-    // Handle escaped quotes with proper spacing
-    result = result.replace(/\\[']/g, " ' ");
-    result = result.replace(/''/g, " ' ");
+    // Handle escaped quotes
+    result = result.replace(/\\[']/g, "'"); // Unescape single quotes
+    result = result.replace(/''/g, "'"); // Replace double single quotes with single quotes
 
-    // Clean up any extra spaces around quotes
-    result = result.replace(/\s+'\s+/g, " ' ");
+    // Normalize spaces around quoted content
+    result = result.replace(
+      /\s*'([^']+?)'\s*/g,
+      (match, p1) => ` '${p1.trim()}' `
+    ); // Remove spaces inside and normalize around quotes
+
+    // Replace multiple spaces with a single space
+    result = result.replace(/\s+/g, " ");
 
     return result.trim();
   };
