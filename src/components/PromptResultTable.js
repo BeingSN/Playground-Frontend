@@ -720,7 +720,6 @@ const PromptResultTable = () => {
 
   const parseSQLFile = (fileContent) => {
     try {
-      // Split by semicolon to process each SQL statement
       const queries = fileContent
         .split(";")
         .map((query) => query.trim())
@@ -740,18 +739,16 @@ const PromptResultTable = () => {
           throw new Error(`Invalid SQL syntax in query: ${query}`);
         }
 
-        const rawValues = match[1]; // Extract the content inside VALUES ( ... )
+        const rawValues = match[1];
         const values = [];
         let current = "";
         let inQuotes = false;
 
-        // Loop through characters in rawValues to parse values
         for (let i = 0; i < rawValues.length; i++) {
           const char = rawValues[i];
 
           if (char === "'" || char === '"') {
             if (inQuotes) {
-              // Handle escaped quotes (e.g., '')
               if (rawValues[i + 1] === char) {
                 current += char;
                 i++;
@@ -771,12 +768,11 @@ const PromptResultTable = () => {
         }
         if (current) values.push(current.trim());
 
-        // Remove surrounding quotes and escape characters from values
         const sanitizedValues = values.map((val) =>
           val
-            .replace(/^['"]|['"]$/g, "") // Trim surrounding quotes
-            .replace(/\\'/g, "'") // Unescape single quotes
-            .replace(/\\\\/g, "\\") // Unescape backslashes
+            .replace(/^['"]|['"]$/g, "")
+            .replace(/\\'/g, "'")
+            .replace(/\\\\/g, "\\")
             .trim()
         );
 
@@ -784,7 +780,6 @@ const PromptResultTable = () => {
           throw new Error(`Insufficient fields in VALUES: ${rawValues}`);
         }
 
-        // Map fields to the expected structure
         const [
           id,
           prompt,
@@ -795,35 +790,13 @@ const PromptResultTable = () => {
           dateUpdated,
         ] = sanitizedValues;
 
-        console.log(id, dateCreated, dateUpdated);
-
         if (!prompt || !dbColumn || !columnType || !parserId) {
           throw new Error(`Missing essential fields in query: ${query}`);
         }
 
-        // Normalize dbColumn by trimming quotes and extra spaces
         let normalizedDbColumn = dbColumn.replace(/'|"/g, "").trim();
 
-        // Check for columns related to 'invoice' dynamically and update them
-        if (normalizedDbColumn.toLowerCase().includes("invoice")) {
-          if (
-            normalizedDbColumn.toLowerCase().includes("invoice") &&
-            !normalizedDbColumn.toLowerCase().includes("number") &&
-            !normalizedDbColumn.toLowerCase().includes("date")
-          ) {
-            normalizedDbColumn = "invoice_number"; // default to invoice_number if no specific match
-          } else if (normalizedDbColumn.toLowerCase().includes("date")) {
-            normalizedDbColumn = "invoice_date";
-          } else if (normalizedDbColumn.toLowerCase().includes("number")) {
-            normalizedDbColumn = "invoice_number";
-          }
-        }
-
-        // Handle table-related items (e.g., items_table)
-        if (
-          normalizedDbColumn.includes("items_table") ||
-          normalizedDbColumn.includes("table_items")
-        ) {
+        if (columnType.toLowerCase() === "table") {
           const columnParts = normalizedDbColumn
             .split(",")
             .map((part) => part.trim());
@@ -837,13 +810,12 @@ const PromptResultTable = () => {
 
           parsedItems.push({
             prompt: promptParts[0]?.replace(/\\'/g, "'"),
-            column: "items_table",
+            column: columnParts[0], // The main table name
             showIcon: false,
             children,
             isTablePrompt: true,
           });
         } else {
-          // Handle regular entries
           parsedItems.push({
             prompt: prompt.replace(/\\'/g, "'"),
             column: normalizedDbColumn,
@@ -858,7 +830,6 @@ const PromptResultTable = () => {
         throw new Error("No valid data extracted from the SQL file.");
       }
 
-      // Update your app's state with the parsed items
       setItems(parsedItems);
       toast.success("SQL file parsed successfully!");
     } catch (error) {
