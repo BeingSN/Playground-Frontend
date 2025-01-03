@@ -163,67 +163,53 @@ const TraceIdTable = ({
 
   //new with exact mapping
   useEffect(() => {
-    if (!query?.length || !traceIdResponse?.length || !traceId) {
-      return;
-    }
+    if (!query?.length || !traceIdResponse?.length || !traceId) return;
 
     try {
       const traceData = traceIdResponse.find(
         (response) => response.traceId === String(traceId)
       );
-
-      const responseArray = Array.isArray(
-        traceData?.data?.request_response?.result?.response
-      )
-        ? traceData.data.request_response.result.response
-        : [];
+      const responseArray =
+        traceData?.data?.request_response?.result?.response || [];
 
       const processedItems = query.map((queryItem) => {
         if (queryItem.Table) {
-          const { query: tableQuery, queries: tableQueries } = queryItem.Table;
-
+          // Process the table query (items_table)
           const tableResponse = responseArray.find(
             (item) => item.alias === "items"
           );
+          const tableData = tableResponse?.table || [];
+          const { queries: tableQueries } = queryItem.Table;
 
-          // Transform the table data to create individual entries for each row
-          const processedChildren = [];
-
-          // Get number of rows in the table
-          const numRows = tableResponse?.table?.length || 0;
-
-          // For each column query
-          tableQueries.forEach((columnQuery) => {
-            // For each row in that column
-            for (let i = 0; i < numRows; i++) {
-              const cellValue =
-                tableResponse?.table[i].find(
-                  (cell) => cell.alias === columnQuery.Alias
-                )?.text || "";
-
-              processedChildren.push({
+          const rowBasedQueries = [];
+          tableData.forEach((row) => {
+            tableQueries.forEach((columnQuery) => {
+              rowBasedQueries.push({
                 prompt: columnQuery.Text,
                 column: columnQuery.Alias,
                 showIcon: false,
-                result: cellValue,
+                result:
+                  row.find((cell) => cell.alias === columnQuery.Alias)?.text ||
+                  "",
               });
-            }
+            });
           });
 
+          // Add the main table query prompt (items_table)
           return {
-            prompt: tableQuery.Text,
-            column: tableQuery.Alias,
+            prompt: queryItem.Table.query.Text || "", // This is the prompt "Extract 'items' from items table."
+            column: queryItem.Table.query.Alias || "items_table", // This is the alias "items_table"
             showIcon: false,
-            children: processedChildren,
+            children: rowBasedQueries,
             isTablePrompt: true,
             result: [],
           };
         }
 
+        // Process non-table prompts
         const response = responseArray.find(
           (item) => item.alias === queryItem.Alias
         );
-
         return {
           prompt: queryItem.Text || "",
           column: queryItem.Alias || "",
