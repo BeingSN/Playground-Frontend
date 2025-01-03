@@ -860,15 +860,15 @@ const PromptResultTable = () => {
   const handleDelete = (fileName) => {
     // Using functional update for setFiles to ensure the state is updated correctly
     setFiles((prevFiles) => prevFiles.filter((file) => file.name !== fileName)); // Remove the file from the state
-    setItems([
-      {
-        prompt: "",
-        column: "",
-        showIcon: false,
-        children: [],
-        isTablePrompt: false, // Flag to mark this as a table prompt
-      },
-    ]);
+    // setItems([
+    //   {
+    //     prompt: "",
+    //     column: "",
+    //     showIcon: false,
+    //     children: [],
+    //     isTablePrompt: false, // Flag to mark this as a table prompt
+    //   },
+    // ]);
 
     // Show success toast with filename
     toast.success(`File "${fileName}" has been deleted!`, {
