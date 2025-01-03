@@ -778,24 +778,31 @@ const PromptResultTable = () => {
     if (!str) return "";
     let result = str.trim();
 
-    // Remove outer quotes if present
+    if (result.startsWith("{") || result.includes('"start_page"')) {
+      const cleaned = result.replace(/\\"/g, '"').replace(/^'|'$/g, "");
+      try {
+        const parsed = JSON.parse(cleaned);
+        return JSON.stringify(parsed);
+      } catch (e) {}
+    }
+
     if (result.startsWith("'") && result.endsWith("'")) {
       result = result.slice(1, -1);
     }
 
-    // Handle escaped quotes
-    result = result.replace(/\\[']/g, "'"); // Unescape single quotes
-    result = result.replace(/''/g, "'"); // Replace double single quotes with single quotes
+    // Remove escape characters
+    result = result.replace(/\\'/g, "'");
 
-    // Normalize spaces around quoted content
+    // Normalize spaces around single quotes and trim spaces inside quotes
     result = result.replace(
-      /\s*'([^']+?)'\s*/g,
+      /\s*'([^']*?)'\s*/g,
       (match, p1) => ` '${p1.trim()}' `
-    ); // Remove spaces inside and normalize around quotes
+    );
 
-    // Replace multiple spaces with a single space
-    result = result.replace(/\s+/g, " ");
+    // Normalize spaces before punctuation like commas and periods
+    result = result.replace(/\s+([,.:;!?])/g, "$1");
 
+    // Trim extra spaces at the ends if needed
     return result.trim();
   };
 
