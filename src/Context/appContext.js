@@ -6,19 +6,26 @@ export const GlobalStateContext = createContext();
 export const GlobalStateProvider = ({ children }) => {
   const [traceIdsResponse, setTraceIdsResponse] = useState([]);
 
-  // useEffect(() => {
-  //   // Check if data exists in sessionStorage
-  //   const storedData = sessionStorage.getItem("vendornameTraceIdsResponse");
-  //   if (storedData) {
-  //     setTraceIdsResponse(JSON.parse(storedData)); // Load data from sessionStorage
-  //   }
-  // }, []);
+  const [secondaryFiles, setSecondaryFiles] = useState([]);
 
-  // Function to update the global state
+  const addSecondaryFiles = (newFiles) => {
+    setSecondaryFiles((prev) => [...prev, ...newFiles]);
+  };
+
+  const deleteSecondaryFile = (fileName) => {
+    setSecondaryFiles((prev) => prev.filter((file) => file.name !== fileName));
+  };
 
   return (
     <GlobalStateContext.Provider
-      value={{ traceIdsResponse, setTraceIdsResponse }}
+      value={{
+        traceIdsResponse,
+        setTraceIdsResponse,
+        secondaryFiles, // Expose secondary files state
+        setSecondaryFiles,
+        addSecondaryFiles,
+        deleteSecondaryFile,
+      }}
     >
       {children}
     </GlobalStateContext.Provider>

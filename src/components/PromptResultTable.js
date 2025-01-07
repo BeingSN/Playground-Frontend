@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import { FaMinusCircle, FaUpload } from "react-icons/fa";
 import { RiDragMove2Line } from "react-icons/ri";
 import { useSelector } from "react-redux";
@@ -10,6 +10,7 @@ import pLimit from "p-limit";
 import ParentTableSqlGenerator from "./Modals/ParentTableSqlGenerator";
 import useEffectAfterInitialRender from "../customHook/useEffectAfterInitialRender";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
+import { GlobalStateContext } from "../Context/appContext";
 
 const PromptResultTable = () => {
   // State to hold table items, initially with one empty row
@@ -26,8 +27,11 @@ const PromptResultTable = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const [authToken, setAuthToken] = useState("");
-  console.log(authToken);
 
+  const { secondaryFiles } = useContext(GlobalStateContext);
+  console.log("fewShots", secondaryFiles);
+
+  console.log(authToken);
   useEffect(() => {
     const userToken = localStorage.getItem("authToken");
     if (userToken) {
@@ -72,78 +76,6 @@ const PromptResultTable = () => {
     // Update the previous state after the effect
     prevTraceIdsStateRef.current = traceIdsState;
   }, [traceIdsState, hasToastShown]);
-
-  // useEffect(() => {
-  //   const checkTraceStatus = async () => {
-  //     // Create a function to check a single trace ID
-  //     const checkSingleTraceId = async (traceId) => {
-  //       let status = "in_progress"; // Initial status
-
-  //       while (status === "in_progress") {
-  //         try {
-  //           const response = await fetch(ENDPOINTS.TRACE_ID(traceId), {
-  //             method: "GET",
-  //             headers: {
-  //               Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
-  //             },
-  //           });
-
-  //           const data = await response.json();
-
-  //           // Add data only once to traceIdResponse
-  //           setTraceIdResponse((prevState) => {
-  //             const index = prevState.findIndex(
-  //               (entry) => entry.traceId === traceId
-  //             );
-  //             if (index !== -1) {
-  //               // Update the existing entry
-  //               const updatedState = [...prevState];
-  //               updatedState[index] = { traceId, data };
-  //               return updatedState;
-  //             }
-  //             // Add new entry
-  //             return [...prevState, { traceId, data }];
-  //           });
-
-  //           // If status is fulfilled, or failed, stop further checks
-  //           if (data.status === "fulfilled" || data.status === "failed") {
-  //             status = data.status;
-  //             setTraceIds((prevState) =>
-  //               prevState.filter((id) => id !== traceId)
-  //             );
-  //             if (data.status === "failed") {
-  //               console.log(`Trace ID ${traceId} has failed.`);
-  //             }
-  //           } else {
-  //             console.log(`Trace ID ${traceId} is still in progress.`);
-  //           }
-  //         } catch (error) {
-  //           console.error(`Error checking trace ID ${traceId}:`, error);
-  //         }
-
-  //         // Wait for 25 seconds before checking again
-  //         if (status === "in_progress") {
-  //           await new Promise((resolve) => setTimeout(resolve, 25000));
-  //         }
-  //       }
-  //     };
-
-  //     // Create an array of promises to check the trace IDs concurrently
-  //     const promises = traceIdsState.map((traceId) =>
-  //       checkSingleTraceId(traceId)
-  //     );
-
-  //     // Limit concurrency by only running `maxConcurrentRequests` at once
-  //     const maxConcurrentRequests = 5;
-  //     while (promises.length > 0) {
-  //       await Promise.all(promises.splice(0, maxConcurrentRequests));
-  //     }
-  //   };
-
-  //   if (traceIdsState.length > 0) {
-  //     checkTraceStatus();
-  //   }
-  // }, [traceIdsState]);
 
   //update state for default prompt and columns values
 
@@ -305,6 +237,8 @@ const PromptResultTable = () => {
     return state?.file?.files;
   });
 
+  console.log("primary", uploadedFiles);
+
   // Function to handle adding a new item (row) to the table
   const handleAddItem = (index) => {
     const newItem = {
@@ -369,7 +303,136 @@ const PromptResultTable = () => {
     setItems(updatedItems);
   };
 
-  // new
+  // old
+  // const handleSubmit = async () => {
+  //   const traceIdsList = [];
+
+  //   // Validation for items
+  //   for (const item of items) {
+  //     if (!item.prompt || !item.column) {
+  //       toast.error("Please fill the prompt and column before executing.", {
+  //         className: "bg-red-100 text-red-600",
+  //         position: "top-right",
+  //         autoClose: 3000,
+  //         theme: "colored",
+  //         icon: "🚨",
+  //       });
+  //       return;
+  //     }
+  //   }
+
+  //   // Validation for uploaded files
+  //   if (!uploadedFiles || uploadedFiles.length === 0) {
+  //     toast.error("Please upload at least one file before executing.", {
+  //       className: "bg-red-100 text-red-600",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "🚨",
+  //     });
+  //     return;
+  //   }
+
+  //   try {
+  //     setLoading(true); // Disable button and show loading state
+
+  //     // Throttle the number of concurrent uploads
+  //     const limit = pLimit(5); // Limit to 5 concurrent uploads
+
+  //     const uploadPromises = uploadedFiles.map((file) =>
+  //       limit(async () => {
+  //         if (!(file instanceof File)) {
+  //           console.error("The file object is not a valid File instance");
+  //           return; // Skip invalid files
+  //         }
+
+  //         // Create the payload
+  //         const payload = {
+  //           Queries: items.map((item) => {
+  //             if (item.isTablePrompt) {
+  //               return {
+  //                 Table: {
+  //                   query: {
+  //                     Text: item.prompt,
+  //                     Alias: item.column,
+  //                   },
+  //                   queries: item.children.map((child) => ({
+  //                     Text: child.prompt,
+  //                     Alias: child.column,
+  //                   })),
+  //                 },
+  //               };
+  //             } else {
+  //               return {
+  //                 Text: item.prompt,
+  //                 Alias: item.column,
+  //               };
+  //             }
+  //           }),
+  //         };
+
+  //         // Create FormData
+  //         const formData = new FormData();
+  //         formData.append("files", file);
+  //         formData.append("query", JSON.stringify(payload));
+  //         formData.append("enable_validation", "False");
+
+  //         // API Call
+  //         try {
+  //           const response = await axios.post(ENDPOINTS.QNA_ASYNC, formData, {
+  //             headers: {
+  //               Authorization:
+  //                 "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+  //             },
+  //           });
+
+  //           const result = response.data;
+  //           if (result && result.trace_id) {
+  //             traceIdsList.push(result.trace_id);
+  //           }
+  //           console.log(`Success for file ${file.name}:`, result);
+  //         } catch (error) {
+  //           console.error(`Error for file ${file.name}:`, error.message);
+  //           toast.error(`Error for ${file.name}: ${error.message}`, {
+  //             className: "bg-red-100 text-red-600",
+  //             position: "top-right",
+  //             autoClose: 3000,
+  //             theme: "colored",
+  //             icon: "🚨",
+  //           });
+  //         }
+  //       })
+  //     );
+
+  //     // Wait for all uploads to complete
+  //     await Promise.allSettled(uploadPromises);
+
+  //     setTraceIds((prevState) => [...prevState, ...traceIdsList]);
+  //     console.log("All trace IDs:", traceIdsList);
+
+  //     // Success Toast
+  //     // toast.success("All files processed successfully!", {
+  //     //   className: "bg-green-100 text-green-600",
+  //     //   position: "top-right",
+  //     //   autoClose: 3000,
+  //     //   theme: "colored",
+  //     //   icon: "✅",
+  //     // });
+  //   } catch (error) {
+  //     console.error("Unexpected error:", error);
+  //     toast.error("An unexpected error occurred. Please try again.", {
+  //       className: "bg-red-100 text-red-600",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "🚨",
+  //     });
+  //   } finally {
+  //     setLoading(false); // Reset the loading state after all uploads are complete
+  //   }
+  // };
+
+  //new
   const handleSubmit = async () => {
     const traceIdsList = [];
 
@@ -439,9 +502,20 @@ const PromptResultTable = () => {
 
           // Create FormData
           const formData = new FormData();
-          formData.append("files", file);
+          formData.append("files", file); // Primary files
           formData.append("query", JSON.stringify(payload));
           formData.append("enable_validation", "False");
+
+          // Append secondary example_files if uploaded
+          if (secondaryFiles && secondaryFiles.length > 0) {
+            for (const exampleFile of secondaryFiles) {
+              if (exampleFile instanceof File) {
+                formData.append("exmaple_files", exampleFile);
+              } else {
+                console.error("The example file is not a valid File instance");
+              }
+            }
+          }
 
           // API Call
           try {
@@ -475,15 +549,6 @@ const PromptResultTable = () => {
 
       setTraceIds((prevState) => [...prevState, ...traceIdsList]);
       console.log("All trace IDs:", traceIdsList);
-
-      // Success Toast
-      // toast.success("All files processed successfully!", {
-      //   className: "bg-green-100 text-green-600",
-      //   position: "top-right",
-      //   autoClose: 3000,
-      //   theme: "colored",
-      //   icon: "✅",
-      // });
     } catch (error) {
       console.error("Unexpected error:", error);
       toast.error("An unexpected error occurred. Please try again.", {
@@ -497,130 +562,6 @@ const PromptResultTable = () => {
       setLoading(false); // Reset the loading state after all uploads are complete
     }
   };
-
-  //for sending trace id req immediately
-
-  // const handleSubmit = async () => {
-  //   // Validation for items
-  //   for (const item of items) {
-  //     if (!item.prompt || !item.column) {
-  //       toast.error("Please fill the prompt and column before executing.", {
-  //         className: "bg-red-100 text-red-600",
-  //         position: "top-right",
-  //         autoClose: 3000,
-  //         theme: "colored",
-  //         icon: "🚨",
-  //       });
-  //       return;
-  //     }
-  //   }
-
-  //   // Validation for uploaded files
-  //   if (!uploadedFiles || uploadedFiles.length === 0) {
-  //     toast.error("Please upload at least one file before executing.", {
-  //       className: "bg-red-100 text-red-600",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "🚨",
-  //     });
-  //     return;
-  //   }
-
-  //   try {
-  //     setLoading(true);
-
-  //     // Throttle the number of concurrent uploads
-  //     const limit = pLimit(5); // Limit to 5 concurrent uploads
-
-  //     const uploadPromises = uploadedFiles.map((file) =>
-  //       limit(async () => {
-  //         if (!(file instanceof File)) {
-  //           console.error("The file object is not a valid File instance");
-  //           return; // Skip invalid files
-  //         }
-
-  //         // Create the payload
-  //         const payload = {
-  //           Queries: items.map((item) => {
-  //             if (item.isTablePrompt) {
-  //               return {
-  //                 Table: {
-  //                   query: {
-  //                     Text: item.prompt,
-  //                     Alias: item.column,
-  //                   },
-  //                   queries: item.children.map((child) => ({
-  //                     Text: child.prompt,
-  //                     Alias: child.column,
-  //                   })),
-  //                 },
-  //               };
-  //             } else {
-  //               return {
-  //                 Text: item.prompt,
-  //                 Alias: item.column,
-  //               };
-  //             }
-  //           }),
-  //         };
-
-  //         // Create FormData
-  //         const formData = new FormData();
-  //         formData.append("files", file);
-  //         formData.append("query", JSON.stringify(payload));
-  //         formData.append("enable_validation", "False");
-
-  //         // API Call
-  //         try {
-  //           const response = await axios.post(ENDPOINTS.QNA_ASYNC, formData, {
-  //             headers: {
-  //               Authorization:
-  //                 "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
-  //             },
-  //           });
-
-  //           const result = response.data;
-  //           if (result && result.trace_id) {
-  //             // Update traceIds state immediately
-  //             setTraceIds((prevState) => [...prevState, result.trace_id]);
-  //             console.log(
-  //               `Trace ID added for file ${file.name}:`,
-  //               result.trace_id
-  //             );
-  //           }
-
-  //           console.log(`Success for file ${file.name}:`, result);
-  //         } catch (error) {
-  //           console.error(`Error for file ${file.name}:`, error.message);
-  //           toast.error(`Error for ${file.name}: ${error.message}`, {
-  //             className: "bg-red-100 text-red-600",
-  //             position: "top-right",
-  //             autoClose: 3000,
-  //             theme: "colored",
-  //             icon: "🚨",
-  //           });
-  //         }
-  //       })
-  //     );
-
-  //     // Wait for all uploads to complete
-  //     await Promise.allSettled(uploadPromises);
-
-  //     // Success Toast
-  //     toast.success("All files processed successfully!", {
-  //       className: "bg-green-100 text-green-600",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "✅",
-  //     });
-  //   } catch (error) {
-  //     console.error("Unexpected error:", error);
-  //   } finally {
-  //     setLoading(false);
-  //   }
-  // };
 
   const generatePromptSqlQuery = (state) => {
     // Check if any object in the state array has isTablePrompt === true
@@ -1244,6 +1185,7 @@ const PromptResultTable = () => {
                       >
                         {loading ? "Executing..." : "Execute"}
                       </button>
+
                       {isModalOpen && (
                         <ParentTableSqlGenerator
                           isOpen={isModalOpen}
