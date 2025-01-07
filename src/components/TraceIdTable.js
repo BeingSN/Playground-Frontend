@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import { FaMinusCircle } from "react-icons/fa";
 import { RiDragMove2Line } from "react-icons/ri";
 import { useSelector } from "react-redux";
@@ -10,6 +10,7 @@ import ParentTableSqlGenerator from "./Modals/ParentTableSqlGenerator";
 import { Tooltip } from "react-tooltip";
 import JsonModal from "./Modals/JsonModal";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
+import { GlobalStateContext } from "../Context/appContext";
 
 const TraceIdTable = ({
   index,
@@ -39,6 +40,7 @@ const TraceIdTable = ({
   console.log("items", items);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const { secondaryFiles } = useContext(GlobalStateContext);
 
   const [columnType, setColumnType] = useState("");
   console.log(columnType);
@@ -387,7 +389,17 @@ const TraceIdTable = ({
         })),
       };
 
+      // Append the main file to FormData
       formData.append("files", fileExist);
+
+      // Append secondary files as "example_files" to FormData
+      if (secondaryFiles?.length) {
+        secondaryFiles.forEach((file, index) => {
+          formData.append("exmaple_files", file); // You can adjust the key name if needed
+        });
+      }
+
+      // Append the payload as a JSON string
       formData.append("query", JSON.stringify(payload));
 
       const response = await fetch(`${ENDPOINTS.QNA_ASYNC}`, {
