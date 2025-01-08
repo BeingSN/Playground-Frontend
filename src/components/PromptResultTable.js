@@ -853,6 +853,38 @@ const PromptResultTable = () => {
     return values;
   };
 
+  // const handleQuotes = (str) => {
+  //   if (!str) return "";
+  //   let result = str.trim();
+
+  //   if (result.startsWith("{") || result.includes('"start_page"')) {
+  //     const cleaned = result.replace(/\\"/g, '"').replace(/^'|'$/g, "");
+  //     try {
+  //       const parsed = JSON.parse(cleaned);
+  //       return JSON.stringify(parsed);
+  //     } catch (e) {}
+  //   }
+
+  //   if (result.startsWith("'") && result.endsWith("'")) {
+  //     result = result.slice(1, -1);
+  //   }
+
+  //   // Remove escape characters
+  //   result = result.replace(/\\'/g, "'");
+
+  //   // Normalize spaces around single quotes and trim spaces inside quotes
+  //   result = result.replace(
+  //     /\s*'([^']*?)'\s*/g,
+  //     (match, p1) => ` '${p1.trim()}' `
+  //   );
+
+  //   // Normalize spaces before punctuation like commas and periods
+  //   result = result.replace(/\s+([,.:;!?])/g, "$1");
+
+  //   // Trim extra spaces at the ends if needed
+  //   return result.trim();
+  // };
+
   const handleQuotes = (str) => {
     if (!str) return "";
     let result = str.trim();
@@ -869,8 +901,8 @@ const PromptResultTable = () => {
       result = result.slice(1, -1);
     }
 
-    // Remove escape characters
-    result = result.replace(/\\'/g, "'");
+    // Remove all backslashes
+    result = result.replace(/\\/g, "");
 
     // Normalize spaces around single quotes and trim spaces inside quotes
     result = result.replace(
