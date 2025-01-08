@@ -7,6 +7,7 @@ export const GlobalStateProvider = ({ children }) => {
   const [traceIdsResponse, setTraceIdsResponse] = useState([]);
 
   const [secondaryFiles, setSecondaryFiles] = useState([]);
+  const [activeTabName, setActiveTabName] = useState("Vendor's Name");
 
   const addSecondaryFiles = (newFiles) => {
     setSecondaryFiles((prev) => [...prev, ...newFiles]);
@@ -25,6 +26,8 @@ export const GlobalStateProvider = ({ children }) => {
         setSecondaryFiles,
         addSecondaryFiles,
         deleteSecondaryFile,
+        activeTabName,
+        setActiveTabName,
       }}
     >
       {children}

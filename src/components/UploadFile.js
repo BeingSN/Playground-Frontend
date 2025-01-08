@@ -9,7 +9,9 @@ const UploadFile = () => {
   const [files, setFiles] = useState([]);
   const dispatch = useDispatch();
   const uploadedFiles = useSelector((state) => state.file.files);
-  const { secondaryFiles, setSecondaryFiles } = useContext(GlobalStateContext);
+  console.log("files", uploadedFiles);
+  const { secondaryFiles, setSecondaryFiles, activeTabName } =
+    useContext(GlobalStateContext);
 
   const handlePrimaryFileChange = (event) => {
     const selectedFiles = Array.from(event.target.files);
@@ -60,7 +62,6 @@ const UploadFile = () => {
     const allowedExtensions = [".json", ".pdf", ".png", ".jpg", ".jpeg"];
 
     const validFiles = selectedFiles.filter((file) => {
-      // Get the file extension in lowercase
       const fileExtension = file.name
         .slice(((file.name.lastIndexOf(".") - 1) >>> 0) + 2)
         .toLowerCase();
@@ -88,10 +89,7 @@ const UploadFile = () => {
       return;
     }
 
-    // Extend the file objects with custom properties
     const updatedFiles = validFiles.map((file) => {
-      file.id = `${Date.now()}_${Math.random()}`; // Unique ID
-      file.source = "secondary"; // Custom property to identify the source
       return file;
     });
 
@@ -113,7 +111,11 @@ const UploadFile = () => {
 
   return (
     <div className="p-8">
-      <div className="flex justify-between items-start mb-8">
+      <div
+        className={`flex ${
+          activeTabName === "Playground" ? "justify-between" : "justify-center"
+        } items-start mb-8`}
+      >
         {/* Primary Upload Box */}
         <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 w-96">
           <div className="flex flex-col items-center space-y-4">
@@ -143,34 +145,36 @@ const UploadFile = () => {
         </div>
 
         {/* Secondary Upload Box */}
-        <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 w-96">
-          <div className="flex flex-col items-center space-y-4">
-            <label htmlFor="file-upload-secondary" className="cursor-pointer">
-              <FiUploadCloud className="text-black text-5xl" />
-            </label>
-            <h2 className="text-black font-bold text-md">
-              Drag & Drop your Fewshots files here
-            </h2>
-            <p className="text-xs text-gray-500">
-              (PNG, JPEG, JSON, and PDFs allowed)
-            </p>
-            <div>
-              <label
-                htmlFor="file-upload-secondary"
-                className="cursor-pointer text-sm bg-teal-700 hover:bg-green-800 text-white font-bold py-2 px-4 rounded-md"
-              >
-                Browse Files
+        {activeTabName === "Playground" && (
+          <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 w-96">
+            <div className="flex flex-col items-center space-y-4">
+              <label htmlFor="file-upload-secondary" className="cursor-pointer">
+                <FiUploadCloud className="text-black text-5xl" />
               </label>
-              <input
-                id="file-upload-secondary"
-                type="file"
-                className="hidden"
-                multiple
-                onChange={handleSecondaryFileChange}
-              />
+              <h2 className="text-black font-bold text-md">
+                Drag & Drop your Fewshots files here
+              </h2>
+              <p className="text-xs text-gray-500">
+                (PNG, JPEG, JSON, and PDFs allowed)
+              </p>
+              <div>
+                <label
+                  htmlFor="file-upload-secondary"
+                  className="cursor-pointer text-sm bg-teal-700 hover:bg-green-800 text-white font-bold py-2 px-4 rounded-md"
+                >
+                  Browse Files
+                </label>
+                <input
+                  id="file-upload-secondary"
+                  type="file"
+                  className="hidden"
+                  multiple
+                  onChange={handleSecondaryFileChange}
+                />
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Files Table */}
@@ -190,7 +194,6 @@ const UploadFile = () => {
                   <th className="border border-gray-300 px-4 py-2">
                     File Type
                   </th>
-
                   <th className="border border-gray-300 px-4 py-2">Actions</th>
                 </tr>
               </thead>
@@ -206,7 +209,6 @@ const UploadFile = () => {
                     <td className="border border-gray-300 px-4 py-2">
                       {file.type}
                     </td>
-
                     <td className="border border-gray-300 px-4 py-2">
                       <button
                         className="bg-red-500 text-white px-4 py-1 rounded-md hover:bg-red-700"
@@ -226,7 +228,7 @@ const UploadFile = () => {
       </div>
 
       {/* Secondary Files Table */}
-      {secondaryFiles?.length > 0 && (
+      {activeTabName === "Playground" && secondaryFiles?.length > 0 && (
         <div className="mt-8">
           <h1 className="text-md font-bold">Fewshots Uploaded Files</h1>
           {secondaryFiles.length > 0 ? (

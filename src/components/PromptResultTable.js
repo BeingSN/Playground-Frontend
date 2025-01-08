@@ -433,6 +433,136 @@ const PromptResultTable = () => {
   // };
 
   //new
+  // const handleSubmit = async () => {
+  //   const traceIdsList = [];
+
+  //   // Validation for items
+  //   for (const item of items) {
+  //     if (!item.prompt || !item.column) {
+  //       toast.error("Please fill the prompt and column before executing.", {
+  //         className: "bg-red-100 text-red-600",
+  //         position: "top-right",
+  //         autoClose: 3000,
+  //         theme: "colored",
+  //         icon: "🚨",
+  //       });
+  //       return;
+  //     }
+  //   }
+
+  //   // Validation for uploaded files
+  //   if (!uploadedFiles || uploadedFiles.length === 0) {
+  //     toast.error("Please upload at least one file before executing.", {
+  //       className: "bg-red-100 text-red-600",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "🚨",
+  //     });
+  //     return;
+  //   }
+
+  //   try {
+  //     setLoading(true); // Disable button and show loading state
+
+  //     // Throttle the number of concurrent uploads
+  //     const limit = pLimit(5); // Limit to 5 concurrent uploads
+
+  //     const uploadPromises = uploadedFiles.map((file) =>
+  //       limit(async () => {
+  //         if (!(file instanceof File)) {
+  //           console.error("The file object is not a valid File instance");
+  //           return; // Skip invalid files
+  //         }
+
+  //         // Create the payload
+  //         const payload = {
+  //           Queries: items.map((item) => {
+  //             if (item.isTablePrompt) {
+  //               return {
+  //                 Table: {
+  //                   query: {
+  //                     Text: item.prompt,
+  //                     Alias: item.column,
+  //                   },
+  //                   queries: item.children.map((child) => ({
+  //                     Text: child.prompt,
+  //                     Alias: child.column,
+  //                   })),
+  //                 },
+  //               };
+  //             } else {
+  //               return {
+  //                 Text: item.prompt,
+  //                 Alias: item.column,
+  //               };
+  //             }
+  //           }),
+  //         };
+
+  //         // Create FormData
+  //         const formData = new FormData();
+  //         formData.append("files", file); // Primary files
+  //         formData.append("query", JSON.stringify(payload));
+  //         formData.append("enable_validation", "False");
+
+  //         // Append secondary example_files if uploaded
+  //         if (secondaryFiles && secondaryFiles.length > 0) {
+  //           for (const exampleFile of secondaryFiles) {
+  //             if (exampleFile instanceof File) {
+  //               formData.append("exmaple_files", exampleFile);
+  //             } else {
+  //               console.error("The example file is not a valid File instance");
+  //             }
+  //           }
+  //         }
+
+  //         // API Call
+  //         try {
+  //           const response = await axios.post(ENDPOINTS.QNA_ASYNC, formData, {
+  //             headers: {
+  //               Authorization:
+  //                 "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+  //             },
+  //           });
+
+  //           const result = response.data;
+  //           if (result && result.trace_id) {
+  //             traceIdsList.push(result.trace_id);
+  //           }
+  //           console.log(`Success for file ${file.name}:`, result);
+  //         } catch (error) {
+  //           console.error(`Error for file ${file.name}:`, error.message);
+  //           toast.error(`Error for ${file.name}: ${error.message}`, {
+  //             className: "bg-red-100 text-red-600",
+  //             position: "top-right",
+  //             autoClose: 3000,
+  //             theme: "colored",
+  //             icon: "🚨",
+  //           });
+  //         }
+  //       })
+  //     );
+
+  //     // Wait for all uploads to complete
+  //     await Promise.allSettled(uploadPromises);
+
+  //     setTraceIds((prevState) => [...prevState, ...traceIdsList]);
+  //     console.log("All trace IDs:", traceIdsList);
+  //   } catch (error) {
+  //     console.error("Unexpected error:", error);
+  //     toast.error("An unexpected error occurred. Please try again.", {
+  //       className: "bg-red-100 text-red-600",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "🚨",
+  //     });
+  //   } finally {
+  //     setLoading(false); // Reset the loading state after all uploads are complete
+  //   }
+  // };
+
   const handleSubmit = async () => {
     const traceIdsList = [];
 
@@ -463,19 +593,16 @@ const PromptResultTable = () => {
     }
 
     try {
-      setLoading(true); // Disable button and show loading state
-
-      // Throttle the number of concurrent uploads
-      const limit = pLimit(5); // Limit to 5 concurrent uploads
+      setLoading(true);
+      const limit = pLimit(5); // Limit to 5 concurrent requests
 
       const uploadPromises = uploadedFiles.map((file) =>
         limit(async () => {
           if (!(file instanceof File)) {
             console.error("The file object is not a valid File instance");
-            return; // Skip invalid files
+            return;
           }
 
-          // Create the payload
           const payload = {
             Queries: items.map((item) => {
               if (item.isTablePrompt) {
@@ -500,29 +627,42 @@ const PromptResultTable = () => {
             }),
           };
 
-          // Create FormData
+          // Create FormData for file and payload
           const formData = new FormData();
-          formData.append("files", file); // Primary files
-          formData.append("query", JSON.stringify(payload));
-          formData.append("enable_validation", "False");
 
-          // Append secondary example_files if uploaded
+          // Append primary file
+          formData.append("files", file);
+
+          // Append query payload
+          formData.append("query", JSON.stringify(payload));
+
+          // Append validation flag
+          // formData.append("enable_validation", "False");
+
+          // Handle secondary files as binary data
           if (secondaryFiles && secondaryFiles.length > 0) {
-            for (const exampleFile of secondaryFiles) {
-              if (exampleFile instanceof File) {
-                formData.append("exmaple_files", exampleFile);
-              } else {
-                console.error("The example file is not a valid File instance");
+            secondaryFiles.forEach((secondaryFile) => {
+              if (secondaryFile instanceof File) {
+                formData.append("example_files", secondaryFile);
               }
-            }
+            });
           }
 
-          // API Call
+          // Log the content of FormData for debugging
+          for (let pair of formData.entries()) {
+            console.log(
+              `${pair[0]}: ${
+                pair[1] instanceof File ? "File: " + pair[1].name : pair[1]
+              }`
+            );
+          }
+
           try {
             const response = await axios.post(ENDPOINTS.QNA_ASYNC, formData, {
               headers: {
                 Authorization:
                   "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+                "Content-Type": "multipart/form-data",
               },
             });
 
@@ -544,9 +684,7 @@ const PromptResultTable = () => {
         })
       );
 
-      // Wait for all uploads to complete
       await Promise.allSettled(uploadPromises);
-
       setTraceIds((prevState) => [...prevState, ...traceIdsList]);
       console.log("All trace IDs:", traceIdsList);
     } catch (error) {
@@ -559,7 +697,7 @@ const PromptResultTable = () => {
         icon: "🚨",
       });
     } finally {
-      setLoading(false); // Reset the loading state after all uploads are complete
+      setLoading(false);
     }
   };
 

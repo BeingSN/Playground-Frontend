@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useContext, useState } from "react";
 import Navbar from "../components/Navbar";
 import UploadFile from "../components/UploadFile";
 import Prompt from "../components/Prompt";
@@ -14,12 +14,15 @@ import {
   faFilePdf,
 } from "@fortawesome/free-solid-svg-icons";
 import SplitPdf from "../components/SplitPdf";
+import { GlobalStateContext } from "../Context/appContext";
 
 const Home = () => {
   const [activeTab, setActiveTab] = useState("Vendor's Name");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [nextTab, setNextTab] = useState(""); // To store the next tab to switch to
+
+  const { setActiveTabName } = useContext(GlobalStateContext);
 
   const handleTabSwitch = (tab) => {
     if (activeTab !== tab) {
@@ -31,6 +34,7 @@ const Home = () => {
   const handleConfirmSwitch = () => {
     setActiveTab(nextTab); // Switch to the next tab
     setIsModalOpen(false); // Close the modal
+    setActiveTabName(nextTab);
   };
 
   const handleCancelSwitch = () => {
