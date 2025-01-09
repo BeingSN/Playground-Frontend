@@ -1337,7 +1337,7 @@ const TraceIdTable = ({
                             handleInputChange(index, "column", e.target.value)
                           }
                           className="border p-2 w-full"
-                          placeholder={"Enter Column"}
+                          placeholder={"Result"}
                         />
                       </td>
                     </tr>
