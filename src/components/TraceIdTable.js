@@ -1295,10 +1295,54 @@ const TraceIdTable = ({
                   <tr>
                     <th className="px-4 py-2 text-gray-600">Prompt</th>
                     <th className="px-4 py-2 text-gray-600">Column</th>
+                    <th className="px-4 py-2 text-gray-600">Result</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map((item, index) => (
+                  <React.Fragment key={index}>
+                    <tr className="hover:bg-gray-50">
+                      <td className="px-4 py-2 flex items-center text-gray-800">
+                        <button
+                          onClick={() => handleDeleteItem(index)}
+                          className="bg-red-500 text-white rounded-full p-1 mr-2"
+                        >
+                          <FaMinusCircle size={12} />
+                        </button>
+                        <textarea
+                          type="text"
+                          value=""
+                          onChange={(e) =>
+                            handleInputChange(index, "prompt", e.target.value)
+                          }
+                          className="border p-2 w-full"
+                          placeholder={"Enter Prompt"}
+                        />
+                      </td>
+                      <td className="px-4 py-2">
+                        <textarea
+                          type="text"
+                          value=""
+                          onChange={(e) =>
+                            handleInputChange(index, "column", e.target.value)
+                          }
+                          className="border p-2 w-full"
+                          placeholder={"Enter Column"}
+                        />
+                      </td>
+                      <td className="px-4 py-2">
+                        <textarea
+                          type="text"
+                          value=""
+                          onChange={(e) =>
+                            handleInputChange(index, "column", e.target.value)
+                          }
+                          className="border p-2 w-full"
+                          placeholder={"Enter Column"}
+                        />
+                      </td>
+                    </tr>
+                  </React.Fragment>
+                  {/* {items.map((item, index) => (
                     <React.Fragment key={index}>
                       <tr className="hover:bg-gray-50">
                         <td className="px-4 py-2 flex items-center text-gray-800">
@@ -1391,7 +1435,7 @@ const TraceIdTable = ({
                         </tr>
                       ))}
                     </React.Fragment>
-                  ))}
+                  ))} */}
                 </tbody>
               </table>
             </div>
