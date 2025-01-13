@@ -672,8 +672,9 @@ const PromptResultTable = () => {
             }
             console.log(`Success for file ${file.name}:`, result);
           } catch (error) {
+            console.log("error", error.response.data.error);
             console.error(`Error for file ${file.name}:`, error.message);
-            toast.error(`Error for ${file.name}: ${error.message}`, {
+            toast.error(`${error.response.data.error}`, {
               className: "bg-red-100 text-red-600",
               position: "top-right",
               autoClose: 3000,
