@@ -752,209 +752,7 @@ const TraceIdTable = ({
           )}
         </div>
       </div>
-      {/* {status === "fulfilled" && (
-        <div className="p-4 rounded-md shadow-md w-full">
-          <div className="rounded-md shadow">
-            <table className="text-left border-separate border-spacing-y-2 w-full">
-              <thead>
-                <tr>
-                  <th className="px-4 py-2 text-gray-600">Prompt</th>
-                  <th className="px-4 py-2 text-gray-600">Column</th>
-                  <th className="px-4 py-2 text-gray-600">Result</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item, index) => (
-                  <React.Fragment key={index}>
-                    <tr className="hover:bg-gray-50">
-                      <td className="px-4 py-2 flex items-center text-gray-800">
-                        <button
-                          onClick={() => handleDeleteItem(index)}
-                          className="bg-red-500 text-white rounded-full p-1 mr-2"
-                        >
-                          <FaMinusCircle size={12} />
-                        </button>
-                        <input
-                          type="text"
-                          value={item.prompt}
-                          onChange={(e) =>
-                            handleInputChange(index, "prompt", e.target.value)
-                          }
-                          className="border p-2 w-full"
-                          placeholder={`${
-                            items.isTablePrompt
-                              ? "Enter Table Prompt"
-                              : "Enter Prompt"
-                          }`}
-                        />
-                      </td>
-                      <td className="px-4 py-2">
-                        <input
-                          type="text"
-                          value={item.column}
-                          onChange={(e) =>
-                            handleInputChange(index, "column", e.target.value)
-                          }
-                          className="border p-2 w-full"
-                          placeholder={`${
-                            items.isTablePrompt
-                              ? "Enter Table Column "
-                              : "Enter Column"
-                          }`}
-                        />
-                      </td>
-                      <td className="px-4 py-2">
-                        <input
-                          type="text"
-                          value={item.result || ""}
-                          readOnly
-                          className="border p-2 w-full"
-                          placeholder="Result"
-                        />
-                      </td>
-                    </tr>
 
-                    {item.isTablePrompt && (
-                      <tr>
-                        <td colSpan="3" className="text-center">
-                          <button
-                            onClick={() => handleAddSubPrompt(index)}
-                            className="text-blue-500 hover:underline"
-                          >
-                            + Add Sub Prompt
-                          </button>
-                        </td>
-                      </tr>
-                    )}
-
-                    {item.children?.map((child, childIndex) => (
-                      <tr key={childIndex} className="hover:bg-gray-50">
-                        <td className="pl-12 py-2 text-gray-800">
-                          <button
-                            onClick={() =>
-                              handleDeleteItem(index, true, childIndex)
-                            }
-                            className="bg-red-500 text-white text-sm rounded-full p-1 mr-2"
-                          >
-                            <FaMinusCircle size={12} />
-                          </button>
-                          <input
-                            type="text"
-                            value={child.prompt}
-                            onChange={(e) =>
-                              handleInputChange(
-                                index,
-                                "prompt",
-                                e.target.value,
-                                true,
-                                childIndex
-                              )
-                            }
-                            className="border p-2 w-full"
-                            placeholder="Enter Child Prompt"
-                          />
-                        </td>
-                        <td className="px-4 py-2">
-                          <input
-                            type="text"
-                            value={child.column}
-                            onChange={(e) =>
-                              handleInputChange(
-                                index,
-                                "column",
-                                e.target.value,
-                                true,
-                                childIndex
-                              )
-                            }
-                            className="border p-2 w-full"
-                            placeholder="Enter Child Column"
-                          />
-                        </td>
-                        <td className="px-4 py-2">
-                          <input
-                            type="text"
-                            value={child.result || ""} // Bind the child's result here
-                            readOnly
-                            className="border p-2 w-full"
-                            placeholder="Result"
-                          />
-                        </td>
-                      </tr>
-                    ))}
-                  </React.Fragment>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="flex items-center justify-between mt-4">
-            <div className="flex gap-2">
-              <button
-                onClick={handleAddRow}
-                className="text-blue-500 hover:underline"
-              >
-                + Add Row
-              </button>
-              <button
-                onClick={handleAddTable}
-                className="text-blue-500 hover:underline"
-              >
-                + Add Table
-              </button>
-            </div>
-            <div className="flex gap-4">
-              <button
-                onClick={() => handleClear(index, traceId)}
-                className="px-4 py-2 bg-black text-white rounded-md"
-              >
-                Clear
-              </button>
-              <button
-                onClick={handleViewJson}
-                className="px-4 py-2 bg-purple-500 text-white rounded-md"
-              >
-                View Json
-              </button>
-
-              {isJsonModalOpen && (
-                <JsonModal
-                  isOpen={isJsonModalOpen}
-                  closeModal={closeJsonModal}
-                  data={jsonData} // Pass the JSON data to the modal
-                  file={getFileName(files)}
-                />
-              )}
-
-              <button
-                onClick={() => generatePromptSqlQuery(items, index)}
-                className="px-4 py-2 bg-amber-500 text-white rounded-md hover:bg-amber-600"
-              >
-                Generate Query
-              </button>
-              <button
-                onClick={() => handleSubmit(index, files)}
-                disabled={isProcessing}
-                className={`px-4 py-2 text-white rounded-md ${
-                  isProcessing
-                    ? "bg-blue-400 opacity-50 cursor-not-allowed"
-                    : "bg-blue-600 hover:bg-blue-700"
-                }`}
-              >
-                {isProcessing ? "Executing..." : "Execute"}
-              </button>
-              {isModalOpen && (
-                <ParentTableSqlGenerator
-                  isOpen={isModalOpen}
-                  closeModal={closeModal}
-                  item={items}
-                />
-              )}
-            </div>
-          </div>
-          <div className="mt-4 text-sm text-gray-500">TraceId: {traceId}</div>
-        </div>
-      )} */}
       {/* with distinguish line and drag and drop
        */}
       <DragDropContext onDragEnd={onDragEnd}>
@@ -1094,7 +892,7 @@ const TraceIdTable = ({
                                           <div
                                             ref={provided.innerRef}
                                             {...provided.droppableProps}
-                                            className="ml-10 p-4 bg-gray-100 rounded-md"
+                                            className="ml-10 p-4 bg-gray-100 rounded-md space-y-4" // Added space-y-4 for consistent spacing
                                           >
                                             {item.children.map(
                                               (child, childIndex) => (
@@ -1104,79 +902,91 @@ const TraceIdTable = ({
                                                   index={childIndex}
                                                 >
                                                   {(provided) => (
-                                                    <div
-                                                      ref={provided.innerRef}
-                                                      {...provided.draggableProps}
-                                                      className="flex items-center my-3 gap-4"
-                                                    >
-                                                      {/* Drag Handle */}
+                                                    <div className="space-y-4">
+                                                      {" "}
+                                                      {/* Wrapper div with vertical spacing */}
                                                       <div
-                                                        {...provided.dragHandleProps}
-                                                        className="cursor-move text-gray-400"
+                                                        ref={provided.innerRef}
+                                                        {...provided.draggableProps}
+                                                        className="flex items-center gap-4"
                                                       >
-                                                        <RiDragMove2Line />
-                                                      </div>
+                                                        {/* Drag Handle */}
+                                                        <div
+                                                          {...provided.dragHandleProps}
+                                                          className="cursor-move text-gray-400"
+                                                        >
+                                                          <RiDragMove2Line />
+                                                        </div>
 
-                                                      {/* Delete Child Button */}
-                                                      <button
-                                                        onClick={() =>
-                                                          handleDeleteItem(
-                                                            index,
-                                                            true,
-                                                            childIndex
-                                                          )
-                                                        }
-                                                        className="bg-red-500 text-white rounded-full p-1"
-                                                      >
-                                                        <FaMinusCircle
-                                                          size={14}
+                                                        {/* Delete Child Button */}
+                                                        <button
+                                                          onClick={() =>
+                                                            handleDeleteItem(
+                                                              index,
+                                                              true,
+                                                              childIndex
+                                                            )
+                                                          }
+                                                          className="bg-red-500 text-white rounded-full p-1"
+                                                        >
+                                                          <FaMinusCircle
+                                                            size={14}
+                                                          />
+                                                        </button>
+
+                                                        {/* Child Prompt Input */}
+                                                        <textarea
+                                                          type="text"
+                                                          value={child.prompt}
+                                                          onChange={(e) =>
+                                                            handleInputChange(
+                                                              index,
+                                                              "prompt",
+                                                              e.target.value,
+                                                              true,
+                                                              childIndex
+                                                            )
+                                                          }
+                                                          className="border border-gray-300 p-2 flex-1 rounded"
+                                                          placeholder="Enter Child Prompt"
                                                         />
-                                                      </button>
 
-                                                      {/* Child Prompt Input */}
-                                                      <textarea
-                                                        type="text"
-                                                        value={child.prompt}
-                                                        onChange={(e) =>
-                                                          handleInputChange(
-                                                            index,
-                                                            "prompt",
-                                                            e.target.value,
-                                                            true,
-                                                            childIndex
-                                                          )
-                                                        }
-                                                        className="border border-gray-300 p-2 flex-1 rounded"
-                                                        placeholder="Enter Child Prompt"
-                                                      />
+                                                        {/* Child Column Input */}
+                                                        <textarea
+                                                          type="text"
+                                                          value={child.column}
+                                                          onChange={(e) =>
+                                                            handleInputChange(
+                                                              index,
+                                                              "column",
+                                                              e.target.value,
+                                                              true,
+                                                              childIndex
+                                                            )
+                                                          }
+                                                          className="border border-gray-300 p-2 flex-1 rounded"
+                                                          placeholder="Enter Child Column"
+                                                        />
 
-                                                      {/* Child Column Input */}
-                                                      <textarea
-                                                        type="text"
-                                                        value={child.column}
-                                                        onChange={(e) =>
-                                                          handleInputChange(
-                                                            index,
-                                                            "column",
-                                                            e.target.value,
-                                                            true,
-                                                            childIndex
-                                                          )
-                                                        }
-                                                        className="border border-gray-300 p-2 flex-1 rounded"
-                                                        placeholder="Enter Child Column"
-                                                      />
-
-                                                      {/* Child Result Input */}
-                                                      <textarea
-                                                        type="text"
-                                                        value={
-                                                          child.result || ""
-                                                        }
-                                                        readOnly
-                                                        className="border border-gray-300 p-2 flex-1 rounded"
-                                                        placeholder="Result"
-                                                      />
+                                                        {/* Child Result Input */}
+                                                        <textarea
+                                                          type="text"
+                                                          value={
+                                                            child.result || ""
+                                                          }
+                                                          readOnly
+                                                          className="border border-gray-300 p-2 flex-1 rounded"
+                                                          placeholder="Result"
+                                                        />
+                                                      </div>
+                                                      {/* Enhanced horizontal line after each child except the last one */}
+                                                      {childIndex <
+                                                        item.children.length -
+                                                          1 && (
+                                                        <div className="flex justify-center w-full px-4">
+                                                          <hr className="border-t-2 w-60 border-gray-400 my-2" />
+                                                        </div>
+                                                      )}
                                                     </div>
                                                   )}
                                                 </Draggable>
@@ -1190,7 +1000,7 @@ const TraceIdTable = ({
                                   </Droppable>
                                 )}
 
-                                {/* Bottom horizontal line for Table Prompts (Avoid duplication) */}
+                                {/* Bottom horizontal line for Table Prompts */}
                                 {item.isTablePrompt &&
                                   item.children?.length > 0 &&
                                   !isNextTablePrompt && (
@@ -1211,7 +1021,7 @@ const TraceIdTable = ({
                 )}
               </Droppable>
 
-              {/* Add Row and Add Table Buttons */}
+              {/* Action Buttons */}
               <div className="flex items-center justify-between mt-6 mx-4">
                 <div className="flex gap-4">
                   <button
