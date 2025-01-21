@@ -26,7 +26,7 @@ const TraceIdTable = ({
   data,
 }) => {
   // State Management
-  console.log("response", traceIdResponse);
+
   const [items, setItems] = useState([
     {
       prompt: "",
@@ -37,7 +37,7 @@ const TraceIdTable = ({
       children: [],
     },
   ]);
-  console.log("check", items);
+  console.log("items", items);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { secondaryFiles } = useContext(GlobalStateContext);
@@ -59,7 +59,6 @@ const TraceIdTable = ({
   const [isProcessing, setIsProcessing] = useState(false);
 
   const [promptSqlQueryItems, setPromptSqlQueriesItems] = useState([]);
-  console.log("fullfilled", fulfilledData);
   console.log(promptSqlQueryItems);
 
   useEffect(() => {
