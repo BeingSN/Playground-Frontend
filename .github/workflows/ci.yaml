@@ -48,6 +48,10 @@ jobs:
       - name: Authenticate Docker with Google Artifact Registry
         run: gcloud --quiet auth configure-docker northamerica-northeast2-docker.pkg.dev
 
+      - name: Prepare environment variables
+        run: |
+          echo "IMAGE_TAG=${{ github.event.inputs.tag }}${{ github.event.inputs.target && '-' || '' }}${{ github.event.inputs.target }}" >> $GITHUB_ENV
+
       - name: Build and tag Docker image
         run: |
           docker build --tag northamerica-northeast2-docker.pkg.dev/${{ env.PROJECT_ID }}/llm-artifactory/${{ env.REPO_NAME }}:$IMAGE_TAG .
