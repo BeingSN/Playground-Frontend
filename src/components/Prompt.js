@@ -7,12 +7,27 @@ import useEffectAfterInitialRender from "../customHook/useEffectAfterInitialRend
 import pLimit from "p-limit";
 import { MD5 } from "crypto-js"; // Correct import
 import * as XLSX from "xlsx"; // Import xlsx
+import axios from "axios";
 
 const Prompt = () => {
   // eslint-disable-next-line no-useless-escape
   const defaultText = `As an expert in Optical Character Recognition (OCR) and invoice template identification, your task is to analyze the provided invoice and accurately respond to the queries based solely on the first page and first table. Deliver precise and concise answers for each question: 1. Company Name: Extract the primary company name from the first line of text or logo, omitting any taglines, slogans, or additional descriptive text in subsequent lines. If the name spans multiple lines, use only the first line. If not found, state \"Company Name: Not Found.\" Use consistent extraction methods based on positional and structural cues for similar templates. 2. Company Website: Report the website address, including any prefixes like www., http://, or https://. If absent, respond with \"Company Website: Not Found.\" 3. First Column Name: Identify and return the name of the first column from the first items table. If no table is present, respond with \"First Column Name: Not Found.\" 4. Third Column Name: Provide the name of the third column from the first items table. If absent, return \"Third Column Name: Not Found.\" Output each response in this format: \"Field: Value;\". Use a semicolon (;) and a single space to separate fields. Ensure no escape characters like \\r or \\n are included. Concatenate all values into a single line of plain text. If a value is unavailable, format it as \"Field: Not Found;\". Maintain this structure consistently, with each field appearing once and exactly one semicolon at the end of the result. Example Output: Company Name: Example Inc; Company Website: www.example.com; First Column Name: Price; Third Column Name: Shipped;`;
 
   const [inputValue, setInputValue] = useState(defaultText);
+  const [showModal, setShowModal] = useState(false); // State to control modal visibility
+  const [parserId, setParserId] = useState("");
+
+  const [templateName, setTemplateName] = useState("");
+  const [textToMatchInTemplate, setTextToMatchInTemplate] = useState("");
+
+  const [isModalOpen, setIsModalOpen] = useState(false); // Track modal state
+  const [dbTableFileNameColumn, setDbTableFileNameColumn] = useState("");
+  const [orgId, setOrgId] = useState("");
+  console.log(orgId, setOrgId);
+  console.log("dbtable", dbTableFileNameColumn);
+
+  const [parserName, setParserName] = useState("");
+  const [databaseTableName, setDatabaseTableName] = useState("");
 
   const [loading, setLoading] = useState(false);
   console.log("loading", loading);
@@ -25,6 +40,7 @@ const Prompt = () => {
   const prevTraceIdsStateRef = useRef(null);
   const [hasToastShown, setHasToastShown] = useState(false);
   const [enableDownload, setEnableDownload] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const uploadedFiles = useSelector((state) => {
     return state?.file?.files;
@@ -61,78 +77,6 @@ const Prompt = () => {
     if (!data) return null;
     return MD5(data.toLowerCase()).toString(); // Convert to lowercase before generating MD5 hash
   };
-
-  // useEffect(() => {
-  //   const checkTraceStatus = async () => {
-  //     // Create a function to check a single trace ID
-  //     const checkSingleTraceId = async (traceId) => {
-  //       let status = "in_progress"; // Initial status
-
-  //       while (status === "in_progress") {
-  //         try {
-  //           const response = await fetch(
-  //             `${ENDPOINTS.TRACE_ID(traceId)}`,
-
-  //             {
-  //               method: "GET",
-  //               headers: {
-  //                 Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
-  //               },
-  //             }
-  //           );
-
-  //           const data = await response.json();
-
-  //           setTraceIdStatus((prevState) => ({
-  //             ...prevState,
-  //             [traceId]: data, // Store status of the traceId
-  //           }));
-  //           setTraceIdsResponse((prevState) => ({
-  //             ...prevState,
-  //             [traceId]: data,
-  //           }));
-  //           // If status is fulfilled, remove the trace ID from the list
-  //           if (data.status === "fulfilled") {
-  //             status = "fulfilled";
-  //             setTraceIds((prevState) =>
-  //               prevState.filter((id) => id !== traceId)
-  //             );
-  //           } else if (data.status === "failed") {
-  //             // If status is failed, remove the trace ID from the list
-  //             status = "failed";
-  //             setTraceIds((prevState) =>
-  //               prevState.filter((id) => id !== traceId)
-  //             );
-  //             console.log(`Trace ID ${traceId} has failed.`);
-  //           } else {
-  //             // If status is in_progress, continue checking
-  //             console.log(`Trace ID ${traceId} is still in progress.`);
-  //           }
-  //         } catch (error) {
-  //           console.error(`Error checking trace ID ${traceId}:`, error);
-  //         }
-
-  //         // Wait for 15 seconds before checking again
-  //         await new Promise((resolve) => setTimeout(resolve, 30000));
-  //       }
-  //     };
-
-  //     // Create an array of promises to check the trace IDs concurrently
-  //     const promises = [];
-  //     for (let i = 0; i < traceIdsState.length; i++) {
-  //       promises.push(checkSingleTraceId(traceIdsState[i]));
-  //     }
-
-  //     // Limit concurrency by only running `maxConcurrentRequests` at once
-  //     while (promises.length > 0) {
-  //       await Promise.all(promises.splice(0, 5)); // Limit to 5 concurrent requests at a time
-  //     }
-  //   };
-
-  //   if (traceIdsState.length > 0) {
-  //     checkTraceStatus();
-  //   }
-  // }, [traceIdsState, setTraceIdsResponse]);
 
   const inProgressTraceIds = useRef(new Set()); // Tracks trace IDs in progress
 
@@ -219,91 +163,6 @@ const Prompt = () => {
       checkTraceStatus();
     }
   }, [traceIdsState, setTraceIdsResponse, setTraceIds]);
-
-  // const handleSubmit = async () => {
-  //   const traceIdsList = []; // Temporary array to collect all trace IDs.
-
-  //   // Validate inputs
-  //   if (!inputValue.trim()) {
-  //     toast.error("Please enter a valid prompt before executing.", {
-  //       className: "bg-red-100 text-red-600",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "🚨",
-  //     });
-  //     return;
-  //   }
-
-  //   if (!Array.isArray(uploadedFiles) || uploadedFiles.length === 0) {
-  //     toast.error("Please upload at least one valid file before executing.", {
-  //       className: "bg-red-100 text-red-600",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "🚨",
-  //     });
-  //     return;
-  //   }
-
-  //   // Set loading state before starting the loop to disable button
-  //   setLoading(true);
-
-  //   try {
-  //     // Iterate over each file and make an API call for each one
-  //     for (const file of uploadedFiles) {
-  //       const formData = new FormData();
-
-  //       if (!(file instanceof File)) {
-  //         console.error("The file object is not a valid File instance");
-  //         return;
-  //       }
-
-  //       formData.append("files", file); // Append the File object itself
-  //       formData.append("prompt", inputValue);
-
-  //       // Debugging: Log the FormData contents to ensure correct structure
-  //       for (const [key, value] of formData.entries()) {
-  //         console.log(`${key}:`, value);
-  //       }
-
-  //       // API request
-  //       const response = await fetch(`${ENDPOINTS.QNA_CONVERSATION_ASYNC}`, {
-  //         method: "POST",
-  //         headers: {
-  //           Authorization:
-  //             "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
-  //         },
-  //         body: formData, // Send the FormData object in the request body
-  //       });
-
-  //       if (!response.ok) {
-  //         throw new Error(`Failed to upload file: ${file.name}`);
-  //       }
-
-  //       const result = await response.json();
-
-  //       if (result && result.trace_id) {
-  //         traceIdsList.push(result.trace_id); // Add to the temporary array
-  //       }
-  //       console.log(`Success for file ${file.name}:`, result);
-  //     }
-  //   } catch (error) {
-  //     console.error(`Error:`, error.message);
-  //     toast.error(`${error.message}`, {
-  //       className: "bg-green-100 text-white",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "🚀",
-  //     });
-  //   } finally {
-  //     // After all files have been processed, update state and stop loading
-  //     setTraceIds((prevState) => [...prevState, ...traceIdsList]);
-  //     setLoading(false); // Ensure loading is set to false after the loop ends
-  //     console.log("All trace IDs:", traceIdsList);
-  //   }
-  // };
 
   const handleSubmit = async () => {
     const traceIdsList = []; // Temporary array to collect all trace IDs.
@@ -426,6 +285,178 @@ const Prompt = () => {
     XLSX.writeFile(wb, "trace_ids_response.xlsx");
   };
 
+  const handleModalClose = () => {
+    setShowModal(false); // Close the modal when 'Close' is clicked
+  };
+
+  const handleModalOpen = () => {
+    setShowModal(true); // Open the modal when 'Onboard Templates' is clicked
+  };
+
+  useEffect(() => {
+    const storedParserId = localStorage.getItem("parserId");
+    setParserId(storedParserId);
+  }, []); // No dependencies needed since localStorage.getItem() does not trigger re-renders
+
+  const handleInsertParser = async () => {
+    if (!parserId || !parserId.trim()) {
+      toast.error("Please enter a valid Parser ID.", {
+        className: "bg-red-100 text-red-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "🚨",
+      });
+      return;
+    }
+
+    if (!templateName || !templateName.trim()) {
+      toast.error("Please enter a valid Template Name.", {
+        className: "bg-red-100 text-red-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "🚨",
+      });
+      return;
+    }
+
+    if (!textToMatchInTemplate || !textToMatchInTemplate.trim()) {
+      toast.error("Please enter valid matching text for the template.", {
+        className: "bg-red-100 text-red-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "🚨",
+      });
+      return;
+    }
+
+    const payload = {
+      parserId,
+      templateName,
+      textToMatchInTemplate,
+    };
+
+    try {
+      setIsSubmitting(true); // Disable button while request is in progress
+
+      const response = await axios.post(
+        `${process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT}/onboard-template`,
+        payload
+      );
+
+      console.log("Template added successfully:", response.data);
+
+      toast.success("Template added successfully!", {
+        className: "bg-green-100 text-green-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "✅",
+      });
+
+      // Reset input fields after success
+      setParserId("");
+      setTemplateName("");
+      setTextToMatchInTemplate("");
+
+      // ✅ Close modal after success
+      setShowModal(false);
+    } catch (err) {
+      console.error("Error adding template:", err);
+      toast.error(`${err?.response?.data?.message}`, {
+        className: "bg-red-100 text-red-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "🚨",
+      });
+    } finally {
+      setIsSubmitting(false); // Re-enable button
+    }
+  };
+
+  const handleCreateParser = async () => {
+    if (!parserName || !parserName.trim()) {
+      toast.error("Please enter a valid Parser Name.", {
+        className: "bg-red-100 text-red-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "🚨",
+      });
+      return;
+    }
+
+    if (!databaseTableName || !databaseTableName.trim()) {
+      toast.error("Please enter a valid Database Table Name.", {
+        className: "bg-red-100 text-red-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "🚨",
+      });
+      return;
+    }
+
+    if (!dbTableFileNameColumn || !dbTableFileNameColumn.trim()) {
+      toast.error("Please enter a valid Table Column Name.", {
+        className: "bg-red-100 text-red-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "🚨",
+      });
+      return;
+    }
+
+    try {
+      setIsSubmitting(true); // Disable button
+
+      const response = await axios.post(
+        `${process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT}/create-parser`,
+        {
+          parserName,
+          databaseTableName,
+          dbTableFileNameColumn,
+        }
+      );
+
+      const { message, parserId } = response.data;
+
+      toast.success(message, {
+        className: "bg-green-100 text-green-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "✅",
+      });
+
+      localStorage.setItem("parserId", parserId);
+      console.log("Parser created with ID:", parserId);
+
+      // Reset input fields
+      setParserName("");
+      setDatabaseTableName("");
+      setDbTableFileNameColumn("");
+
+      // Close modal after success
+      setIsModalOpen(false);
+    } catch (err) {
+      console.error("Error creating parser:", err);
+      toast.error(`${err?.response?.data?.message}`, {
+        className: "bg-red-100 text-red-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "🚨",
+      });
+    } finally {
+      setIsSubmitting(false); // Re-enable button
+    }
+  };
+
   return (
     <div className="flex flex-col justify-center items-center w-full">
       <div className="flex-grow mb-4 overflow-hidden w-full">
@@ -449,17 +480,141 @@ const Prompt = () => {
         {loading ? "Executing..." : "Execute"}
       </button>
       {Object.keys(traceIdsResponse).length > 0 && (
-        <button
-          disabled={enableDownload}
-          onClick={() => downloadExcel(traceIdsResponse)}
-          className={`mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md ${
-            enableDownload
-              ? "bg-green-500 cursor-not-allowed"
-              : "bg-green-700 hover:bg-green-600"
-          }`}
-        >
-          Download Excel File
-        </button>
+        <>
+          <div></div>
+          <button
+            disabled={enableDownload}
+            onClick={() => downloadExcel(traceIdsResponse)}
+            className={`mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md ${
+              enableDownload
+                ? "bg-green-500 cursor-not-allowed"
+                : "bg-green-700 hover:bg-green-600"
+            }`}
+          >
+            Download Excel File
+          </button>
+          {/* onclick of this button you need to trigger a SP and it will give you a ID  */}
+          <button
+            disabled={enableDownload}
+            onClick={() => setIsModalOpen(true)}
+            className={`mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md ${
+              enableDownload
+                ? "bg-blue-500 cursor-not-allowed"
+                : "bg-blue-700 hover:bg-blue-600"
+            }`}
+          >
+            Create Parser
+          </button>
+          <button
+            disabled={enableDownload}
+            onClick={handleModalOpen}
+            className={`mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md ${
+              enableDownload
+                ? "bg-yellow-500 cursor-not-allowed"
+                : "bg-yellow-700 hover:bg-yellow-600"
+            }`}
+          >
+            Onboard Templates
+          </button>
+        </>
+      )}
+      {isModalOpen && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center">
+          <div className="bg-white p-6 rounded-md shadow-lg w-96">
+            <h2 className="text-xl mb-4">Enter Parser Details</h2>
+
+            {/* Parser Name Input */}
+            <input
+              type="text"
+              value={parserName}
+              onChange={(e) => setParserName(e.target.value)}
+              className="border border-gray-300 p-2 rounded-md w-full mb-4"
+              placeholder="Enter parser name"
+            />
+
+            {/* Database Table Name Input */}
+            <input
+              type="text"
+              value={databaseTableName}
+              onChange={(e) => setDatabaseTableName(e.target.value)}
+              className="border border-gray-300 p-2 rounded-md w-full mb-4"
+              placeholder="Enter parser database table name"
+            />
+
+            {/* DB Table File Name Column Input */}
+            <input
+              type="text"
+              value={dbTableFileNameColumn}
+              onChange={(e) => setDbTableFileNameColumn(e.target.value)}
+              className="border border-gray-300 p-2 rounded-md w-full mb-4"
+              placeholder="Enter file name database column"
+            />
+
+            <div className="flex justify-between">
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="bg-gray-500 text-white py-2 px-4 rounded-md"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleCreateParser}
+                className={`bg-blue-700 text-white py-2 px-4 rounded-md ${
+                  isSubmitting ? "opacity-50 cursor-not-allowed" : ""
+                }`}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? "Processing..." : "Create Parser"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showModal && (
+        <div className="fixed inset-0 flex items-center justify-center z-50 bg-gray-800 bg-opacity-50">
+          <div className="bg-white p-6 rounded-md shadow-lg w-1/3">
+            <h3 className="text-lg font-bold mb-4">Enter Template Details</h3>
+            <input
+              type="text"
+              value={parserId}
+              onChange={(e) => setParserId(e.target.value)}
+              className="w-full p-2 border border-gray-300 rounded-md mb-4"
+              placeholder="Enter Parser ID"
+            />
+            <input
+              type="text"
+              value={templateName}
+              onChange={(e) => setTemplateName(e.target.value)}
+              className="w-full p-2 border border-gray-300 rounded-md mb-4"
+              placeholder="Enter Template Name"
+            />
+            <input
+              type="text"
+              value={textToMatchInTemplate}
+              onChange={(e) => setTextToMatchInTemplate(e.target.value)}
+              className="w-full p-2 border border-gray-300 rounded-md mb-4"
+              placeholder="Enter Text to Match in Template"
+            />
+            <div className="flex justify-between">
+              <button
+                onClick={handleModalClose}
+                className="bg-gray-500 text-white py-2 px-4 rounded-md"
+              >
+                Close
+              </button>
+              <button
+                onClick={handleInsertParser}
+                className={`bg-blue-700 text-white py-2 px-4 rounded-md ${
+                  isSubmitting ? "opacity-50 cursor-not-allowed" : ""
+                }`}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? "Processing..." : "Onboard Template"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
