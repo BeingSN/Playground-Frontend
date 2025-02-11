@@ -290,13 +290,18 @@ const Prompt = () => {
   };
 
   const handleModalOpen = () => {
-    setShowModal(true); // Open the modal when 'Onboard Templates' is clicked
+    const storedParserId = localStorage.getItem("parserId") || "";
+    console.log("Setting parserId in input field:", storedParserId);
+    setParserId(storedParserId); // Ensure input gets updated
+    setShowModal(true); // Open modal
   };
 
   useEffect(() => {
-    const storedParserId = localStorage.getItem("parserId");
-    setParserId(storedParserId);
-  }, []); // No dependencies needed since localStorage.getItem() does not trigger re-renders
+    if (showModal) {
+      const storedParserId = localStorage.getItem("parserId") || "";
+      setParserId(storedParserId);
+    }
+  }, [showModal]); // Runs every time modal opens
 
   const handleInsertParser = async () => {
     if (!parserId || !parserId.trim()) {
@@ -332,10 +337,22 @@ const Prompt = () => {
       return;
     }
 
+    if (!inputValue || !inputValue.trim()) {
+      toast.error("Please enter a valid Template Prompt.", {
+        className: "bg-red-100 text-red-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "🚨",
+      });
+      return;
+    }
+
     const payload = {
       parserId,
       templateName,
       textToMatchInTemplate,
+      template_prompt: inputValue, // Ensure inputValue is passed as template_prompt
     };
 
     try {
@@ -360,6 +377,7 @@ const Prompt = () => {
       setParserId("");
       setTemplateName("");
       setTextToMatchInTemplate("");
+      setInputValue(""); // Clear the inputValue as well
 
       // ✅ Close modal after success
       setShowModal(false);
