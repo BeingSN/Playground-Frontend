@@ -377,7 +377,6 @@ const Prompt = () => {
       setParserId("");
       setTemplateName("");
       setTextToMatchInTemplate("");
-      setInputValue(""); // Clear the inputValue as well
 
       // ✅ Close modal after success
       setShowModal(false);
