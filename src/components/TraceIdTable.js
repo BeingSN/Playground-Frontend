@@ -11,6 +11,7 @@ import { Tooltip } from "react-tooltip";
 import JsonModal from "./Modals/JsonModal";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import { GlobalStateContext } from "../Context/appContext";
+import { RxCross2 } from "react-icons/rx"; // Using Radix Icons' cross
 
 const TraceIdTable = ({
   index,
@@ -704,8 +705,17 @@ const TraceIdTable = ({
 
   return (
     <div className="trace-id-table mt-10 p-4 border rounded-md shadow">
-      <div className="flex flex-col items-center justify-center">
-        <div className="flex flex-col justify-center items-center gap-6 ">
+      <div className="relative flex flex-col items-center justify-center">
+        {/* Cross Icon (Close Button) at the Top-Right */}
+        <button
+          onClick={() => handleClear(index, traceId)}
+          className="absolute top-2 right-2 text-red-500 hover:text-red-700"
+        >
+          <RxCross2 className="w-7 h-7" /> {/* Adjust size with w-6 h-6 */}
+        </button>
+
+        {/* Centered Content */}
+        <div className="flex flex-col justify-center items-center gap-6">
           <h3 className="font-bold text-lg">
             <div
               className={`flex ${
@@ -735,6 +745,8 @@ const TraceIdTable = ({
             Step: {step}
           </h3>
         </div>
+
+        {/* Status Section */}
         <div className="status mt-6 flex flex-col items-center justify-center">
           <span
             className={`status-text capitalize ${

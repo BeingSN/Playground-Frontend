@@ -411,11 +411,18 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
     }
 
     if (duplicateColumns.size > 0) {
-      const duplicateColumnsList = Array.from(duplicateColumns).join(", ");
-      setInvalidColumns([
-        `Duplicate columns found with column name: ${duplicateColumnsList}. All columns should be unique.`,
-      ]);
-      return;
+      const filteredDuplicates = Array.from(duplicateColumns).filter(
+        (col) => col.toLowerCase() !== "metadata"
+      );
+
+      if (filteredDuplicates.length > 0) {
+        setInvalidColumns([
+          `Duplicate columns found with column name: ${filteredDuplicates.join(
+            ", "
+          )}. All columns should be unique, except for 'metadata'.`,
+        ]);
+        return;
+      }
     }
 
     let sqlQueries = [];
