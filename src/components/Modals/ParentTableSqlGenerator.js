@@ -381,7 +381,11 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
         emptyColumns.push(queryItem.column);
       }
 
-      if (seenColumns.has(queryItem.column)) {
+      // Ignore 'metadata' columns when checking for duplicates
+      if (
+        queryItem.column.toLowerCase() !== "metadata" &&
+        seenColumns.has(queryItem.column)
+      ) {
         duplicateColumns.add(queryItem.column);
       } else {
         seenColumns.add(queryItem.column);
@@ -392,7 +396,12 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
           if (!child.column || child.column.trim() === "") {
             emptyColumns.push(child.column);
           }
-          if (seenColumns.has(child.column)) {
+
+          // Ignore 'metadata' columns when checking for duplicates
+          if (
+            child.column.toLowerCase() !== "metadata" &&
+            seenColumns.has(child.column)
+          ) {
             duplicateColumns.add(child.column);
           } else {
             seenColumns.add(child.column);
@@ -411,18 +420,12 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
     }
 
     if (duplicateColumns.size > 0) {
-      const filteredDuplicates = Array.from(duplicateColumns).filter(
-        (col) => col.toLowerCase() !== "metadata"
-      );
-
-      if (filteredDuplicates.length > 0) {
-        setInvalidColumns([
-          `Duplicate columns found with column name: ${filteredDuplicates.join(
-            ", "
-          )}. All columns should be unique, except for 'metadata'.`,
-        ]);
-        return;
-      }
+      setInvalidColumns([
+        `Duplicate columns found: ${Array.from(duplicateColumns).join(
+          ", "
+        )}. All columns should be unique, except for 'metadata'.`,
+      ]);
+      return;
     }
 
     let sqlQueries = [];
