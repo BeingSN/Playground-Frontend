@@ -28,6 +28,8 @@ const TraceIdTable = ({
 }) => {
   // State Management
 
+  console.log("status", status);
+
   const [items, setItems] = useState([
     {
       prompt: "",
@@ -722,12 +724,14 @@ const TraceIdTable = ({
     <div className="trace-id-table mt-10 p-4 border rounded-md shadow">
       <div className="relative flex flex-col items-center justify-center">
         {/* Cross Icon (Close Button) at the Top-Right */}
-        <button
-          onClick={() => handleClear(index, traceId)}
-          className="absolute top-2 right-2 text-red-500 hover:text-red-700"
-        >
-          <RxCross2 className="w-7 h-7" /> {/* Adjust size with w-6 h-6 */}
-        </button>
+        {(status === "fulfilled" || status === "failed") && (
+          <button
+            onClick={() => handleClear(index, traceId)}
+            className="absolute top-2 right-2 text-red-500 hover:text-red-700"
+          >
+            <RxCross2 className="w-7 h-7" />
+          </button>
+        )}
 
         {/* Centered Content */}
         <div className="flex flex-col justify-center items-center gap-6">
