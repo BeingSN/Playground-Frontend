@@ -11,7 +11,7 @@ import { Tooltip } from "react-tooltip";
 import JsonModal from "./Modals/JsonModal";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import { GlobalStateContext } from "../Context/appContext";
-import { RxCross2 } from "react-icons/rx"; // Using Radix Icons' cross
+import { RxCross2 } from "react-icons/rx";
 
 const TraceIdTable = ({
   index,

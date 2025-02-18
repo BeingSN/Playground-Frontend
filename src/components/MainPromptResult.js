@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import JsonModal from "./Modals/JsonModal";
+import { RxCross2 } from "react-icons/rx";
 
 const MainPromptResult = ({
   traceId,
@@ -10,6 +11,8 @@ const MainPromptResult = ({
   fulfilledData,
   md5Hash,
   data, // Receiving the MD5 hash directly from parent
+  index,
+  setTraceIdsResponse,
 }) => {
   const [currentStatus, setCurrentStatus] = useState(status);
   const [currentValue, setCurrentValue] = useState(value);
@@ -60,6 +63,17 @@ const MainPromptResult = ({
     }
   };
 
+  const handleClear = (index) => {
+    setTraceIdsResponse((prev) => {
+      const newData = { ...prev };
+      const keys = Object.keys(newData);
+      const keyToRemove = keys[index];
+      if (keyToRemove) {
+        delete newData[keyToRemove];
+      }
+      return newData;
+    });
+  };
   const statusClasses = "text-yellow-600";
   const fulfilledStatusClasses = "text-green-600";
   const cardBackground = "bg-white";
@@ -123,7 +137,7 @@ const MainPromptResult = ({
               </div>
               <button
                 onClick={() => handleViewJson(data, traceId)}
-                className="px-4 py-2 bg-purple-500 text-white rounded-md"
+                className="px-3 py-2 bg-purple-500 text-white rounded-md"
               >
                 View JSON
               </button>
@@ -151,11 +165,23 @@ const MainPromptResult = ({
       <div className={`p-6 ${cardBackground} rounded-lg shadow-lg mb-6`}>
         <div className="space-y-2">
           {/* File Section */}
-          <div className="flex items-center">
-            <h2 className={`text-sm font-semibold ${textColor}`}>
-              <strong>File:</strong>
-            </h2>
-            <div className="text-sm text-gray-600 mx-2">{renderFileName()}</div>
+          <div className="relative flex justify-between">
+            <div>
+              <h2 className={`text-sm font-semibold ${textColor}`}>
+                <strong>File:</strong>
+              </h2>
+              <div className="text-sm text-gray-600 mx-2">
+                {renderFileName()}
+              </div>
+            </div>
+            <div>
+              <button
+                onClick={() => handleClear(index)}
+                className="text-red-500 hover:text-red-700"
+              >
+                <RxCross2 className="w-6 h-6" />
+              </button>
+            </div>
           </div>
 
           {/* Status Section */}
@@ -197,7 +223,7 @@ const MainPromptResult = ({
               </div>
               <button
                 onClick={() => handleViewJson(data, traceId)}
-                className="px-4 py-2 bg-purple-500 text-white rounded-md"
+                className="px-3 py-2 bg-purple-500 text-white rounded-md"
               >
                 View Json
               </button>

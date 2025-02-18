@@ -12,7 +12,8 @@ const MainsResult = () => {
   const [loading, setLoading] = useState(false);
   console.log(loading, setLoading);
 
-  const { traceIdsResponse } = useContext(GlobalStateContext);
+  const { traceIdsResponse, setTraceIdsResponse } =
+    useContext(GlobalStateContext);
   console.log("traceIdResponse", traceIdsResponse);
 
   useEffect(() => {
@@ -82,17 +83,20 @@ const MainsResult = () => {
   return (
     <>
       {Object.entries(traceIdsResponse).map(
-        ([
-          traceId,
-          {
-            status,
-            step,
-            value,
-            files,
-            request_response,
-            request_response_md5,
-          },
-        ]) => {
+        (
+          [
+            traceId,
+            {
+              status,
+              step,
+              value,
+              files,
+              request_response,
+              request_response_md5,
+            },
+          ],
+          index // Get the index from map
+        ) => {
           return (
             <MainPromptResult
               key={traceId}
@@ -104,6 +108,8 @@ const MainsResult = () => {
               fulfilledData={request_response} // Pass the fulfilled data
               md5Hash={request_response_md5} // Pass the MD5 hash
               data={traceIdsResponse}
+              index={index} // Pass the index as a prop
+              setTraceIdsResponse={setTraceIdsResponse}
             />
           );
         }
