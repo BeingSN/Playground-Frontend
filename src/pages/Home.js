@@ -12,9 +12,12 @@ import {
   faChevronLeft,
   faChevronRight,
   faFilePdf,
+  faPenNib,
 } from "@fortawesome/free-solid-svg-icons";
 import SplitPdf from "../components/SplitPdf";
 import { GlobalStateContext } from "../Context/appContext";
+import FreeForm from "./FreeForm";
+import FreeFormPrompt from "../components/FreeFormPrompt";
 
 const Home = () => {
   const [activeTab, setActiveTab] = useState("Vendor's Name");
@@ -91,6 +94,17 @@ const Home = () => {
                 className={`cursor-pointer flex items-center ${
                   isSidebarCollapsed ? "justify-center" : ""
                 } space-x-2 p-2 rounded-md ${
+                  activeTab === "Free Form" ? "bg-gray-300 font-bold" : ""
+                }`}
+                onClick={() => handleTabSwitch("Free Form")}
+              >
+                <FontAwesomeIcon icon={faPenNib} />
+                {!isSidebarCollapsed && <span>FreeForm</span>}
+              </li>
+              <li
+                className={`cursor-pointer flex items-center ${
+                  isSidebarCollapsed ? "justify-center" : ""
+                } space-x-2 p-2 rounded-md ${
                   activeTab === "Playground" ? "bg-gray-300 font-bold" : ""
                 }`}
                 onClick={() => handleTabSwitch("Playground")}
@@ -119,6 +133,14 @@ const Home = () => {
                 <UploadFile />
                 <Prompt />
                 <MainsResult />
+              </div>
+            )}
+            {/* FreeForm Page  */}
+            {activeTab === "Free Form" && (
+              <div>
+                <UploadFile />
+                <FreeFormPrompt />
+                <FreeForm />
               </div>
             )}
             {activeTab === "Playground" && (
