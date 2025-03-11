@@ -12,7 +12,7 @@ const FreeFormMainPromptResult = ({
   md5Hash,
   data, // Receiving the MD5 hash directly from parent
   index,
-  setTraceIdsResponse,
+  setFreeFormTraceIdsResponse,
 }) => {
   const [currentStatus, setCurrentStatus] = useState(status);
   const [currentValue, setCurrentValue] = useState(value);
@@ -64,7 +64,7 @@ const FreeFormMainPromptResult = ({
   };
 
   const handleClear = (index) => {
-    setTraceIdsResponse((prev) => {
+    setFreeFormTraceIdsResponse((prev) => {
       const newData = { ...prev };
       const keys = Object.keys(newData);
       const keyToRemove = keys[index];

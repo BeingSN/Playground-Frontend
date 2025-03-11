@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-// import { GlobalStateContext } from "../Context/appContext";
+import React, { useContext, useEffect, useState } from "react";
+import { GlobalStateContext } from "../Context/appContext";
 import { ENDPOINTS } from "../apiConfig";
 import FreeFormMainPromptResult from "./FreeFormMainPromptResult";
 
@@ -12,10 +12,10 @@ const FreeForm = () => {
   const [loading, setLoading] = useState(false);
   console.log(loading, setLoading);
 
-  // const { traceIdsResponse, setTraceIdsResponse } = useContext(GlobalStateContext);
+  const { freeFormtraceIdsResponse, setFreeFormTraceIdsResponse } =
+    useContext(GlobalStateContext);
 
-  const [traceIdsResponse, setTraceIdsResponse] = useState([]);
-  console.log("traceIdResponse", traceIdsResponse);
+  console.log("freeForm data", freeFormtraceIdsResponse);
 
   useEffect(() => {
     const checkTraceStatus = async () => {
@@ -83,7 +83,7 @@ const FreeForm = () => {
 
   return (
     <>
-      {Object.entries(traceIdsResponse).map(
+      {Object.entries(freeFormtraceIdsResponse).map(
         (
           [
             traceId,
@@ -96,7 +96,7 @@ const FreeForm = () => {
               request_response_md5,
             },
           ],
-          index // Get the index from map
+          index
         ) => {
           return (
             <FreeFormMainPromptResult
@@ -108,9 +108,9 @@ const FreeForm = () => {
               file={files}
               fulfilledData={request_response} // Pass the fulfilled data
               md5Hash={request_response_md5} // Pass the MD5 hash
-              data={traceIdsResponse}
+              data={freeFormtraceIdsResponse}
               index={index} // Pass the index as a prop
-              setTraceIdsResponse={setTraceIdsResponse}
+              setFreeFormTraceIdsResponse={setFreeFormTraceIdsResponse}
             />
           );
         }

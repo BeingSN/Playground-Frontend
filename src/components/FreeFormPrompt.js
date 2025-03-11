@@ -30,10 +30,13 @@ const FreeFormPrompt = () => {
     return state?.file?.files;
   });
 
-  const { traceIdsResponse, setTraceIdsResponse } =
+  // const { traceIdsResponse, setTraceIdsResponse } =
+  //   useContext(GlobalStateContext);
+
+  const { freeFormtraceIdsResponse, setFreeFormTraceIdsResponse } =
     useContext(GlobalStateContext);
 
-  console.log("response", traceIdsResponse);
+  console.log("response", freeFormtraceIdsResponse);
 
   useEffectAfterInitialRender(() => {
     // Only show toast if traceIdsState becomes empty and if it wasn't already shown
@@ -170,7 +173,7 @@ const FreeFormPrompt = () => {
             const updatedData = { ...data, request_response_md5: md5Hash };
 
             // Update traceIdResponse state
-            setTraceIdsResponse((prevState) => ({
+            setFreeFormTraceIdsResponse((prevState) => ({
               ...prevState,
               [traceId]: updatedData,
             }));
@@ -216,7 +219,7 @@ const FreeFormPrompt = () => {
     if (traceIdsState.length > 0) {
       checkTraceStatus();
     }
-  }, [traceIdsState, setTraceIdsResponse, setTraceIds]);
+  }, [traceIdsState, setFreeFormTraceIdsResponse, setTraceIds]);
 
   // const handleSubmit = async () => {
   //   const traceIdsList = []; // Temporary array to collect all trace IDs.
@@ -400,7 +403,7 @@ const FreeFormPrompt = () => {
 
   const downloadExcel = () => {
     // Prepare the data for Excel export
-    const data = Object.entries(traceIdsResponse).map(
+    const data = Object.entries(freeFormtraceIdsResponse).map(
       ([
         traceId,
         { status, step, value, files, request_response, request_response_md5 },
@@ -447,10 +450,10 @@ const FreeFormPrompt = () => {
       >
         {loading ? "Executing..." : "Execute"}
       </button>
-      {Object.keys(traceIdsResponse).length > 0 && (
+      {Object.keys(freeFormtraceIdsResponse).length > 0 && (
         <button
           disabled={enableDownload}
-          onClick={() => downloadExcel(traceIdsResponse)}
+          onClick={() => downloadExcel(freeFormtraceIdsResponse)}
           className={`mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md ${
             enableDownload
               ? "bg-green-500 cursor-not-allowed"

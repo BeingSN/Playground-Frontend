@@ -5,6 +5,7 @@ export const GlobalStateContext = createContext();
 
 export const GlobalStateProvider = ({ children }) => {
   const [traceIdsResponse, setTraceIdsResponse] = useState([]);
+  const [freeFormtraceIdsResponse, setFreeFormTraceIdsResponse] = useState([]);
 
   const [secondaryFiles, setSecondaryFiles] = useState([]);
   const [activeTabName, setActiveTabName] = useState("Vendor's Name");
@@ -28,6 +29,8 @@ export const GlobalStateProvider = ({ children }) => {
         deleteSecondaryFile,
         activeTabName,
         setActiveTabName,
+        freeFormtraceIdsResponse,
+        setFreeFormTraceIdsResponse,
       }}
     >
       {children}
