@@ -94,6 +94,7 @@ const FreeForm = () => {
               files,
               request_response,
               request_response_md5,
+              estimated_time,
             },
           ],
           index
@@ -111,6 +112,7 @@ const FreeForm = () => {
               data={freeFormtraceIdsResponse}
               index={index} // Pass the index as a prop
               setFreeFormTraceIdsResponse={setFreeFormTraceIdsResponse}
+              estimated_time={estimated_time}
             />
           );
         }

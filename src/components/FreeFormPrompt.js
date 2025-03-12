@@ -15,7 +15,7 @@ const FreeFormPrompt = () => {
   const [inputValue, setInputValue] = useState(defaultText);
 
   const [loading, setLoading] = useState(false);
-  console.log("loading", loading);
+
   const [traceIdsState, setTraceIds] = useState([]);
 
   const [traceIdStatus, setTraceIdStatus] = useState({});
@@ -452,15 +452,14 @@ const FreeFormPrompt = () => {
       </button>
       {Object.keys(freeFormtraceIdsResponse).length > 0 && (
         <button
-          disabled={enableDownload}
           onClick={() => downloadExcel(freeFormtraceIdsResponse)}
           className={`mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md ${
-            enableDownload
-              ? "bg-green-500 cursor-not-allowed"
-              : "bg-green-700 hover:bg-green-600"
+            enableDownload ? "bg-yellow-600" : "bg-green-700 hover:bg-green-600"
           }`}
         >
-          Download Excel File
+          {enableDownload
+            ? "Requests In Progress... Download Excel Anyway"
+            : "Download Excel File"}
         </button>
       )}
     </div>

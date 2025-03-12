@@ -25,6 +25,7 @@ const TraceIdTable = ({
   traceIdResponse,
   setTraceIdResponse,
   data,
+  estimated_time,
 }) => {
   // State Management
 
@@ -766,6 +767,7 @@ const TraceIdTable = ({
         </div>
 
         {/* Status Section */}
+
         <div className="status mt-6 flex flex-col items-center justify-center">
           <span
             className={`status-text capitalize ${
@@ -778,8 +780,34 @@ const TraceIdTable = ({
           >
             {status === "in_progress" ? "Processing..." : status}
           </span>
+
+          {/* Show Trace ID and Estimated Completion Time if in progress */}
           {status === "in_progress" && (
-            <div className="mt-4 text-sm text-gray-500">TraceId: {traceId}</div>
+            <div className="mt-4 flex flex-col gap-5 items-center text-sm text-gray-500">
+              <div className="text-black font-medium">
+                <strong className="text-base text-gray-800">Trace ID:</strong>
+                <span className="ml-1">{traceId}</span>
+              </div>
+              {estimated_time?.estimated_execution_time_utc && (
+                <div className="text-black font-medium">
+                  <strong className="text-base text-gray-800">
+                    Est. Completion:
+                  </strong>
+                  <span className="ml-1">
+                    {new Date(
+                      estimated_time.estimated_execution_time_utc
+                    ).toLocaleString(undefined, {
+                      timeZone:
+                        Intl.DateTimeFormat().resolvedOptions().timeZone, // User's local time zone
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      second: "2-digit",
+                      hour12: true, // 12-hour format
+                    })}
+                  </span>
+                </div>
+              )}
+            </div>
           )}
         </div>
       </div>
