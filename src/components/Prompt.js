@@ -10,7 +10,36 @@ import * as XLSX from "xlsx"; // Import xlsx
 
 const Prompt = () => {
   // eslint-disable-next-line no-useless-escape
-  const defaultText = `As an expert in Optical Character Recognition (OCR) and invoice template identification, your task is to analyze the provided invoice and accurately respond to the queries based solely on the first page and first table. Deliver precise and concise answers for each question: 1. Company Name: Extract the primary company name from the first line of text or logo, omitting any taglines, slogans, or additional descriptive text in subsequent lines. If the name spans multiple lines, use only the first line. If not found, state \"Company Name: Not Found.\" Use consistent extraction methods based on positional and structural cues for similar templates. 2. Company Website: Report the website address, including any prefixes like www., http://, or https://. If absent, respond with \"Company Website: Not Found.\" 3. First Column Name: Identify and return the name of the first column from the first items table. If no table is present, respond with \"First Column Name: Not Found.\" 4. Third Column Name: Provide the name of the third column from the first items table. If absent, return \"Third Column Name: Not Found.\" Output each response in this format: \"Field: Value;\". Use a semicolon (;) and a single space to separate fields. Ensure no escape characters like \\r or \\n are included. Concatenate all values into a single line of plain text. If a value is unavailable, format it as \"Field: Not Found;\". Maintain this structure consistently, with each field appearing once and exactly one semicolon at the end of the result. Example Output: Company Name: Example Inc; Company Website: www.example.com; First Column Name: Price; Third Column Name: Shipped;`;
+  const defaultText = `As an expert in Optical Character Recognition (OCR) and invoice template identification, your task is to analyze the provided invoice image and accurately extract key details exclusively from the first page and the first table. For each of the following queries, deliver a precise and concise answer:
+
+  1. Company Name:
+
+     - Extract the primary company name from the first line of text or from the company logo.
+     - Omit any taglines, slogans, or additional descriptive text that may appear in subsequent lines.
+     - If the name spans multiple lines, use only the first line.
+     - If the company name is not found, return "Not Found" for this field.
+  
+  2. Company Website:
+  
+     - Extract the website address, including any prefixes such as "www.", "http://", or "https://".
+     - If no website is present, return "Not Found" for this field.
+  
+  3. First Column Name:
+  
+     - Identify and return the name of the first column from the first items table on the invoice.
+     - If no table is present, return "Not Found" for this field.
+  
+  Output Format:
+  
+  Return the results in a single JSON object with the following keys: "company_name", "company_website" and "first_column_name". For example:
+  
+  {
+    "company_name": "Example",
+    "company_website": "www.example.com",
+    "first_column_name": "Price"
+  }
+    
+If a value is unavailable for any field, the corresponding key should have the value "Not Found". Ensure that all extraction is performed using only the information on the first page and the first table, and maintain consistent extraction methods based on positional and structural cues across similar templates.`;
 
   const [inputValue, setInputValue] = useState(defaultText);
 

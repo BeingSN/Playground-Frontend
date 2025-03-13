@@ -88,7 +88,7 @@ const Home = () => {
                 onClick={() => handleTabSwitch("Vendor's Name")}
               >
                 <FontAwesomeIcon icon={faUser} />
-                {!isSidebarCollapsed && <span>Vendor's Name</span>}
+                {!isSidebarCollapsed && <span>Vendor Identifier</span>}
               </li>
               <li
                 className={`cursor-pointer flex items-center ${
