@@ -1374,7 +1374,15 @@ const PromptResultTable = () => {
 
         {/* Trace ID Display */}
         {traceIdResponse.map(({ traceId, data }, index) => {
-          const { status, value, request_response, query, files, step } = data;
+          const {
+            status,
+            value,
+            request_response,
+            query,
+            files,
+            step,
+            estimated_time,
+          } = data;
           const fulfilledData =
             status === "fulfilled" && request_response?.result?.response;
 
@@ -1392,6 +1400,7 @@ const PromptResultTable = () => {
               traceIdResponse={traceIdResponse}
               setTraceIdResponse={setTraceIdResponse}
               data={data}
+              estimated_time={estimated_time}
             />
           );
         })}

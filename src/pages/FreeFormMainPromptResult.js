@@ -13,6 +13,7 @@ const FreeFormMainPromptResult = ({
   data, // Receiving the MD5 hash directly from parent
   index,
   setFreeFormTraceIdsResponse,
+  estimated_time,
 }) => {
   const [currentStatus, setCurrentStatus] = useState(status);
   const [currentValue, setCurrentValue] = useState(value);
@@ -94,6 +95,23 @@ const FreeFormMainPromptResult = ({
               <strong>File:</strong>
             </h2>
             <div className="text-sm text-gray-600">{renderFileName()}</div>
+
+            {estimated_time?.estimated_execution_time_utc && (
+              <div className="text-xs font-bold text-gray-800">
+                <strong className="mr-2">Est. Completion:</strong>
+                <span>
+                  {new Date(
+                    estimated_time.estimated_execution_time_utc
+                  ).toLocaleString(undefined, {
+                    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, // User's local time zone
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit",
+                    hour12: true, // Set to false for 24-hour format
+                  })}
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Status Section */}

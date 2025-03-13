@@ -49,7 +49,7 @@ const Prompt = () => {
         theme: "colored",
         icon: "✅",
       });
-      setHasToastShown(true); // Set flag to true to prevent showing toast again
+      setHasToastShown(true);
       setEnableDownload(false);
     }
 
@@ -372,7 +372,7 @@ const Prompt = () => {
           const result = await response.json();
 
           if (result && result.trace_id) {
-            traceIdsList.push(result.trace_id); // Add trace ID
+            traceIdsList.push(result.trace_id);
           }
 
           console.log(`Success for file ${file.name}:`, result);
@@ -437,6 +437,7 @@ const Prompt = () => {
           placeholder="Enter your prompt"
         />
       </div>
+
       <button
         onClick={handleSubmit}
         className={`${
@@ -450,15 +451,14 @@ const Prompt = () => {
       </button>
       {Object.keys(traceIdsResponse).length > 0 && (
         <button
-          disabled={enableDownload}
           onClick={() => downloadExcel(traceIdsResponse)}
           className={`mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md ${
-            enableDownload
-              ? "bg-green-500 cursor-not-allowed"
-              : "bg-green-700 hover:bg-green-600"
+            enableDownload ? "bg-yellow-600" : "bg-green-700 hover:bg-green-600"
           }`}
         >
-          Download Excel File
+          {enableDownload
+            ? "Requests In Progress... Download Excel Anyway"
+            : "Download Excel File"}
         </button>
       )}
     </div>

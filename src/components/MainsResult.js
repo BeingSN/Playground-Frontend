@@ -93,6 +93,7 @@ const MainsResult = () => {
               files,
               request_response,
               request_response_md5,
+              estimated_time,
             },
           ],
           index // Get the index from map
@@ -110,6 +111,7 @@ const MainsResult = () => {
               data={traceIdsResponse}
               index={index} // Pass the index as a prop
               setTraceIdsResponse={setTraceIdsResponse}
+              estimated_time={estimated_time}
             />
           );
         }
