@@ -11,7 +11,36 @@ import axios from "axios";
 
 const Prompt = () => {
   // eslint-disable-next-line no-useless-escape
-  const defaultText = `As an expert in Optical Character Recognition (OCR) and invoice template identification, your task is to analyze the provided invoice and accurately respond to the queries based solely on the first page and first table. Deliver precise and concise answers for each question: 1. Company Name: Extract the primary company name from the first line of text or logo, omitting any taglines, slogans, or additional descriptive text in subsequent lines. If the name spans multiple lines, use only the first line. If not found, state \"Company Name: Not Found.\" Use consistent extraction methods based on positional and structural cues for similar templates. 2. Company Website: Report the website address, including any prefixes like www., http://, or https://. If absent, respond with \"Company Website: Not Found.\" 3. First Column Name: Identify and return the name of the first column from the first items table. If no table is present, respond with \"First Column Name: Not Found.\" 4. Third Column Name: Provide the name of the third column from the first items table. If absent, return \"Third Column Name: Not Found.\" Output each response in this format: \"Field: Value;\". Use a semicolon (;) and a single space to separate fields. Ensure no escape characters like \\r or \\n are included. Concatenate all values into a single line of plain text. If a value is unavailable, format it as \"Field: Not Found;\". Maintain this structure consistently, with each field appearing once and exactly one semicolon at the end of the result. Example Output: Company Name: Example Inc; Company Website: www.example.com; First Column Name: Price; Third Column Name: Shipped;`;
+  const defaultText = `As an expert in Optical Character Recognition (OCR) and invoice template identification, your task is to analyze the provided invoice image and accurately extract key details exclusively from the first page and the first table. For each of the following queries, deliver a precise and concise answer:
+
+  1. Company Name:
+
+     - Extract the primary company name from the first line of text or from the company logo.
+     - Omit any taglines, slogans, or additional descriptive text that may appear in subsequent lines.
+     - If the name spans multiple lines, use only the first line.
+     - If the company name is not found, return "Not Found" for this field.
+  
+  2. Company Website:
+  
+     - Extract the website address, including any prefixes such as "www.", "http://", or "https://".
+     - If no website is present, return "Not Found" for this field.
+  
+  3. First Column Name:
+  
+     - Identify and return the name of the first column from the first items table on the invoice.
+     - If no table is present, return "Not Found" for this field.
+  
+  Output Format:
+  
+  Return the results in a single JSON object with the following keys: "company_name", "company_website" and "first_column_name". For example:
+  
+  {
+    "company_name": "Example",
+    "company_website": "www.example.com",
+    "first_column_name": "Price"
+  }
+    
+If a value is unavailable for any field, the corresponding key should have the value "Not Found". Ensure that all extraction is performed using only the information on the first page and the first table, and maintain consistent extraction methods based on positional and structural cues across similar templates.`;
 
   const [inputValue, setInputValue] = useState(defaultText);
   const [showModal, setShowModal] = useState(false); // State to control modal visibility
@@ -65,7 +94,7 @@ const Prompt = () => {
         theme: "colored",
         icon: "✅",
       });
-      setHasToastShown(true); // Set flag to true to prevent showing toast again
+      setHasToastShown(true);
       setEnableDownload(false);
     }
 
@@ -231,7 +260,7 @@ const Prompt = () => {
           const result = await response.json();
 
           if (result && result.trace_id) {
-            traceIdsList.push(result.trace_id); // Add trace ID
+            traceIdsList.push(result.trace_id);
           }
 
           console.log(`Success for file ${file.name}:`, result);
@@ -485,6 +514,7 @@ const Prompt = () => {
           placeholder="Enter your prompt"
         />
       </div>
+
       <button
         onClick={handleSubmit}
         className={`${
@@ -500,15 +530,16 @@ const Prompt = () => {
         <>
           <div></div>
           <button
-            disabled={enableDownload}
             onClick={() => downloadExcel(traceIdsResponse)}
             className={`mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md ${
               enableDownload
-                ? "bg-green-500 cursor-not-allowed"
+                ? "bg-yellow-600"
                 : "bg-green-700 hover:bg-green-600"
             }`}
           >
-            Download Excel File
+            {enableDownload
+              ? "Requests In Progress... Download Excel Anyway"
+              : "Download Excel File"}
           </button>
           {/* onclick of this button you need to trigger a SP and it will give you a ID  */}
           <button
@@ -535,9 +566,10 @@ const Prompt = () => {
           </button>
         </>
       )}
+
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center">
-          <div className="bg-white p-6 rounded-md shadow-lg w-96">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50 backdrop-blur-xs">
+          <div className="bg-white p-6 rounded-md shadow-lg w-96 relative z-50">
             <h2 className="text-xl mb-4">Enter Parser Details</h2>
 
             {/* Parser Name Input */}
@@ -587,6 +619,57 @@ const Prompt = () => {
           </div>
         </div>
       )}
+
+      {/* <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center">
+          <div className="bg-white p-6 rounded-md shadow-lg w-96">
+            <h2 className="text-xl mb-4">Enter Parser Details</h2> */}
+
+      {/* Parser Name Input */}
+      {/* <input
+              type="text"
+              value={parserName}
+              onChange={(e) => setParserName(e.target.value)}
+              className="border border-gray-300 p-2 rounded-md w-full mb-4"
+              placeholder="Enter parser name"
+            /> */}
+
+      {/* Database Table Name Input */}
+      {/* <input
+              type="text"
+              value={databaseTableName}
+              onChange={(e) => setDatabaseTableName(e.target.value)}
+              className="border border-gray-300 p-2 rounded-md w-full mb-4"
+              placeholder="Enter parser database table name"
+            /> */}
+
+      {/* DB Table File Name Column Input */}
+      {/* <input
+              type="text"
+              value={dbTableFileNameColumn}
+              onChange={(e) => setDbTableFileNameColumn(e.target.value)}
+              className="border border-gray-300 p-2 rounded-md w-full mb-4"
+              placeholder="Enter file name database column"
+            /> */}
+
+      {/* <div className="flex justify-between">
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="bg-gray-500 text-white py-2 px-4 rounded-md"
+              >
+                Cancel
+              </button> */}
+      {/* <button
+                onClick={handleCreateParser}
+                className={`bg-blue-700 text-white py-2 px-4 rounded-md ${
+                  isSubmitting ? "opacity-50 cursor-not-allowed" : ""
+                }`}
+                disabled={isSubmitting}
+              > */}
+      {/* {isSubmitting ? "Processing..." : "Create Parser"} */}
+      {/* </button>
+            </div>
+          </div>
+        </div> */}
 
       {showModal && (
         <div className="fixed inset-0 flex items-center justify-center z-50 bg-gray-800 bg-opacity-50">

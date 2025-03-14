@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import JsonModal from "./Modals/JsonModal";
+import { RxCross2 } from "react-icons/rx";
 
 const MainPromptResult = ({
   traceId,
@@ -10,11 +11,16 @@ const MainPromptResult = ({
   fulfilledData,
   md5Hash,
   data, // Receiving the MD5 hash directly from parent
+  index,
+  setTraceIdsResponse,
+  estimated_time,
 }) => {
   const [currentStatus, setCurrentStatus] = useState(status);
   const [currentValue, setCurrentValue] = useState(value);
   const [currentRequestResponse, setCurrentRequestResponse] =
     useState(fulfilledData);
+
+  console.log("esitmatedTime", estimated_time, traceId);
 
   const [isJsonModalOpen, setIsJsonModalOpen] = useState(false);
   const [jsonData, setJsonData] = useState({});
@@ -60,6 +66,17 @@ const MainPromptResult = ({
     }
   };
 
+  const handleClear = (index) => {
+    setTraceIdsResponse((prev) => {
+      const newData = { ...prev };
+      const keys = Object.keys(newData);
+      const keyToRemove = keys[index];
+      if (keyToRemove) {
+        delete newData[keyToRemove];
+      }
+      return newData;
+    });
+  };
   const statusClasses = "text-yellow-600";
   const fulfilledStatusClasses = "text-green-600";
   const cardBackground = "bg-white";
@@ -80,6 +97,23 @@ const MainPromptResult = ({
               <strong>File:</strong>
             </h2>
             <div className="text-sm text-gray-600">{renderFileName()}</div>
+
+            {estimated_time?.estimated_execution_time_utc && (
+              <div className="text-xs font-bold text-gray-800">
+                <strong className="mr-2">Est. Completion:</strong>
+                <span>
+                  {new Date(
+                    estimated_time.estimated_execution_time_utc
+                  ).toLocaleString(undefined, {
+                    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, // User's local time zone
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit",
+                    hour12: true, // Set to false for 24-hour format
+                  })}
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Status Section */}
@@ -113,17 +147,20 @@ const MainPromptResult = ({
 
             {/* Trace ID and View JSON Button */}
             <div className="w-full flex justify-between items-center mt-4">
-              <div className="text-xs font-bold text-gray-800">
-                <strong className="mr-2">Trace ID:</strong>
-                <span
-                  className={traceId ? "text-xs font-bold text-gray-800" : ""}
-                >
-                  {traceId || "N/A"}
-                </span>
+              <div className="flex items-center space-x-4">
+                <div className="text-xs font-bold text-gray-800">
+                  <strong className="mr-2">Trace ID:</strong>
+                  <span
+                    className={traceId ? "text-xs font-bold text-gray-800" : ""}
+                  >
+                    {traceId || "N/A"}
+                  </span>
+                </div>
               </div>
+
               <button
                 onClick={() => handleViewJson(data, traceId)}
-                className="px-4 py-2 bg-purple-500 text-white rounded-md"
+                className="px-3 py-2 bg-purple-500 text-white rounded-md"
               >
                 View JSON
               </button>
@@ -151,11 +188,23 @@ const MainPromptResult = ({
       <div className={`p-6 ${cardBackground} rounded-lg shadow-lg mb-6`}>
         <div className="space-y-2">
           {/* File Section */}
-          <div className="flex items-center">
-            <h2 className={`text-sm font-semibold ${textColor}`}>
-              <strong>File:</strong>
-            </h2>
-            <div className="text-sm text-gray-600 mx-2">{renderFileName()}</div>
+          <div className="relative flex justify-between">
+            <div>
+              <h2 className={`text-sm font-semibold ${textColor}`}>
+                <strong>File:</strong>
+              </h2>
+              <div className="text-sm text-gray-600 mx-2">
+                {renderFileName()}
+              </div>
+            </div>
+            <div>
+              <button
+                onClick={() => handleClear(index)}
+                className="text-red-500 hover:text-red-700"
+              >
+                <RxCross2 className="w-6 h-6" />
+              </button>
+            </div>
           </div>
 
           {/* Status Section */}
@@ -186,18 +235,21 @@ const MainPromptResult = ({
             </p>
 
             {/* Trace ID and View JSON Button */}
-            <div className="w-full flex justify-between items-center ">
-              <div className="text-xs font-bold   text-gray-800">
-                <strong className="mr-2">Trace ID:</strong>
-                <span
-                  className={traceId ? "text-xs font-bold text-gray-800  " : ""}
-                >
-                  {traceId || "N/A"}
-                </span>
+            <div className="w-full flex justify-between items-center">
+              <div className="flex items-center space-x-4">
+                <div className="text-xs font-bold text-gray-800">
+                  <strong className="mr-2">Trace ID:</strong>
+                  <span
+                    className={traceId ? "text-xs font-bold text-gray-800" : ""}
+                  >
+                    {traceId || "N/A"}
+                  </span>
+                </div>
               </div>
+
               <button
                 onClick={() => handleViewJson(data, traceId)}
-                className="px-4 py-2 bg-purple-500 text-white rounded-md"
+                className="px-3 py-2 bg-purple-500 text-white rounded-md"
               >
                 View Json
               </button>

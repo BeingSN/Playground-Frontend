@@ -11,6 +11,7 @@ import { Tooltip } from "react-tooltip";
 import JsonModal from "./Modals/JsonModal";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import { GlobalStateContext } from "../Context/appContext";
+import { RxCross2 } from "react-icons/rx";
 
 const TraceIdTable = ({
   index,
@@ -24,9 +25,13 @@ const TraceIdTable = ({
   traceIdResponse,
   setTraceIdResponse,
   data,
+  estimated_time,
 }) => {
   // State Management
   console.log("response", traceIdResponse);
+
+  console.log("status", status);
+
   const [items, setItems] = useState([
     {
       prompt: "",
@@ -704,8 +709,19 @@ const TraceIdTable = ({
 
   return (
     <div className="trace-id-table mt-10 p-4 border rounded-md shadow">
-      <div className="flex flex-col items-center justify-center">
-        <div className="flex flex-col justify-center items-center gap-6 ">
+      <div className="relative flex flex-col items-center justify-center">
+        {/* Cross Icon (Close Button) at the Top-Right */}
+        {(status === "fulfilled" || status === "failed") && (
+          <button
+            onClick={() => handleClear(index, traceId)}
+            className="absolute top-2 right-2 text-red-500 hover:text-red-700"
+          >
+            <RxCross2 className="w-7 h-7" />
+          </button>
+        )}
+
+        {/* Centered Content */}
+        <div className="flex flex-col justify-center items-center gap-6">
           <h3 className="font-bold text-lg">
             <div
               className={`flex ${
@@ -735,6 +751,9 @@ const TraceIdTable = ({
             Step: {step}
           </h3>
         </div>
+
+        {/* Status Section */}
+
         <div className="status mt-6 flex flex-col items-center justify-center">
           <span
             className={`status-text capitalize ${
@@ -747,8 +766,34 @@ const TraceIdTable = ({
           >
             {status === "in_progress" ? "Processing..." : status}
           </span>
+
+          {/* Show Trace ID and Estimated Completion Time if in progress */}
           {status === "in_progress" && (
-            <div className="mt-4 text-sm text-gray-500">TraceId: {traceId}</div>
+            <div className="mt-4 flex flex-col gap-5 items-center text-sm text-gray-500">
+              <div className="text-black font-medium">
+                <strong className="text-base text-gray-800">Trace ID:</strong>
+                <span className="ml-1">{traceId}</span>
+              </div>
+              {estimated_time?.estimated_execution_time_utc && (
+                <div className="text-black font-medium">
+                  <strong className="text-base text-gray-800">
+                    Est. Completion:
+                  </strong>
+                  <span className="ml-1">
+                    {new Date(
+                      estimated_time.estimated_execution_time_utc
+                    ).toLocaleString(undefined, {
+                      timeZone:
+                        Intl.DateTimeFormat().resolvedOptions().timeZone, // User's local time zone
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      second: "2-digit",
+                      hour12: true, // 12-hour format
+                    })}
+                  </span>
+                </div>
+              )}
+            </div>
           )}
         </div>
       </div>
