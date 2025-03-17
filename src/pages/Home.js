@@ -13,11 +13,13 @@ import {
   faChevronRight,
   faFilePdf,
   faPenNib,
+  faTable,
 } from "@fortawesome/free-solid-svg-icons";
 import SplitPdf from "../components/SplitPdf";
 import { GlobalStateContext } from "../Context/appContext";
 import FreeForm from "./FreeForm";
 import FreeFormPrompt from "../components/FreeFormPrompt";
+import ParsersTableInfo from "../components/ParsersTableInfo";
 
 const Home = () => {
   const [activeTab, setActiveTab] = useState("Vendor's Name");
@@ -123,6 +125,19 @@ const Home = () => {
                 <FontAwesomeIcon icon={faFilePdf} />
                 {!isSidebarCollapsed && <span>Split Pdf</span>}
               </li>
+              <li
+                className={`cursor-pointer flex items-center ${
+                  isSidebarCollapsed ? "justify-center" : ""
+                } space-x-2 p-2 rounded-md ${
+                  activeTab === "Table Information"
+                    ? "bg-gray-300 font-bold"
+                    : ""
+                }`}
+                onClick={() => handleTabSwitch("Parser Tables Information")}
+              >
+                <FontAwesomeIcon icon={faTable} />
+                {!isSidebarCollapsed && <span>Parser Tables Information</span>}
+              </li>
             </ul>
           </div>
 
@@ -153,6 +168,11 @@ const Home = () => {
               <div>
                 <UploadFile />
                 <SplitPdf />
+              </div>
+            )}
+            {activeTab === "Parser Tables Information" && (
+              <div>
+                <ParsersTableInfo />{" "}
               </div>
             )}
           </div>
