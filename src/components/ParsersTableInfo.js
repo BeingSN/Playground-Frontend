@@ -281,14 +281,21 @@ const ParsersTableInfo = () => {
                     {template.template_prompt ? (
                       <div
                         className="truncate"
-                        title={template.template_prompt}
+                        title={
+                          template.template_prompt.length > 80
+                            ? template.template_prompt
+                            : ""
+                        }
                       >
-                        {template.template_prompt.substring(0, 80)}...
+                        {template.template_prompt.length > 80
+                          ? `${template.template_prompt.substring(0, 80)}...`
+                          : template.template_prompt}
                       </div>
                     ) : (
                       "N/A"
                     )}
                   </td>
+
                   <td className="py-2 px-4 border">{template.parser_id}</td>
                   <td className="py-2 px-4 border">
                     {template.date_created
