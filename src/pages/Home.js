@@ -133,10 +133,10 @@ const Home = () => {
                     ? "bg-gray-300 font-bold"
                     : ""
                 }`}
-                onClick={() => handleTabSwitch("Parser Tables Information")}
+                onClick={() => handleTabSwitch("Stage DB Information")}
               >
                 <FontAwesomeIcon icon={faTable} />
-                {!isSidebarCollapsed && <span>Parser Tables Information</span>}
+                {!isSidebarCollapsed && <span>Stage DB Information</span>}
               </li>
             </ul>
           </div>
@@ -170,7 +170,7 @@ const Home = () => {
                 <SplitPdf />
               </div>
             )}
-            {activeTab === "Parser Tables Information" && (
+            {activeTab === "Stage DB Information" && (
               <div>
                 <ParsersTableInfo />{" "}
               </div>

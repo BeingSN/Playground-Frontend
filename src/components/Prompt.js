@@ -471,7 +471,7 @@ If a value is unavailable for any field, the corresponding key should have the v
 
       const { message, parserId } = response.data;
 
-      toast.success(message, {
+      toast.success(`${message} (Parser ID: ${parserId})`, {
         className: "bg-green-100 text-green-600",
         position: "top-right",
         autoClose: 3000,

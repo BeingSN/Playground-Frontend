@@ -335,7 +335,7 @@ const ParsersTableInfo = () => {
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="flex justify-center mb-12">
-        <h1 className="text-2xl font-bold">Parsers Table Information</h1>
+        <h1 className="text-2xl font-bold">Stage DB Information</h1>
       </div>
 
       {/* Tab Navigation */}
@@ -351,16 +351,6 @@ const ParsersTableInfo = () => {
           Parser Configurations
         </button>
         <button
-          className={`py-2 px-4 mr-2 ${
-            activeTab === "llm_parser_prompt"
-              ? "border-b-2 border-blue-500 font-bold"
-              : ""
-          }`}
-          onClick={() => setActiveTab("llm_parser_prompt")}
-        >
-          LLM Parser Prompts
-        </button>
-        <button
           className={`py-2 px-4 ${
             activeTab === "llm_template_list"
               ? "border-b-2 border-blue-500 font-bold"
@@ -369,6 +359,16 @@ const ParsersTableInfo = () => {
           onClick={() => setActiveTab("llm_template_list")}
         >
           LLM Templates
+        </button>
+        <button
+          className={`py-2 px-4 mr-2 ${
+            activeTab === "llm_parser_prompt"
+              ? "border-b-2 border-blue-500 font-bold"
+              : ""
+          }`}
+          onClick={() => setActiveTab("llm_parser_prompt")}
+        >
+          LLM Parser Prompts
         </button>
       </div>
 
