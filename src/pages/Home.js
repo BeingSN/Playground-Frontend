@@ -129,7 +129,7 @@ const Home = () => {
                 className={`cursor-pointer flex items-center ${
                   isSidebarCollapsed ? "justify-center" : ""
                 } space-x-2 p-2 rounded-md ${
-                  activeTab === "Table Information"
+                  activeTab === "Stage DB Information"
                     ? "bg-gray-300 font-bold"
                     : ""
                 }`}
