@@ -52,12 +52,9 @@ const ParsersTableInfo = () => {
     <div className="overflow-x-auto w-full">
       <h2 className="text-xl font-bold mb-4">Parser Configurations</h2>
       {data.parser_config.length > 0 ? (
-        <div className="overflow-x-auto max-h-96">
-          <table
-            className="table-fixed bg-white border border-gray-300"
-            style={{ minWidth: "100%" }}
-          >
-            <thead className="sticky top-0 bg-gray-100">
+        <div className="overflow-x-auto max-h-96 border rounded-lg shadow-md">
+          <table className="table-fixed bg-white border border-gray-300 w-full">
+            <thead className="sticky top-0 bg-gray-100 text-sm">
               <tr>
                 <th className="py-2 px-4 border">ID</th>
                 <th className="py-2 px-4 border">Name</th>
@@ -68,34 +65,51 @@ const ParsersTableInfo = () => {
                 <th className="py-2 px-4 border w-64">Config</th>
               </tr>
             </thead>
-            <tbody className="overflow-y-auto">
-              {data.parser_config.map((config) => (
-                <tr key={config.id} className="hover:bg-gray-50">
-                  <td className="py-2 px-4 border">{config.id}</td>
-                  <td className="py-2 px-4 border">{config.name}</td>
-                  <td className="py-2 px-4 border">{config.org_id}</td>
-                  <td className="py-2 px-4 border">{config.status}</td>
-                  <td className="py-2 px-4 border">
-                    {config.date_created
-                      ? new Date(config.date_created).toLocaleDateString()
-                      : "N/A"}
-                  </td>
-                  <td className="py-2 px-4 border">
-                    {config.date_updated
-                      ? new Date(config.date_updated).toLocaleDateString()
-                      : "N/A"}
-                  </td>
-                  <td className="py-2 px-4 border break-words w-64 max-w-xs overflow-hidden">
-                    <pre className="whitespace-pre-wrap text-xs">
-                      {config.config
-                        ? Object.entries(config.config)
-                            .map(([key, value]) => `${key}: ${value}`)
-                            .join("\n")
+            <tbody className="text-sm">
+              {data.parser_config.map((config) => {
+                let parsedConfig;
+
+                // Debugging log (check console)
+                console.log("Raw config:", config.config);
+
+                try {
+                  parsedConfig =
+                    typeof config.config === "string"
+                      ? JSON.parse(config.config)
+                      : config.config;
+                } catch (error) {
+                  console.error("Error parsing JSON:", error);
+                  parsedConfig = { error: "Invalid JSON" };
+                }
+
+                return (
+                  <tr key={config.id} className="hover:bg-gray-50">
+                    <td className="py-2 px-4 border text-center">
+                      {config.id}
+                    </td>
+                    <td className="py-2 px-4 border">{config.name}</td>
+                    <td className="py-2 px-4 border">{config.org_id}</td>
+                    <td className="py-2 px-4 border">{config.status}</td>
+                    <td className="py-2 px-4 border">
+                      {config.date_created
+                        ? new Date(config.date_created).toLocaleDateString()
                         : "N/A"}
-                    </pre>
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                    <td className="py-2 px-4 border">
+                      {config.date_updated
+                        ? new Date(config.date_updated).toLocaleDateString()
+                        : "N/A"}
+                    </td>
+                    <td className="py-2 px-4 border break-words w-64 max-w-xs overflow-hidden">
+                      <pre className="whitespace-pre-wrap text-xs bg-gray-50 p-2 rounded">
+                        {parsedConfig && typeof parsedConfig === "object"
+                          ? JSON.stringify(parsedConfig, null, 2)
+                          : "Invalid JSON"}
+                      </pre>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
