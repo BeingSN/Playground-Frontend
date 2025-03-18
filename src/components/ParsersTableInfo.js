@@ -52,32 +52,23 @@ const ParsersTableInfo = () => {
     <div className="overflow-x-auto w-full">
       <h2 className="text-xl font-bold mb-4">Parser Configurations</h2>
       {data.parser_config.length > 0 ? (
-        <div className="overflow-x-scroll whitespace-nowrap">
+        <div className="overflow-x-auto max-h-96">
           <table
             className="table-fixed bg-white border border-gray-300"
             style={{ minWidth: "100%" }}
           >
-            <thead>
-              <tr className="bg-gray-100">
+            <thead className="sticky top-0 bg-gray-100">
+              <tr>
                 <th className="py-2 px-4 border">ID</th>
                 <th className="py-2 px-4 border">Name</th>
                 <th className="py-2 px-4 border">Organization ID</th>
                 <th className="py-2 px-4 border">Status</th>
                 <th className="py-2 px-4 border">Date Created</th>
                 <th className="py-2 px-4 border">Date Updated</th>
-                {/* Config object columns */}
-                <th className="py-2 px-4 border">SQL</th>
-                <th className="py-2 px-4 border">Table</th>
-                <th className="py-2 px-4 border">Database</th>
-                <th className="py-2 px-4 border">SQL URL</th>
-                <th className="py-2 px-4 border">Username</th>
-                <th className="py-2 px-4 border">Password</th>
-                <th className="py-2 px-4 border">Show Query</th>
-                <th className="py-2 px-4 border">Filename Column</th>
-                <th className="py-2 px-4 border">LLM Prompt Table</th>
+                <th className="py-2 px-4 border w-64">Config</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="overflow-y-auto">
               {data.parser_config.map((config) => (
                 <tr key={config.id} className="hover:bg-gray-50">
                   <td className="py-2 px-4 border">{config.id}</td>
@@ -94,33 +85,14 @@ const ParsersTableInfo = () => {
                       ? new Date(config.date_updated).toLocaleDateString()
                       : "N/A"}
                   </td>
-                  {/* Config object values */}
-                  <td className="py-2 px-4 border">
-                    {config.config?.sql || "N/A"}
-                  </td>
-                  <td className="py-2 px-4 border">
-                    {config.config?.table || "N/A"}
-                  </td>
-                  <td className="py-2 px-4 border">
-                    {config.config?.database || "N/A"}
-                  </td>
-                  <td className="py-2 px-4 border">
-                    {config.config?.sqlUrl || "N/A"}
-                  </td>
-                  <td className="py-2 px-4 border">
-                    {config.config?.userName || "N/A"}
-                  </td>
-                  <td className="py-2 px-4 border">
-                    {config.config?.password}
-                  </td>
-                  <td className="py-2 px-4 border">
-                    {config.config?.show_query?.toString() || "N/A"}
-                  </td>
-                  <td className="py-2 px-4 border">
-                    {config.config?.fileNameColumn || "N/A"}
-                  </td>
-                  <td className="py-2 px-4 border">
-                    {config.config?.llmPromptDatabaseTable || "N/A"}
+                  <td className="py-2 px-4 border break-words w-64 max-w-xs overflow-hidden">
+                    <pre className="whitespace-pre-wrap text-xs">
+                      {config.config
+                        ? Object.entries(config.config)
+                            .map(([key, value]) => `${key}: ${value}`)
+                            .join("\n")
+                        : "N/A"}
+                    </pre>
                   </td>
                 </tr>
               ))}
@@ -138,49 +110,52 @@ const ParsersTableInfo = () => {
     <div className="overflow-x-auto w-full">
       <h2 className="text-xl font-bold mb-4">LLM Parser Prompts</h2>
       {data.llm_parser_prompt.length > 0 ? (
-        <div className="overflow-x-scroll whitespace-nowrap">
+        <div className="overflow-x-auto max-h-96">
           <table
             className="table-fixed bg-white border border-gray-300"
             style={{ minWidth: "100%" }}
           >
-            <thead>
-              <tr className="bg-gray-100">
+            <thead className="sticky top-0 bg-gray-100">
+              <tr>
                 <th className="py-2 px-4 border">ID</th>
-                <th className="py-2 px-4 border">Prompt</th>
+                <th className="py-2 px-4 border w-64">Prompt</th>
                 <th className="py-2 px-4 border">DB Column</th>
                 <th className="py-2 px-4 border">Column Type</th>
                 <th className="py-2 px-4 border">Parser ID</th>
                 <th className="py-2 px-4 border">Date Created</th>
                 <th className="py-2 px-4 border">Date Updated</th>
-                {/* Add any additional columns dynamically */}
-                {data.llm_parser_prompt.length > 0 &&
-                  Object.keys(data.llm_parser_prompt[0])
-                    .filter(
-                      (key) =>
-                        ![
-                          "id",
-                          "prompt",
-                          "db_column",
-                          "column_type",
-                          "parser_id",
-                          "date_created",
-                          "date_updated",
-                        ].includes(key)
-                    )
-                    .map((key) => (
-                      <th key={key} className="py-2 px-4 border">
-                        {key
-                          .replace(/_/g, " ")
-                          .replace(/\b\w/g, (l) => l.toUpperCase())}
-                      </th>
-                    ))}
+                {/* Dynamic Columns */}
+                {Object.keys(data.llm_parser_prompt[0])
+                  .filter(
+                    (key) =>
+                      ![
+                        "id",
+                        "prompt",
+                        "db_column",
+                        "column_type",
+                        "parser_id",
+                        "date_created",
+                        "date_updated",
+                      ].includes(key)
+                  )
+                  .map((key) => (
+                    <th key={key} className="py-2 px-4 border">
+                      {key
+                        .replace(/_/g, " ")
+                        .replace(/\b\w/g, (l) => l.toUpperCase())}
+                    </th>
+                  ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody className="overflow-y-auto">
               {data.llm_parser_prompt.map((prompt) => (
                 <tr key={prompt.id} className="hover:bg-gray-50">
                   <td className="py-2 px-4 border">{prompt.id}</td>
-                  <td className="py-2 px-4 border">{prompt.prompt}</td>
+                  <td className="py-2 px-4 border w-64 break-words">
+                    <pre className="whitespace-pre-wrap text-xs">
+                      {prompt.prompt}
+                    </pre>
+                  </td>
                   <td className="py-2 px-4 border">{prompt.db_column}</td>
                   <td className="py-2 px-4 border">{prompt.column_type}</td>
                   <td className="py-2 px-4 border">{prompt.parser_id}</td>
@@ -194,7 +169,7 @@ const ParsersTableInfo = () => {
                       ? new Date(prompt.date_updated).toLocaleDateString()
                       : "N/A"}
                   </td>
-                  {/* Add any additional columns dynamically */}
+                  {/* Dynamic Columns */}
                   {Object.keys(prompt)
                     .filter(
                       (key) =>
@@ -209,7 +184,10 @@ const ParsersTableInfo = () => {
                         ].includes(key)
                     )
                     .map((key) => (
-                      <td key={key} className="py-2 px-4 border">
+                      <td
+                        key={key}
+                        className="py-2 px-4 border break-words max-w-xs overflow-hidden"
+                      >
                         {typeof prompt[key] === "object"
                           ? JSON.stringify(prompt[key])
                           : String(prompt[key] || "N/A")}
@@ -231,71 +209,60 @@ const ParsersTableInfo = () => {
     <div className="overflow-x-auto w-full">
       <h2 className="text-xl font-bold mb-4">LLM Templates</h2>
       {data.llm_template_list.length > 0 ? (
-        <div className="overflow-x-scroll whitespace-nowrap">
+        <div className="overflow-x-auto max-h-96">
           <table
             className="table-fixed bg-white border border-gray-300"
             style={{ minWidth: "100%" }}
           >
-            <thead>
-              <tr className="bg-gray-100">
+            <thead className="sticky top-0 bg-gray-100">
+              <tr>
                 <th className="py-2 px-4 border">ID</th>
-                <th className="py-2 px-4 border">Template Name</th>
+                <th className="py-2 px-4 border w-64">Template Name</th>
                 <th className="py-2 px-4 border">Matching Text</th>
-                <th className="py-2 px-4 border">Template Prompt</th>
+                <th className="py-2 px-4 border w-96">Template Prompt</th>
                 <th className="py-2 px-4 border">Parser ID</th>
                 <th className="py-2 px-4 border">Date Created</th>
                 <th className="py-2 px-4 border">Date Updated</th>
-                {/* Additional columns if any */}
-                {data.llm_template_list.length > 0 &&
-                  Object.keys(data.llm_template_list[0])
-                    .filter(
-                      (key) =>
-                        ![
-                          "id",
-                          "template_name",
-                          "template_matching_text",
-                          "template_prompt",
-                          "parser_id",
-                          "date_created",
-                          "date_updated",
-                        ].includes(key)
-                    )
-                    .map((key) => (
-                      <th key={key} className="py-2 px-4 border">
-                        {key
-                          .replace(/_/g, " ")
-                          .replace(/\b\w/g, (l) => l.toUpperCase())}
-                      </th>
-                    ))}
+                {/* Dynamic Columns */}
+                {Object.keys(data.llm_template_list[0])
+                  .filter(
+                    (key) =>
+                      ![
+                        "id",
+                        "template_name",
+                        "template_matching_text",
+                        "template_prompt",
+                        "parser_id",
+                        "date_created",
+                        "date_updated",
+                      ].includes(key)
+                  )
+                  .map((key) => (
+                    <th key={key} className="py-2 px-4 border">
+                      {key
+                        .replace(/_/g, " ")
+                        .replace(/\b\w/g, (l) => l.toUpperCase())}
+                    </th>
+                  ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody className="overflow-y-auto">
               {data.llm_template_list.map((template) => (
                 <tr key={template.id} className="hover:bg-gray-50">
                   <td className="py-2 px-4 border">{template.id}</td>
-                  <td className="py-2 px-4 border">{template.template_name}</td>
+                  <td className="py-2 px-4 border w-64 break-words">
+                    {template.template_name}
+                  </td>
                   <td className="py-2 px-4 border">
                     {template.template_matching_text}
                   </td>
-                  <td className="py-2 px-4 border max-w-xs overflow-hidden text-ellipsis">
-                    {template.template_prompt ? (
-                      <div
-                        className="truncate"
-                        title={
-                          template.template_prompt.length > 80
-                            ? template.template_prompt
-                            : ""
-                        }
-                      >
-                        {template.template_prompt.length > 80
-                          ? `${template.template_prompt.substring(0, 80)}...`
-                          : template.template_prompt}
-                      </div>
-                    ) : (
-                      "N/A"
-                    )}
+                  <td className="py-2 px-4 border w-96">
+                    <textarea
+                      readOnly
+                      className="w-full h-24 p-2 border border-gray-300 rounded resize-none bg-gray-100"
+                      value={template.template_prompt || "N/A"}
+                    />
                   </td>
-
                   <td className="py-2 px-4 border">{template.parser_id}</td>
                   <td className="py-2 px-4 border">
                     {template.date_created
@@ -307,7 +274,7 @@ const ParsersTableInfo = () => {
                       ? new Date(template.date_updated).toLocaleDateString()
                       : "N/A"}
                   </td>
-                  {/* Additional columns if any */}
+                  {/* Dynamic Columns */}
                   {Object.keys(template)
                     .filter(
                       (key) =>
@@ -322,7 +289,10 @@ const ParsersTableInfo = () => {
                         ].includes(key)
                     )
                     .map((key) => (
-                      <td key={key} className="py-2 px-4 border">
+                      <td
+                        key={key}
+                        className="py-2 px-4 border break-words max-w-xs overflow-hidden"
+                      >
                         {typeof template[key] === "object"
                           ? JSON.stringify(template[key])
                           : String(template[key] || "N/A")}
