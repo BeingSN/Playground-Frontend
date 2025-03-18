@@ -69,7 +69,6 @@ const ParsersTableInfo = () => {
               {data.parser_config.map((config) => {
                 let parsedConfig;
 
-                // Debugging log (check console)
                 console.log("Raw config:", config.config);
 
                 try {
@@ -100,12 +99,22 @@ const ParsersTableInfo = () => {
                         ? new Date(config.date_updated).toLocaleDateString()
                         : "N/A"}
                     </td>
-                    <td className="py-2 px-4 border break-words w-64 max-w-xs overflow-hidden">
-                      <pre className="whitespace-pre-wrap text-xs bg-gray-50 p-2 rounded">
+                    <td className="py-2 px-4 border w-64 max-w-xs">
+                      <div className="text-xs bg-gray-50 p-2 rounded">
                         {parsedConfig && typeof parsedConfig === "object"
-                          ? JSON.stringify(parsedConfig, null, 2)
+                          ? Object.entries(parsedConfig).map(([key, value]) => (
+                              <div
+                                key={key}
+                                className="flex justify-between border-b py-1"
+                              >
+                                <span className="font-semibold">{key}:</span>
+                                <span className="ml-2 break-all">
+                                  {String(value)}
+                                </span>
+                              </div>
+                            ))
                           : "Invalid JSON"}
-                      </pre>
+                      </div>
                     </td>
                   </tr>
                 );
