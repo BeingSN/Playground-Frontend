@@ -182,96 +182,104 @@ const ParsersTableInfo = () => {
   );
 
   // Helper function to render parser_config table
-  const renderParserConfigTable = () => (
-    <div className="overflow-x-auto w-full">
-      <h2 className="text-xl font-bold mb-4">Parser Configurations</h2>
-      {data.parser_config && data.parser_config.length > 0 ? (
-        <>
-          <div className="overflow-x-auto max-h-96 border rounded-lg shadow-md">
-            <table className="table-fixed bg-white border border-gray-300 w-full">
-              <thead className="sticky top-0 bg-gray-300 text-sm">
-                <tr>
-                  <th className="py-2 px-4 border">ID</th>
-                  <th className="py-2 px-4 border">Name</th>
-                  <th className="py-2 px-2 border">Organization ID</th>
-                  <th className="py-2 px-4 border">Status</th>
-                  <th className="py-2 px-4 border">Parser Type</th>{" "}
-                  {/* Added column */}
-                  <th className="py-2 px-4 border">Date Created</th>
-                  <th className="py-2 px-4 border">Date Updated</th>
-                  <th className="py-2 px-4 border w-64">Config</th>
-                </tr>
-              </thead>
-              <tbody className="text-sm">
-                {data.parser_config.map((config) => {
-                  let parsedConfig;
+  const renderParserConfigTable = () => {
+    const hasParserType = data.parser_config?.some(
+      (config) => config.parser_type
+    );
 
-                  try {
-                    parsedConfig =
-                      typeof config.config === "string"
-                        ? JSON.parse(config.config)
-                        : config.config;
-                  } catch (error) {
-                    console.error("Error parsing JSON:", error);
-                    parsedConfig = { error: "Invalid JSON" };
-                  }
+    return (
+      <div className="overflow-x-auto w-full">
+        <h2 className="text-xl font-bold mb-4">Parser Configurations</h2>
+        {data.parser_config && data.parser_config.length > 0 ? (
+          <>
+            <div className="overflow-x-auto max-h-96 border rounded-lg shadow-md">
+              <table className="table-fixed bg-white border border-gray-300 w-full">
+                <thead className="sticky top-0 bg-gray-300 text-sm">
+                  <tr>
+                    <th className="py-2 px-4 border">ID</th>
+                    <th className="py-2 px-4 border">Name</th>
+                    <th className="py-2 px-2 border">Organization ID</th>
+                    <th className="py-2 px-4 border">Status</th>
+                    {hasParserType && (
+                      <th className="py-2 px-4 border">Parser Type</th>
+                    )}
+                    <th className="py-2 px-4 border">Date Created</th>
+                    <th className="py-2 px-4 border">Date Updated</th>
+                    <th className="py-2 px-4 border w-64">Config</th>
+                  </tr>
+                </thead>
+                <tbody className="text-sm">
+                  {data.parser_config.map((config) => {
+                    let parsedConfig;
 
-                  return (
-                    <tr key={config.id} className="hover:bg-gray-50">
-                      <td className="py-2 px-4 border text-center">
-                        {config.id}
-                      </td>
-                      <td className="py-2 px-4 border">{config.name}</td>
-                      <td className="py-2 px-2 border">{config.org_id}</td>
-                      <td className="py-2 px-4 border">{config.status}</td>
-                      <td className="py-2 px-4 border">
-                        {config.parser_type}
-                      </td>{" "}
-                      {/* Display parser_type */}
-                      <td className="py-2 px-4 border">
-                        {config.date_created
-                          ? new Date(config.date_created).toLocaleDateString()
-                          : "N/A"}
-                      </td>
-                      <td className="py-2 px-4 border">
-                        {config.date_updated
-                          ? new Date(config.date_updated).toLocaleDateString()
-                          : "N/A"}
-                      </td>
-                      <td className="py-2 px-4 border w-64 max-w-xs">
-                        <div className="text-xs bg-gray-50 p-2 rounded">
-                          {parsedConfig && typeof parsedConfig === "object"
-                            ? Object.entries(parsedConfig).map(
-                                ([key, value]) => (
-                                  <div
-                                    key={key}
-                                    className="flex justify-between border-b py-1"
-                                  >
-                                    <span className="font-semibold">
-                                      {key}:
-                                    </span>
-                                    <span className="ml-2 break-all">
-                                      {String(value)}
-                                    </span>
-                                  </div>
+                    try {
+                      parsedConfig =
+                        typeof config.config === "string"
+                          ? JSON.parse(config.config)
+                          : config.config;
+                    } catch (error) {
+                      console.error("Error parsing JSON:", error);
+                      parsedConfig = { error: "Invalid JSON" };
+                    }
+
+                    return (
+                      <tr key={config.id} className="hover:bg-gray-50">
+                        <td className="py-2 px-4 border text-center">
+                          {config.id}
+                        </td>
+                        <td className="py-2 px-4 border">{config.name}</td>
+                        <td className="py-2 px-2 border">{config.org_id}</td>
+                        <td className="py-2 px-4 border">{config.status}</td>
+                        {hasParserType && (
+                          <td className="py-2 px-4 border">
+                            {config.parser_type}
+                          </td>
+                        )}
+                        <td className="py-2 px-4 border">
+                          {config.date_created
+                            ? new Date(config.date_created).toLocaleDateString()
+                            : "N/A"}
+                        </td>
+                        <td className="py-2 px-4 border">
+                          {config.date_updated
+                            ? new Date(config.date_updated).toLocaleDateString()
+                            : "N/A"}
+                        </td>
+                        <td className="py-2 px-4 border w-64 max-w-xs">
+                          <div className="text-xs bg-gray-50 p-2 rounded">
+                            {parsedConfig && typeof parsedConfig === "object"
+                              ? Object.entries(parsedConfig).map(
+                                  ([key, value]) => (
+                                    <div
+                                      key={key}
+                                      className="flex justify-between border-b py-1"
+                                    >
+                                      <span className="font-semibold">
+                                        {key}:
+                                      </span>
+                                      <span className="ml-2 break-all">
+                                        {String(value)}
+                                      </span>
+                                    </div>
+                                  )
                                 )
-                              )
-                            : "Invalid JSON"}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          {renderPagination()}
-        </>
-      ) : (
-        <p className="text-gray-500">No parser configurations available.</p>
-      )}
-    </div>
-  );
+                              : "Invalid JSON"}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            {renderPagination()}
+          </>
+        ) : (
+          <p className="text-gray-500">No parser configurations available.</p>
+        )}
+      </div>
+    );
+  };
 
   // Helper function to render llm_parser_prompt table
   const renderLlmParserPromptTable = () => (
