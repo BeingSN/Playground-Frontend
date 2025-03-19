@@ -1,4 +1,4 @@
-import React, { useContext, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import Navbar from "../components/Navbar";
 import UploadFile from "../components/UploadFile";
 import Prompt from "../components/Prompt";
@@ -20,6 +20,7 @@ import { GlobalStateContext } from "../Context/appContext";
 import FreeForm from "./FreeForm";
 import FreeFormPrompt from "../components/FreeFormPrompt";
 import ParsersTableInfo from "../components/ParsersTableInfo";
+import { useNavigate, useLocation } from "react-router-dom";
 
 const Home = () => {
   const [activeTab, setActiveTab] = useState("Vendor's Name");
@@ -28,6 +29,17 @@ const Home = () => {
   const [nextTab, setNextTab] = useState(""); // To store the next tab to switch to
 
   const { setActiveTabName } = useContext(GlobalStateContext);
+
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    // Remove query parameters on page refresh
+    if (location.search) {
+      navigate(location.pathname, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
 
   const handleTabSwitch = (tab) => {
     if (activeTab !== tab) {
@@ -40,6 +52,16 @@ const Home = () => {
     setActiveTab(nextTab); // Switch to the next tab
     setIsModalOpen(false); // Close the modal
     setActiveTabName(nextTab);
+
+    if (nextTab === "Stage DB Information") {
+      // Restore query parameters
+      navigate(`${location.pathname}?table=parser_config&page=1&limit=7`, {
+        replace: true,
+      });
+    } else {
+      // Clear query parameters
+      navigate(location.pathname, { replace: true });
+    }
   };
 
   const handleCancelSwitch = () => {
@@ -118,17 +140,6 @@ const Home = () => {
                 className={`cursor-pointer flex items-center ${
                   isSidebarCollapsed ? "justify-center" : ""
                 } space-x-2 p-2 rounded-md ${
-                  activeTab === "SplitPdf" ? "bg-gray-300 font-bold" : ""
-                }`}
-                onClick={() => handleTabSwitch("SplitPdf")}
-              >
-                <FontAwesomeIcon icon={faFilePdf} />
-                {!isSidebarCollapsed && <span>Split Pdf</span>}
-              </li>
-              <li
-                className={`cursor-pointer flex items-center ${
-                  isSidebarCollapsed ? "justify-center" : ""
-                } space-x-2 p-2 rounded-md ${
                   activeTab === "Stage DB Information"
                     ? "bg-gray-300 font-bold"
                     : ""
@@ -137,6 +148,17 @@ const Home = () => {
               >
                 <FontAwesomeIcon icon={faTable} />
                 {!isSidebarCollapsed && <span>Stage DB Information</span>}
+              </li>
+              <li
+                className={`cursor-pointer flex items-center ${
+                  isSidebarCollapsed ? "justify-center" : ""
+                } space-x-2 p-2 rounded-md ${
+                  activeTab === "SplitPdf" ? "bg-gray-300 font-bold" : ""
+                }`}
+                onClick={() => handleTabSwitch("SplitPdf")}
+              >
+                <FontAwesomeIcon icon={faFilePdf} />
+                {!isSidebarCollapsed && <span>Split Pdf</span>}
               </li>
             </ul>
           </div>
