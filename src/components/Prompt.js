@@ -46,6 +46,14 @@ If a value is unavailable for any field, the corresponding key should have the v
   const [showModal, setShowModal] = useState(false); // State to control modal visibility
   const [parserId, setParserId] = useState("");
 
+  console.log("REACT_APP_API_ENDPOINT:", process.env.REACT_APP_API_ENDPOINT);
+  console.log(
+    "REACT_APP_API_PARSER_AUTOMATION_ENDPOINT:",
+    process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT
+  );
+  console.log("BACKEND_HOST:", process.env.BACKEND_HOST);
+  console.log("BACKEND_PORT:", process.env.BACKEND_PORT);
+
   const [templateName, setTemplateName] = useState("");
   const [textToMatchInTemplate, setTextToMatchInTemplate] = useState("");
 
