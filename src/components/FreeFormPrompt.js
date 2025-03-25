@@ -351,6 +351,7 @@ const FreeFormPrompt = () => {
           formData.append("files", file);
           formData.append("prompt", inputValue);
           formData.append("enable_focus_area", "false");
+          formData.append("tags", JSON.stringify(["playground", "freeform"]));
 
           // Debugging: Log the FormData contents to ensure correct structure
           for (const [key, value] of formData.entries()) {

@@ -641,6 +641,7 @@ const PromptResultTable = () => {
 
           // Append query payload
           formData.append("query", JSON.stringify(payload));
+          formData.append("tags", JSON.stringify(["playground", "qna"]));
 
           // Append validation flag
           // formData.append("enable_validation", "False");

@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import axios from "axios";
 import { useNavigate, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
+import { useDebounce } from "../customHook/useDebounce";
+// import { useDebounce } from "./useDebounce"; // Adjust the import path as needed
 
 const ParsersTableInfo = () => {
   const navigate = useNavigate();
@@ -12,6 +14,7 @@ const ParsersTableInfo = () => {
   const tableFromUrl = queryParams.get("table") || "parser_config";
   const pageFromUrl = parseInt(queryParams.get("page") || "1", 10);
   const limitFromUrl = parseInt(queryParams.get("limit") || "7", 10);
+  const searchFromUrl = queryParams.get("search") || "";
 
   const [data, setData] = useState({
     parser_config: [],
@@ -21,6 +24,7 @@ const ParsersTableInfo = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState(tableFromUrl);
+  const [searchQuery, setSearchQuery] = useState(searchFromUrl);
   const [pagination, setPagination] = useState({
     currentPage: pageFromUrl,
     totalPages: 1,
@@ -28,13 +32,29 @@ const ParsersTableInfo = () => {
     totalRecords: 0,
   });
 
+  // Debounce the search query
+  const debouncedSearchQuery = useDebounce(searchQuery, 500);
+
   const API_BASE_URL = process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT;
+
+  console.log(loading, error);
 
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
       try {
-        const API_URL = `${API_BASE_URL}/get-all-tables-info?table=${activeTab}&page=${pagination.currentPage}&limit=${pagination.limit}`;
+        // Construct API URL with conditional search parameter
+        const params = new URLSearchParams();
+        params.set("table", activeTab);
+        params.set("page", pagination.currentPage.toString());
+        params.set("limit", pagination.limit.toString());
+
+        // Only add search param if it's not an empty string
+        if (debouncedSearchQuery.trim()) {
+          params.set("search", debouncedSearchQuery);
+        }
+
+        const API_URL = `${API_BASE_URL}/get-all-tables-info?${params.toString()}`;
         console.log("Fetching data from:", API_URL);
 
         const response = await axios.get(API_URL);
@@ -56,13 +76,24 @@ const ParsersTableInfo = () => {
           }));
 
           if (response.data.pagination) {
-            setPagination({
+            setPagination((prev) => ({
+              ...prev,
               currentPage: response.data.pagination.currentPage || 1,
               totalPages: response.data.pagination.totalPages || 1,
-              limit: pagination.limit,
               totalRecords: response.data.pagination.totalRecords || 0,
-            });
+            }));
           }
+
+          // Update URL with current state, conditionally adding search
+          const urlParams = new URLSearchParams();
+          urlParams.set("table", activeTab);
+          urlParams.set("page", pagination.currentPage.toString());
+          urlParams.set("limit", pagination.limit.toString());
+          if (debouncedSearchQuery.trim()) {
+            urlParams.set("search", debouncedSearchQuery);
+          }
+
+          navigate(`?${urlParams.toString()}`, { replace: true });
         } else {
           console.error("Invalid response structure:", response.data);
           setError("Invalid response structure from API");
@@ -85,24 +116,30 @@ const ParsersTableInfo = () => {
     };
 
     fetchData();
-
-    const params = new URLSearchParams();
-    params.set("table", activeTab);
-    params.set("page", pagination.currentPage.toString());
-    params.set("limit", pagination.limit.toString());
-    navigate(`?${params.toString()}`, { replace: true });
-
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, pagination.currentPage, pagination.limit]);
-
-  if (loading) return <p className="text-center text-gray-600">Loading...</p>;
-  if (error) return <p className="text-center text-red-500">Error: {error}</p>;
+  }, [
+    activeTab,
+    pagination.currentPage,
+    pagination.limit,
+    debouncedSearchQuery,
+    navigate,
+    API_BASE_URL,
+  ]);
 
   const handleTabChange = (tabName) => {
     setActiveTab(tabName);
     setPagination((prev) => ({
       ...prev,
       currentPage: 1, // Reset to first page when changing tabs
+    }));
+    setSearchQuery(""); // Clear search query when changing tabs
+  };
+
+  const handleSearchChange = (event) => {
+    const query = event.target.value;
+    setSearchQuery(query);
+    setPagination((prev) => ({
+      ...prev,
+      currentPage: 1, // Reset to first page when searching
     }));
   };
 
@@ -124,7 +161,7 @@ const ParsersTableInfo = () => {
     }));
   };
 
-  // Helper function to render pagination controls
+  // Pagination render method
   const renderPagination = () => (
     <div className="flex justify-between items-center mt-6 px-2">
       <div className="flex items-center space-x-2 font-semibold">
@@ -181,7 +218,7 @@ const ParsersTableInfo = () => {
     </div>
   );
 
-  // Helper function to render parser_config table
+  // Render method for Parser Configurations
   const renderParserConfigTable = () => {
     const hasParserType = data.parser_config?.some(
       (config) => config.parser_type
@@ -189,7 +226,31 @@ const ParsersTableInfo = () => {
 
     return (
       <div className="overflow-x-auto w-full">
-        <h2 className="text-xl font-bold mb-4">Parser Configurations</h2>
+        <div className="flex justify-between items-center">
+          <h2 className="text-xl font-bold">Parser Configurations</h2>
+
+          <div className="mb-4 flex justify-end">
+            <div className="relative w-64">
+              <input
+                type="text"
+                placeholder={`Search ${activeTab.replace(/_/g, " ")}`}
+                value={searchQuery}
+                onChange={handleSearchChange}
+                className="border border-gray-300 rounded-md px-3 py-2 w-full focus:outline-none "
+              />
+              {/* Cross (X) Icon */}
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute top-1/2 right-3 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                >
+                  &#10005; {/* Unicode for "x" */}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
         {data.parser_config && data.parser_config.length > 0 ? (
           <>
             <div className="overflow-x-auto max-h-96 border rounded-lg shadow-md">
@@ -281,10 +342,22 @@ const ParsersTableInfo = () => {
     );
   };
 
-  // Helper function to render llm_parser_prompt table
+  // Render method for LLM Parser Prompts
   const renderLlmParserPromptTable = () => (
     <div className="overflow-x-auto w-full">
-      <h2 className="text-xl font-bold mb-4">LLM Parser Prompts</h2>
+      <div className="flex justify-between items-center">
+        <h2 className="text-xl font-bold">LLM Parser Prompt</h2>
+
+        <div className="mb-4 flex justify-end">
+          <input
+            type="text"
+            placeholder={`Search ${activeTab.replace(/_/g, " ")}`}
+            value={searchQuery}
+            onChange={handleSearchChange}
+            className="border border-gray-300 rounded-md px-3 py-2 w-64 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+      </div>
       {data.llm_parser_prompt && data.llm_parser_prompt.length > 0 ? (
         <>
           <div className="overflow-x-auto max-h-96">
@@ -384,10 +457,22 @@ const ParsersTableInfo = () => {
     </div>
   );
 
-  // Helper function to render llm_template_list table
+  // Render method for LLM Templates
   const renderLlmTemplateListTable = () => (
     <div className="overflow-x-auto w-full">
-      <h2 className="text-xl font-bold mb-4">LLM Templates</h2>
+      <div className="flex justify-between items-center">
+        <h2 className="text-xl font-bold">LLM Templates</h2>
+
+        <div className="mb-4 flex justify-end">
+          <input
+            type="text"
+            placeholder={`Search ${activeTab.replace(/_/g, " ")}`}
+            value={searchQuery}
+            onChange={handleSearchChange}
+            className="border border-gray-300 rounded-md px-3 py-2 w-64 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+      </div>
       {data.llm_template_list && data.llm_template_list.length > 0 ? (
         <>
           <div className="overflow-x-auto max-h-96">
@@ -532,6 +617,8 @@ const ParsersTableInfo = () => {
           LLM Parser Prompts
         </button>
       </div>
+
+      {/* Search Input */}
 
       {/* Tab Content */}
       {activeTab === "parser_config" && renderParserConfigTable()}

@@ -235,8 +235,12 @@ If a value is unavailable for any field, the corresponding key should have the v
             throw new Error("Invalid file instance");
           }
 
-          formData.append("files", file); // Append the File object
+          formData.append("files", file);
           formData.append("prompt", inputValue);
+          formData.append(
+            "tags",
+            JSON.stringify(["playground", "vendor-identifier"])
+          );
 
           // Debugging: Log the FormData contents to ensure correct structure
           for (const [key, value] of formData.entries()) {
