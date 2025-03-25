@@ -378,6 +378,10 @@ If a value is unavailable for any field, the corresponding key should have the v
 
           formData.append("files", file); // Append the File object
           formData.append("prompt", inputValue);
+          formData.append(
+            "tags",
+            JSON.stringify(["playground", "vendor-identifier"])
+          );
 
           // Debugging: Log the FormData contents to ensure correct structure
           for (const [key, value] of formData.entries()) {
