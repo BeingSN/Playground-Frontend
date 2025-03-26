@@ -46,6 +46,14 @@ If a value is unavailable for any field, the corresponding key should have the v
   const [showModal, setShowModal] = useState(false); // State to control modal visibility
   const [parserId, setParserId] = useState("");
 
+  console.log("REACT_APP_API_ENDPOINT:", process.env.REACT_APP_API_ENDPOINT);
+  console.log(
+    "REACT_APP_API_PARSER_AUTOMATION_ENDPOINT:",
+    process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT
+  );
+  console.log("BACKEND_HOST:", process.env.BACKEND_HOST);
+  console.log("BACKEND_PORT:", process.env.BACKEND_PORT);
+
   const [templateName, setTemplateName] = useState("");
   const [textToMatchInTemplate, setTextToMatchInTemplate] = useState("");
 
@@ -392,7 +400,10 @@ If a value is unavailable for any field, the corresponding key should have the v
       setIsSubmitting(true); // Disable button while request is in progress
 
       const response = await axios.post(
-        `${process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT}/onboard-template`,
+        `${
+          window._env_?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
+          process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT
+        }/onboard-template`,
         payload
       );
 
@@ -428,6 +439,11 @@ If a value is unavailable for any field, the corresponding key should have the v
   };
 
   const handleCreateParser = async () => {
+    console.log(
+      "API Endpoint:",
+      window._env_?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT
+    );
+
     if (!parserName || !parserName.trim()) {
       toast.error("Please enter a valid Parser Name.", {
         className: "bg-red-100 text-red-600",
@@ -465,7 +481,10 @@ If a value is unavailable for any field, the corresponding key should have the v
       setIsSubmitting(true); // Disable button
 
       const response = await axios.post(
-        `${process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT}/create-parser`,
+        `${
+          window._env_?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
+          process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT
+        }/create-parser`,
         {
           parserName,
           databaseTableName,
