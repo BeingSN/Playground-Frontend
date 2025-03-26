@@ -1096,7 +1096,10 @@ const PromptResultTable = () => {
       setIsSubmitting(true); // Disable button while processing
 
       const response = await fetch(
-        `${process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT}/api/insert-prompts`,
+        `${
+          window._env_?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
+          process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT
+        }/api/insert-prompts`,
 
         {
           method: "POST",

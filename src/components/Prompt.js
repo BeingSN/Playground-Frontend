@@ -400,7 +400,10 @@ If a value is unavailable for any field, the corresponding key should have the v
       setIsSubmitting(true); // Disable button while request is in progress
 
       const response = await axios.post(
-        `${process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT}/api/onboard-template`,
+        `${
+          window._env_?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
+          process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT
+        }/api/onboard-template`,
         payload
       );
 
@@ -438,7 +441,7 @@ If a value is unavailable for any field, the corresponding key should have the v
   const handleCreateParser = async () => {
     console.log(
       "API Endpoint:",
-      process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT
+      window._env_?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT
     );
 
     if (!parserName || !parserName.trim()) {
@@ -478,7 +481,10 @@ If a value is unavailable for any field, the corresponding key should have the v
       setIsSubmitting(true); // Disable button
 
       const response = await axios.post(
-        `${process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT}/api/create-parser`,
+        `${
+          window._env_?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
+          process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT
+        }/api/create-parser`,
         {
           parserName,
           databaseTableName,
