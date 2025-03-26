@@ -436,6 +436,11 @@ If a value is unavailable for any field, the corresponding key should have the v
   };
 
   const handleCreateParser = async () => {
+    console.log(
+      "API Endpoint:",
+      process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT
+    );
+
     if (!parserName || !parserName.trim()) {
       toast.error("Please enter a valid Parser Name.", {
         className: "bg-red-100 text-red-600",
