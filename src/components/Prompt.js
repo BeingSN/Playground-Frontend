@@ -403,7 +403,7 @@ If a value is unavailable for any field, the corresponding key should have the v
         `${
           window._env_?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
           process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT
-        }/api/onboard-template`,
+        }/onboard-template`,
         payload
       );
 
@@ -484,7 +484,7 @@ If a value is unavailable for any field, the corresponding key should have the v
         `${
           window._env_?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
           process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT
-        }/api/create-parser`,
+        }/create-parser`,
         {
           parserName,
           databaseTableName,

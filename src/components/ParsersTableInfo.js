@@ -56,7 +56,7 @@ const ParsersTableInfo = () => {
           params.set("search", debouncedSearchQuery);
         }
 
-        const API_URL = `${API_BASE_URL}/api/get-all-tables-info?${params.toString()}`;
+        const API_URL = `${API_BASE_URL}/get-all-tables-info?${params.toString()}`;
         console.log("Fetching data from:", API_URL);
 
         const response = await axios.get(API_URL);

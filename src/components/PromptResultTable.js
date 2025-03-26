@@ -1099,7 +1099,7 @@ const PromptResultTable = () => {
         `${
           window._env_?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
           process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT
-        }/api/insert-prompts`,
+        }/insert-prompts`,
 
         {
           method: "POST",
