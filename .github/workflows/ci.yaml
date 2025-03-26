@@ -12,7 +12,7 @@ env:
   REACT_APP_FIREBASE_APP_ID: "1:271592910406:web:5d544e27866440dc9a2447"
   REACT_APP_API_ENDPOINT: "https://llm.hachiai.com/slm/v1"
   APP_STORAGE_BUCKET: "playground-app"
-  REACT_APP_API_PARSER_AUTOMATION_ENDPOINT: "http://localhost:5000"
+  # REACT_APP_API_PARSER_AUTOMATION_ENDPOINT: "http://localhost:5000"
 
 on:
   workflow_dispatch:
