@@ -35,7 +35,7 @@ const ParsersTableInfo = () => {
   // Debounce the search query
   const debouncedSearchQuery = useDebounce(searchQuery, 500);
 
-  const API_BASE_URL = window._env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT;
+  const API_BASE_URL = process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT;
 
   console.log(loading, error);
 
@@ -54,7 +54,7 @@ const ParsersTableInfo = () => {
           params.set("search", debouncedSearchQuery);
         }
 
-        const API_URL = `${API_BASE_URL}/get-all-tables-info?${params.toString()}`;
+        const API_URL = `${API_BASE_URL}/api/get-all-tables-info?${params.toString()}`;
         console.log("Fetching data from:", API_URL);
 
         const response = await axios.get(API_URL);

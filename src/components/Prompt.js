@@ -400,7 +400,7 @@ If a value is unavailable for any field, the corresponding key should have the v
       setIsSubmitting(true); // Disable button while request is in progress
 
       const response = await axios.post(
-        `${window._env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT}/onboard-template`,
+        `${process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT}/api/onboard-template`,
         payload
       );
 
@@ -473,7 +473,7 @@ If a value is unavailable for any field, the corresponding key should have the v
       setIsSubmitting(true); // Disable button
 
       const response = await axios.post(
-        `${window._env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT}/create-parser`,
+        `${process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT}/api/create-parser`,
         {
           parserName,
           databaseTableName,
