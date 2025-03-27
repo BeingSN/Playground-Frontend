@@ -28,6 +28,7 @@ const TraceIdTable = ({
   estimated_time,
 }) => {
   // State Management
+  console.log("response", traceIdResponse);
 
   console.log("status", status);
 
@@ -63,6 +64,7 @@ const TraceIdTable = ({
   const [isProcessing, setIsProcessing] = useState(false);
 
   const [promptSqlQueryItems, setPromptSqlQueriesItems] = useState([]);
+  console.log("fullfilled", fulfilledData);
   console.log(promptSqlQueryItems);
 
   useEffect(() => {
@@ -93,31 +95,15 @@ const TraceIdTable = ({
           const { queries: tableQueries } = queryItem.Table;
 
           const rowBasedQueries = [];
-          // tableData.forEach((row) => {
-          //   tableQueries.forEach((columnQuery) => {
-          //     rowBasedQueries.push({
-          //       prompt: columnQuery.Text,
-          //       column: columnQuery.Alias,
-          //       showIcon: false,
-          //       renderlineBelow: index === row.length - 1,
-          //       result:
-          //         row.find((cell) => cell.alias === columnQuery.Alias)?.text ||
-          //         "",
-          //     });
-          //   });
-          // });
           tableData.forEach((row) => {
-            tableQueries.forEach((columnQuery, index) => {
-              const columnData = row.find(
-                (cell) => cell.alias === columnQuery.Alias
-              );
-
+            tableQueries.forEach((columnQuery) => {
               rowBasedQueries.push({
                 prompt: columnQuery.Text,
                 column: columnQuery.Alias,
                 showIcon: false,
-                result: columnData?.text || "",
-                renderlineBelow: index === row.length - 1, // Mark as true for last element in the row
+                result:
+                  row.find((cell) => cell.alias === columnQuery.Alias)?.text ||
+                  "",
               });
             });
           });
@@ -840,6 +826,9 @@ const TraceIdTable = ({
                     </thead>
                     <tbody>
                       {items.map((item, index) => {
+                        const isNextTablePrompt =
+                          items[index + 1]?.isTablePrompt ?? false;
+
                         return (
                           <Draggable
                             key={index}
@@ -848,6 +837,16 @@ const TraceIdTable = ({
                           >
                             {(provided) => (
                               <>
+                                {/* Top horizontal line for Table Prompts */}
+                                {item.isTablePrompt && (
+                                  <tr>
+                                    <td colSpan="3">
+                                      <hr className="border-t-4 border-gray-500 w-1/2 mx-auto my-6 rounded" />
+                                    </td>
+                                  </tr>
+                                )}
+
+                                {/* Parent Prompt */}
                                 <tr
                                   ref={provided.innerRef}
                                   {...provided.draggableProps}
@@ -938,7 +937,7 @@ const TraceIdTable = ({
                                           <div
                                             ref={provided.innerRef}
                                             {...provided.droppableProps}
-                                            className="ml-10 p-4 bg-gray-100 rounded-md space-y-4"
+                                            className="ml-10 p-4 bg-gray-100 rounded-md space-y-4" // Added space-y-4 for consistent spacing
                                           >
                                             {item.children.map(
                                               (child, childIndex) => (
@@ -949,11 +948,14 @@ const TraceIdTable = ({
                                                 >
                                                   {(provided) => (
                                                     <div className="space-y-4">
+                                                      {" "}
+                                                      {/* Wrapper div with vertical spacing */}
                                                       <div
                                                         ref={provided.innerRef}
                                                         {...provided.draggableProps}
                                                         className="flex items-center gap-4"
                                                       >
+                                                        {/* Drag Handle */}
                                                         <div
                                                           {...provided.dragHandleProps}
                                                           className="cursor-move text-gray-400"
@@ -961,6 +963,7 @@ const TraceIdTable = ({
                                                           <RiDragMove2Line />
                                                         </div>
 
+                                                        {/* Delete Child Button */}
                                                         <button
                                                           onClick={() =>
                                                             handleDeleteItem(
@@ -976,6 +979,7 @@ const TraceIdTable = ({
                                                           />
                                                         </button>
 
+                                                        {/* Child Prompt Input */}
                                                         <textarea
                                                           type="text"
                                                           value={child.prompt}
@@ -992,6 +996,7 @@ const TraceIdTable = ({
                                                           placeholder="Enter Child Prompt"
                                                         />
 
+                                                        {/* Child Column Input */}
                                                         <textarea
                                                           type="text"
                                                           value={child.column}
@@ -1008,6 +1013,7 @@ const TraceIdTable = ({
                                                           placeholder="Enter Child Column"
                                                         />
 
+                                                        {/* Child Result Input */}
                                                         <textarea
                                                           type="text"
                                                           value={
@@ -1018,17 +1024,14 @@ const TraceIdTable = ({
                                                           placeholder="Result"
                                                         />
                                                       </div>
-
-                                                      {/* Render line below child if `renderlineBelow` is true and not last child */}
-
-                                                      {child.renderlineBelow &&
-                                                        childIndex !==
-                                                          item.children.length -
-                                                            1 && (
-                                                          <div className="w-full flex justify-center items-center">
-                                                            <hr className="border-t-2 w-60 border-gray-400 my-2 " />
-                                                          </div>
-                                                        )}
+                                                      {/* Enhanced horizontal line after each child except the last one */}
+                                                      {childIndex <
+                                                        item.children.length -
+                                                          1 && (
+                                                        <div className="flex justify-center w-full px-4">
+                                                          <hr className="border-t-2 w-60 border-gray-400 my-2" />
+                                                        </div>
+                                                      )}
                                                     </div>
                                                   )}
                                                 </Draggable>
@@ -1041,6 +1044,17 @@ const TraceIdTable = ({
                                     )}
                                   </Droppable>
                                 )}
+
+                                {/* Bottom horizontal line for Table Prompts */}
+                                {item.isTablePrompt &&
+                                  item.children?.length > 0 &&
+                                  !isNextTablePrompt && (
+                                    <tr>
+                                      <td colSpan="3">
+                                        <hr className="border-t-4 border-gray-500 w-1/2 mx-auto my-6 rounded" />
+                                      </td>
+                                    </tr>
+                                  )}
                               </>
                             )}
                           </Draggable>
@@ -1126,7 +1140,6 @@ const TraceIdTable = ({
           </div>
         )}
       </DragDropContext>
-
       {/* jsx for failed  */}
       {status === "failed" && (
         <div className="">

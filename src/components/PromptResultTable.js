@@ -11,6 +11,7 @@ import ParentTableSqlGenerator from "./Modals/ParentTableSqlGenerator";
 import useEffectAfterInitialRender from "../customHook/useEffectAfterInitialRender";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import { GlobalStateContext } from "../Context/appContext";
+import ParserPopUp from "./Modals/ParserPopUp";
 
 const PromptResultTable = () => {
   // State to hold table items, initially with one empty row
@@ -27,6 +28,9 @@ const PromptResultTable = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const [authToken, setAuthToken] = useState("");
+
+  const [parserId, setParserId] = useState("");
+  const [parserIdModal, setparserIdModal] = useState(false);
 
   const { secondaryFiles } = useContext(GlobalStateContext);
   console.log("fewShots", secondaryFiles);
@@ -53,6 +57,8 @@ const PromptResultTable = () => {
 
   const prevTraceIdsStateRef = useRef(null);
   const [hasToastShown, setHasToastShown] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [itemState, setItemState] = useState([]);
 
   //for persistence
 
@@ -1030,6 +1036,118 @@ const PromptResultTable = () => {
   //   }
   // };
 
+  const handleCreateParsers = async (itemState) => {
+    if (!parserId || !parserId.trim()) {
+      toast.error(
+        "Parser ID is missing. Please create/select a parser first.",
+        {
+          className: "bg-red-100 text-red-600",
+          position: "top-right",
+          autoClose: 3000,
+          theme: "colored",
+          icon: "🚨",
+        }
+      );
+      return;
+    }
+
+    if (!itemState || itemState.length === 0) {
+      toast.error("No prompts available. Please add at least one prompt.", {
+        className: "bg-red-100 text-red-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "🚨",
+      });
+      return;
+    }
+
+    const payload = {
+      prompts: itemState.map((item) => {
+        if (item.isTablePrompt) {
+          const combinedPrompt = [
+            item.prompt,
+            ...item.children.map((child) => child.prompt),
+          ].join(" | ");
+
+          return {
+            prompt: combinedPrompt,
+            db_column:
+              item.column +
+              ", " +
+              item.children.map((child) => child.column).join(", "),
+            column_type: "table",
+            parser_id: parserId,
+          };
+        }
+
+        return {
+          prompt: item.prompt,
+          db_column: item.column,
+          column_type: "common",
+          parser_id: parserId,
+        };
+      }),
+    };
+
+    console.log("Item payload:", payload);
+
+    try {
+      setIsSubmitting(true); // Disable button while processing
+
+      const response = await fetch(
+        `${
+          window._env_?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
+          process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT
+        }/insert-prompts`,
+
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to insert prompts");
+      }
+
+      const responseData = await response.json();
+      console.log("Prompts inserted successfully:", responseData);
+
+      toast.success("Prompts inserted successfully!", {
+        className: "bg-green-100 text-green-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "✅",
+      });
+
+      // Reset form state if necessary
+      setItemState([]);
+
+      // ✅ Close modal after success
+      setparserIdModal(false);
+    } catch (err) {
+      console.error("Error inserting prompts:", err);
+      toast.error("Error inserting prompts. Please try again.", {
+        className: "bg-red-100 text-red-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "🚨",
+      });
+    } finally {
+      setIsSubmitting(false); // Re-enable button after completion
+    }
+  };
+
+  const openParserPopup = () => {
+    setparserIdModal(true);
+  };
+
   return (
     <>
       <div className="">
@@ -1317,6 +1435,17 @@ const PromptResultTable = () => {
                     </table>
                   </div>
 
+                  <ParserPopUp
+                    parserIdModal={parserIdModal}
+                    parserId={parserId}
+                    setParserId={setParserId}
+                    handleCreateParsers={handleCreateParsers}
+                    items={items}
+                    setParserIdModal={setparserIdModal}
+                    isSubmitting={isSubmitting}
+                    itemState={itemState}
+                  />
+
                   {/* Action Buttons */}
                   <div className="flex items-center justify-between mt-6">
                     <div className="flex gap-4">
@@ -1334,6 +1463,12 @@ const PromptResultTable = () => {
                       </button>
                     </div>
                     <div className="flex gap-4">
+                      <button
+                        onClick={() => openParserPopup()}
+                        className="px-5 py-3 bg-purple-500 hover:bg-purple-600 text-white rounded-md"
+                      >
+                        Create Prompts
+                      </button>
                       <button
                         onClick={handleClear}
                         className="px-5 py-3 bg-black text-white rounded-md"
