@@ -406,6 +406,7 @@ const TraceIdTable = ({
 
       // Append the payload as a JSON string
       formData.append("query", JSON.stringify(payload));
+      formData.append("tags", JSON.stringify(["playground", "qna"]));
 
       const response = await fetch(`${ENDPOINTS.QNA_ASYNC}`, {
         method: "POST",
