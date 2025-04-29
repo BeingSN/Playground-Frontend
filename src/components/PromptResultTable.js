@@ -11,6 +11,7 @@ import ParentTableSqlGenerator from "./Modals/ParentTableSqlGenerator";
 import useEffectAfterInitialRender from "../customHook/useEffectAfterInitialRender";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import { GlobalStateContext } from "../Context/appContext";
+import CustomUrl from "./Modals/CustomUrl";
 
 const PromptResultTable = () => {
   // State to hold table items, initially with one empty row
@@ -25,8 +26,12 @@ const PromptResultTable = () => {
   ]);
   console.log("items", items);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isCustomUrlModal, setIsCustomUrlModal] = useState(false);
 
+  // Function to handle closing the modal
+  const closeCustomModal = () => setIsCustomUrlModal(false);
   const [authToken, setAuthToken] = useState("");
+  const [baseUrl, setBaseUrl] = useState("");
 
   const { secondaryFiles } = useContext(GlobalStateContext);
   console.log("fewShots", secondaryFiles);
@@ -303,7 +308,6 @@ const PromptResultTable = () => {
     setItems(updatedItems);
   };
 
-  // old
   // const handleSubmit = async () => {
   //   const traceIdsList = [];
 
@@ -334,19 +338,16 @@ const PromptResultTable = () => {
   //   }
 
   //   try {
-  //     setLoading(true); // Disable button and show loading state
-
-  //     // Throttle the number of concurrent uploads
-  //     const limit = pLimit(5); // Limit to 5 concurrent uploads
+  //     setLoading(true);
+  //     const limit = pLimit(5); // Limit to 5 concurrent requests
 
   //     const uploadPromises = uploadedFiles.map((file) =>
   //       limit(async () => {
   //         if (!(file instanceof File)) {
   //           console.error("The file object is not a valid File instance");
-  //           return; // Skip invalid files
+  //           return;
   //         }
 
-  //         // Create the payload
   //         const payload = {
   //           Queries: items.map((item) => {
   //             if (item.isTablePrompt) {
@@ -371,158 +372,43 @@ const PromptResultTable = () => {
   //           }),
   //         };
 
-  //         // Create FormData
+  //         // Create FormData for file and payload
   //         const formData = new FormData();
+
+  //         // Append primary file
   //         formData.append("files", file);
+
+  //         // Append query payload
   //         formData.append("query", JSON.stringify(payload));
-  //         formData.append("enable_validation", "False");
+  //         formData.append("tags", JSON.stringify(["playground", "qna"]));
 
-  //         // API Call
-  //         try {
-  //           const response = await axios.post(ENDPOINTS.QNA_ASYNC, formData, {
-  //             headers: {
-  //               Authorization:
-  //                 "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
-  //             },
-  //           });
+  //         // Append validation flag
+  //         // formData.append("enable_validation", "False");
 
-  //           const result = response.data;
-  //           if (result && result.trace_id) {
-  //             traceIdsList.push(result.trace_id);
-  //           }
-  //           console.log(`Success for file ${file.name}:`, result);
-  //         } catch (error) {
-  //           console.error(`Error for file ${file.name}:`, error.message);
-  //           toast.error(`Error for ${file.name}: ${error.message}`, {
-  //             className: "bg-red-100 text-red-600",
-  //             position: "top-right",
-  //             autoClose: 3000,
-  //             theme: "colored",
-  //             icon: "🚨",
-  //           });
-  //         }
-  //       })
-  //     );
-
-  //     // Wait for all uploads to complete
-  //     await Promise.allSettled(uploadPromises);
-
-  //     setTraceIds((prevState) => [...prevState, ...traceIdsList]);
-  //     console.log("All trace IDs:", traceIdsList);
-
-  //     // Success Toast
-  //     // toast.success("All files processed successfully!", {
-  //     //   className: "bg-green-100 text-green-600",
-  //     //   position: "top-right",
-  //     //   autoClose: 3000,
-  //     //   theme: "colored",
-  //     //   icon: "✅",
-  //     // });
-  //   } catch (error) {
-  //     console.error("Unexpected error:", error);
-  //     toast.error("An unexpected error occurred. Please try again.", {
-  //       className: "bg-red-100 text-red-600",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "🚨",
-  //     });
-  //   } finally {
-  //     setLoading(false); // Reset the loading state after all uploads are complete
-  //   }
-  // };
-
-  //new
-  // const handleSubmit = async () => {
-  //   const traceIdsList = [];
-
-  //   // Validation for items
-  //   for (const item of items) {
-  //     if (!item.prompt || !item.column) {
-  //       toast.error("Please fill the prompt and column before executing.", {
-  //         className: "bg-red-100 text-red-600",
-  //         position: "top-right",
-  //         autoClose: 3000,
-  //         theme: "colored",
-  //         icon: "🚨",
-  //       });
-  //       return;
-  //     }
-  //   }
-
-  //   // Validation for uploaded files
-  //   if (!uploadedFiles || uploadedFiles.length === 0) {
-  //     toast.error("Please upload at least one file before executing.", {
-  //       className: "bg-red-100 text-red-600",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "🚨",
-  //     });
-  //     return;
-  //   }
-
-  //   try {
-  //     setLoading(true); // Disable button and show loading state
-
-  //     // Throttle the number of concurrent uploads
-  //     const limit = pLimit(5); // Limit to 5 concurrent uploads
-
-  //     const uploadPromises = uploadedFiles.map((file) =>
-  //       limit(async () => {
-  //         if (!(file instanceof File)) {
-  //           console.error("The file object is not a valid File instance");
-  //           return; // Skip invalid files
-  //         }
-
-  //         // Create the payload
-  //         const payload = {
-  //           Queries: items.map((item) => {
-  //             if (item.isTablePrompt) {
-  //               return {
-  //                 Table: {
-  //                   query: {
-  //                     Text: item.prompt,
-  //                     Alias: item.column,
-  //                   },
-  //                   queries: item.children.map((child) => ({
-  //                     Text: child.prompt,
-  //                     Alias: child.column,
-  //                   })),
-  //                 },
-  //               };
-  //             } else {
-  //               return {
-  //                 Text: item.prompt,
-  //                 Alias: item.column,
-  //               };
-  //             }
-  //           }),
-  //         };
-
-  //         // Create FormData
-  //         const formData = new FormData();
-  //         formData.append("files", file); // Primary files
-  //         formData.append("query", JSON.stringify(payload));
-  //         formData.append("enable_validation", "False");
-
-  //         // Append secondary example_files if uploaded
+  //         // Handle secondary files as binary data
   //         if (secondaryFiles && secondaryFiles.length > 0) {
-  //           for (const exampleFile of secondaryFiles) {
-  //             if (exampleFile instanceof File) {
-  //               formData.append("exmaple_files", exampleFile);
-  //             } else {
-  //               console.error("The example file is not a valid File instance");
+  //           secondaryFiles.forEach((secondaryFile) => {
+  //             if (secondaryFile instanceof File) {
+  //               formData.append("example_files", secondaryFile);
   //             }
-  //           }
+  //           });
   //         }
 
-  //         // API Call
+  //         // Log the content of FormData for debugging
+  //         for (let pair of formData.entries()) {
+  //           console.log(
+  //             `${pair[0]}: ${
+  //               pair[1] instanceof File ? "File: " + pair[1].name : pair[1]
+  //             }`
+  //           );
+  //         }
+
   //         try {
   //           const response = await axios.post(ENDPOINTS.QNA_ASYNC, formData, {
   //             headers: {
   //               Authorization:
   //                 "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+  //               "Content-Type": "multipart/form-data",
   //             },
   //           });
 
@@ -532,8 +418,9 @@ const PromptResultTable = () => {
   //           }
   //           console.log(`Success for file ${file.name}:`, result);
   //         } catch (error) {
+  //           console.log("error", error.response.data.error);
   //           console.error(`Error for file ${file.name}:`, error.message);
-  //           toast.error(`Error for ${file.name}: ${error.message}`, {
+  //           toast.error(`${error.response.data.error}`, {
   //             className: "bg-red-100 text-red-600",
   //             position: "top-right",
   //             autoClose: 3000,
@@ -544,9 +431,7 @@ const PromptResultTable = () => {
   //       })
   //     );
 
-  //     // Wait for all uploads to complete
   //     await Promise.allSettled(uploadPromises);
-
   //     setTraceIds((prevState) => [...prevState, ...traceIdsList]);
   //     console.log("All trace IDs:", traceIdsList);
   //   } catch (error) {
@@ -559,7 +444,7 @@ const PromptResultTable = () => {
   //       icon: "🚨",
   //     });
   //   } finally {
-  //     setLoading(false); // Reset the loading state after all uploads are complete
+  //     setLoading(false);
   //   }
   // };
 
@@ -637,9 +522,6 @@ const PromptResultTable = () => {
           formData.append("query", JSON.stringify(payload));
           formData.append("tags", JSON.stringify(["playground", "qna"]));
 
-          // Append validation flag
-          // formData.append("enable_validation", "False");
-
           // Handle secondary files as binary data
           if (secondaryFiles && secondaryFiles.length > 0) {
             secondaryFiles.forEach((secondaryFile) => {
@@ -658,8 +540,15 @@ const PromptResultTable = () => {
             );
           }
 
+          // Determine the correct API URL
+          const apiUrl =
+            baseUrl?.trim() && baseUrl !== "" // If user typed something
+              ? `${baseUrl.trim()}/v1/llm/qna/async` // Append "/llm/qna/async" if URL is typed
+              : ENDPOINTS.QNA_ASYNC; // Default to the endpoint from your configuration if not typed
+
+          // Make API call with the selected URL
           try {
-            const response = await axios.post(ENDPOINTS.QNA_ASYNC, formData, {
+            const response = await axios.post(apiUrl, formData, {
               headers: {
                 Authorization:
                   "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
@@ -1035,9 +924,12 @@ const PromptResultTable = () => {
       <div className="">
         <div className="mx-auto p-4">
           <label htmlFor="sql-upload" className="cursor-pointer">
-            <div className="flex items-center justify-center p-4 border-2 border-dashed border-gray-300 rounded-md hover:border-gray-500">
-              <FaUpload className="text-2xl mr-2 text-blue-500" />
-              <span className="text-sm font-bold">Click to upload SQL</span>
+            <div className="flex-col gap-10">
+              {/* Upload Section */}
+              <div className="flex items-center justify-center p-4 border-2 border-dashed border-gray-300 rounded-md hover:border-gray-500">
+                <FaUpload className="text-2xl mr-2 text-blue-500" />
+                <span className="text-sm font-bold">Click to upload SQL</span>
+              </div>
             </div>
           </label>
           <input
@@ -1046,6 +938,16 @@ const PromptResultTable = () => {
             onChange={handleFileChange}
             className="hidden" // Hide the default file input
           />
+          <div className="flex items-center justify-center mt-5">
+            {/* custom url  */}
+            <CustomUrl
+              baseUrl={baseUrl}
+              setBaseUrl={setBaseUrl}
+              setIsCustomUrlModal={setIsCustomUrlModal}
+              isCustomUrlModal={isCustomUrlModal}
+              closeCustomModal={closeCustomModal}
+            />
+          </div>
           {files?.length > 0 ? (
             <div className="pl-4">
               {" "}
@@ -1402,6 +1304,7 @@ const PromptResultTable = () => {
               setTraceIdResponse={setTraceIdResponse}
               data={data}
               estimated_time={estimated_time}
+              baseUrl={baseUrl}
             />
           );
         })}
