@@ -7,6 +7,7 @@ import useEffectAfterInitialRender from "../customHook/useEffectAfterInitialRend
 import pLimit from "p-limit";
 import { MD5 } from "crypto-js"; // Correct import
 import * as XLSX from "xlsx"; // Import xlsx
+import CustomUrl from "./Modals/CustomUrl";
 
 const FreeFormPrompt = () => {
   // eslint-disable-next-line no-useless-escape
@@ -15,6 +16,8 @@ const FreeFormPrompt = () => {
   const [inputValue, setInputValue] = useState(defaultText);
 
   const [loading, setLoading] = useState(false);
+  const [baseUrl, setBaseUrl] = useState("");
+  const [isCustomUrlModal, setIsCustomUrlModal] = useState(false);
 
   const [traceIdsState, setTraceIds] = useState([]);
 
@@ -64,76 +67,6 @@ const FreeFormPrompt = () => {
     if (!data) return null;
     return MD5(data.toLowerCase()).toString(); // Convert to lowercase before generating MD5 hash
   };
-
-  //     // Create a function to check a single trace ID
-  //     const checkSingleTraceId = async (traceId) => {
-  //       let status = "in_progress"; // Initial status
-
-  //       while (status === "in_progress") {
-  //         try {
-  //           const response = await fetch(
-  //             `${ENDPOINTS.TRACE_ID(traceId)}`,
-
-  //             {
-  //               method: "GET",
-  //               headers: {
-  //                 Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
-  //               },
-  //             }
-  //           );
-
-  //           const data = await response.json();
-
-  //           setTraceIdStatus((prevState) => ({
-  //             ...prevState,
-  //             [traceId]: data, // Store status of the traceId
-  //           }));
-  //           setTraceIdsResponse((prevState) => ({
-  //             ...prevState,
-  //             [traceId]: data,
-  //           }));
-  //           // If status is fulfilled, remove the trace ID from the list
-  //           if (data.status === "fulfilled") {
-  //             status = "fulfilled";
-  //             setTraceIds((prevState) =>
-  //               prevState.filter((id) => id !== traceId)
-  //             );
-  //           } else if (data.status === "failed") {
-  //             // If status is failed, remove the trace ID from the list
-  //             status = "failed";
-  //             setTraceIds((prevState) =>
-  //               prevState.filter((id) => id !== traceId)
-  //             );
-  //             console.log(`Trace ID ${traceId} has failed.`);
-  //           } else {
-  //             // If status is in_progress, continue checking
-  //             console.log(`Trace ID ${traceId} is still in progress.`);
-  //           }
-  //         } catch (error) {
-  //           console.error(`Error checking trace ID ${traceId}:`, error);
-  //         }
-
-  //         // Wait for 15 seconds before checking again
-  //         await new Promise((resolve) => setTimeout(resolve, 30000));
-  //       }
-  //     };
-
-  //     // Create an array of promises to check the trace IDs concurrently
-  //     const promises = [];
-  //     for (let i = 0; i < traceIdsState.length; i++) {
-  //       promises.push(checkSingleTraceId(traceIdsState[i]));
-  //     }
-
-  //     // Limit concurrency by only running `maxConcurrentRequests` at once
-  //     while (promises.length > 0) {
-  //       await Promise.all(promises.splice(0, 5)); // Limit to 5 concurrent requests at a time
-  //     }
-  //   };
-
-  //   if (traceIdsState.length > 0) {
-  //     checkTraceStatus();
-  //   }
-  // }, [traceIdsState, setTraceIdsResponse]);
 
   const inProgressTraceIds = useRef(new Set()); // Tracks trace IDs in progress
 
@@ -223,6 +156,7 @@ const FreeFormPrompt = () => {
 
   // const handleSubmit = async () => {
   //   const traceIdsList = []; // Temporary array to collect all trace IDs.
+  //   const limit = pLimit(5); // Limit to 5 concurrent requests
 
   //   // Validate inputs
   //   if (!inputValue.trim()) {
@@ -247,48 +181,57 @@ const FreeFormPrompt = () => {
   //     return;
   //   }
 
-  //   // Set loading state before starting the loop to disable button
+  //   // Set loading state before starting to disable button
   //   setLoading(true);
 
   //   try {
-  //     // Iterate over each file and make an API call for each one
-  //     for (const file of uploadedFiles) {
-  //       const formData = new FormData();
+  //     setLoading(true);
+  //     // Map files to a promise with `pLimit` to handle concurrency
+  //     const tasks = uploadedFiles.map((file) =>
+  //       limit(async () => {
+  //         const formData = new FormData();
 
-  //       if (!(file instanceof File)) {
-  //         console.error("The file object is not a valid File instance");
-  //         return;
-  //       }
+  //         if (!(file instanceof File)) {
+  //           console.error("The file object is not a valid File instance");
+  //           throw new Error("Invalid file instance");
+  //         }
 
-  //       formData.append("files", file); // Append the File object itself
-  //       formData.append("prompt", inputValue);
+  //         formData.append("files", file);
+  //         formData.append("prompt", inputValue);
+  //         formData.append("enable_focus_area", "false");
+  //         formData.append("tags", JSON.stringify(["playground", "freeform"]));
 
-  //       // Debugging: Log the FormData contents to ensure correct structure
-  //       for (const [key, value] of formData.entries()) {
-  //         console.log(`${key}:`, value);
-  //       }
+  //         // Debugging: Log the FormData contents to ensure correct structure
+  //         for (const [key, value] of formData.entries()) {
+  //           console.log(`${key}:`, value);
+  //         }
 
-  //       // API request
-  //       const response = await fetch(`${ENDPOINTS.QNA_CONVERSATION_ASYNC}`, {
-  //         method: "POST",
-  //         headers: {
-  //           Authorization:
-  //             "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
-  //         },
-  //         body: formData, // Send the FormData object in the request body
-  //       });
+  //         // API request
+  //         const response = await fetch(`${ENDPOINTS.QNA_CONVERSATION_ASYNC}`, {
+  //           method: "POST",
+  //           headers: {
+  //             Authorization:
+  //               "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+  //           },
+  //           body: formData, // Send the FormData object
+  //         });
 
-  //       if (!response.ok) {
-  //         throw new Error(`Failed to upload file: ${file.name}`);
-  //       }
+  //         if (!response.ok) {
+  //           throw new Error(`Failed to upload file: ${file.name}`);
+  //         }
 
-  //       const result = await response.json();
+  //         const result = await response.json();
 
-  //       if (result && result.trace_id) {
-  //         traceIdsList.push(result.trace_id); // Add to the temporary array
-  //       }
-  //       console.log(`Success for file ${file.name}:`, result);
-  //     }
+  //         if (result && result.trace_id) {
+  //           traceIdsList.push(result.trace_id); // Add trace ID
+  //         }
+
+  //         console.log(`Success for file ${file.name}:`, result);
+  //       })
+  //     );
+
+  //     // Wait for all promises to complete
+  //     await Promise.all(tasks);
   //   } catch (error) {
   //     console.error(`Error:`, error.message);
   //     toast.error(`${error.message}`, {
@@ -298,19 +241,19 @@ const FreeFormPrompt = () => {
   //       theme: "colored",
   //       icon: "🚀",
   //     });
+  //     setLoading(false);
   //   } finally {
-  //     // After all files have been processed, update state and stop loading
+  //     // After processing all files, update state and stop loading
   //     setTraceIds((prevState) => [...prevState, ...traceIdsList]);
-  //     setLoading(false); // Ensure loading is set to false after the loop ends
+  //     setLoading(false); // Ensure loading is set to false after completion
   //     console.log("All trace IDs:", traceIdsList);
   //   }
   // };
 
   const handleSubmit = async () => {
-    const traceIdsList = []; // Temporary array to collect all trace IDs.
-    const limit = pLimit(5); // Limit to 5 concurrent requests
+    const traceIdsList = [];
+    const limit = pLimit(5); // Limit concurrency to 5
 
-    // Validate inputs
     if (!inputValue.trim()) {
       toast.error("Please enter a valid prompt before executing.", {
         className: "bg-red-100 text-red-600",
@@ -333,12 +276,14 @@ const FreeFormPrompt = () => {
       return;
     }
 
-    // Set loading state before starting to disable button
     setLoading(true);
 
     try {
-      setLoading(true);
-      // Map files to a promise with `pLimit` to handle concurrency
+      const apiUrl =
+        baseUrl?.trim() && baseUrl !== ""
+          ? `${baseUrl.trim()}/v1/llm/qna/conversations/async`
+          : ENDPOINTS.QNA_CONVERSATION_ASYNC;
+
       const tasks = uploadedFiles.map((file) =>
         limit(async () => {
           const formData = new FormData();
@@ -350,22 +295,23 @@ const FreeFormPrompt = () => {
 
           formData.append("files", file);
           formData.append("prompt", inputValue);
-          formData.append("enable_focus_area", "false");
-          formData.append("tags", JSON.stringify(["playground", "freeform"]));
+          formData.append(
+            "tags",
+            JSON.stringify(["playground", "vendor-identifier"])
+          );
 
-          // Debugging: Log the FormData contents to ensure correct structure
+          // Debug log (optional)
           for (const [key, value] of formData.entries()) {
             console.log(`${key}:`, value);
           }
 
-          // API request
-          const response = await fetch(`${ENDPOINTS.QNA_CONVERSATION_ASYNC}`, {
+          const response = await fetch(apiUrl, {
             method: "POST",
             headers: {
               Authorization:
                 "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
             },
-            body: formData, // Send the FormData object
+            body: formData,
           });
 
           if (!response.ok) {
@@ -374,18 +320,17 @@ const FreeFormPrompt = () => {
 
           const result = await response.json();
 
-          if (result && result.trace_id) {
-            traceIdsList.push(result.trace_id); // Add trace ID
+          if (result?.trace_id) {
+            traceIdsList.push(result.trace_id);
           }
 
           console.log(`Success for file ${file.name}:`, result);
         })
       );
 
-      // Wait for all promises to complete
       await Promise.all(tasks);
     } catch (error) {
-      console.error(`Error:`, error.message);
+      console.error("Error:", error.message);
       toast.error(`${error.message}`, {
         className: "bg-green-100 text-white",
         position: "top-right",
@@ -393,11 +338,9 @@ const FreeFormPrompt = () => {
         theme: "colored",
         icon: "🚀",
       });
-      setLoading(false);
     } finally {
-      // After processing all files, update state and stop loading
       setTraceIds((prevState) => [...prevState, ...traceIdsList]);
-      setLoading(false); // Ensure loading is set to false after completion
+      setLoading(false);
       console.log("All trace IDs:", traceIdsList);
     }
   };
@@ -429,8 +372,20 @@ const FreeFormPrompt = () => {
     XLSX.writeFile(wb, "trace_ids_response.xlsx");
   };
 
+  const closeCustomModal = () => setIsCustomUrlModal(false);
+
   return (
     <div className="flex flex-col justify-center items-center w-full">
+      <div className="flex items-center justify-center my-5">
+        {/* custom url  */}
+        <CustomUrl
+          baseUrl={baseUrl}
+          setBaseUrl={setBaseUrl}
+          setIsCustomUrlModal={setIsCustomUrlModal}
+          isCustomUrlModal={isCustomUrlModal}
+          closeCustomModal={closeCustomModal}
+        />
+      </div>
       <div className="flex-grow mb-4 overflow-hidden w-full">
         <textarea
           value={inputValue}

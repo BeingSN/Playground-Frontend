@@ -26,6 +26,7 @@ const TraceIdTable = ({
   setTraceIdResponse,
   data,
   estimated_time,
+  baseUrl,
 }) => {
   // State Management
 
@@ -275,21 +276,41 @@ const TraceIdTable = ({
   // Submit Handler
 
   // const handleSubmit = async (executingIndex, fileName) => {
+  //   if (isProcessing) return; // Prevent multiple executions
+
   //   if (!uploadedFiles?.length) {
   //     toast.error("No files uploaded");
   //     return;
   //   }
 
+  //   // Validate that all prompts and columns are filled
+  //   const invalidItem = items.find(
+  //     (item) => !item.prompt.trim() || !item.column.trim()
+  //   );
+
+  //   if (invalidItem) {
+  //     toast.error("Please fill the prompt and column before executing.", {
+  //       className: "bg-red-100 text-red-600",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "🚨",
+  //     });
+  //     return;
+  //   }
+
   //   setIsProcessing(true);
   //   const newTraceIds = [];
-
   //   try {
-  //     const fileExist = uploadedFiles.find((file) => {
-  //       // eslint-disable-next-line eqeqeq
-  //       return file.name == fileName;
-  //     });
-  //     const formData = new FormData();
+  //     // eslint-disable-next-line eqeqeq
+  //     const fileExist = uploadedFiles.find((file) => file.name == fileName);
 
+  //     if (!fileExist) {
+  //       toast.error("File not found");
+  //       return;
+  //     }
+
+  //     const formData = new FormData();
   //     const payload = {
   //       Queries: items.map((item) => ({
   //         ...(item.isTablePrompt
@@ -312,8 +333,19 @@ const TraceIdTable = ({
   //       })),
   //     };
 
+  //     // Append the main file to FormData
   //     formData.append("files", fileExist);
+
+  //     // Append secondary files as "example_files" to FormData
+  //     if (secondaryFiles?.length) {
+  //       secondaryFiles.forEach((file, index) => {
+  //         formData.append("exmaple_files", file); // You can adjust the key name if needed
+  //       });
+  //     }
+
+  //     // Append the payload as a JSON string
   //     formData.append("query", JSON.stringify(payload));
+  //     formData.append("tags", JSON.stringify(["playground", "qna"]));
 
   //     const response = await fetch(`${ENDPOINTS.QNA_ASYNC}`, {
   //       method: "POST",
@@ -324,7 +356,7 @@ const TraceIdTable = ({
   //     });
 
   //     if (response.status === 200) {
-  //       toast.success(`${fileName} is being processed please wait`, {
+  //       toast.success(`${fileName} is being processed, please wait`, {
   //         className: "bg-green-100 text-green-600",
   //         position: "top-right",
   //         autoClose: 3000,
@@ -339,7 +371,7 @@ const TraceIdTable = ({
   //     }
 
   //     // Start checking trace status for the new trace IDs
-  //     newTraceIds.forEach((traceId, index) => {
+  //     newTraceIds.forEach((traceId) => {
   //       checkTraceStatus(executingIndex, traceId);
   //     });
   //   } catch (error) {
@@ -350,15 +382,25 @@ const TraceIdTable = ({
   //   }
   // };
 
-  const handleSubmit = async (executingIndex, fileName) => {
-    if (isProcessing) return; // Prevent multiple executions
+  const handleSubmit = async (executingIndex, fileNameArray) => {
+    if (isProcessing) return;
 
     if (!uploadedFiles?.length) {
       toast.error("No files uploaded");
       return;
     }
 
-    // Validate that all prompts and columns are filled
+    // Get first filename if it's an array
+    const actualFileName =
+      Array.isArray(fileNameArray) && fileNameArray.length > 0
+        ? fileNameArray[0].trim()
+        : "";
+
+    if (!actualFileName) {
+      toast.error("Invalid file name");
+      return;
+    }
+
     const invalidItem = items.find(
       (item) => !item.prompt.trim() || !item.column.trim()
     );
@@ -376,9 +418,11 @@ const TraceIdTable = ({
 
     setIsProcessing(true);
     const newTraceIds = [];
+
     try {
-      // eslint-disable-next-line eqeqeq
-      const fileExist = uploadedFiles.find((file) => file.name == fileName);
+      const fileExist = uploadedFiles.find(
+        (file) => file.name.toLowerCase() === actualFileName.toLowerCase()
+      );
 
       if (!fileExist) {
         toast.error("File not found");
@@ -408,21 +452,22 @@ const TraceIdTable = ({
         })),
       };
 
-      // Append the main file to FormData
       formData.append("files", fileExist);
 
-      // Append secondary files as "example_files" to FormData
       if (secondaryFiles?.length) {
-        secondaryFiles.forEach((file, index) => {
-          formData.append("exmaple_files", file); // You can adjust the key name if needed
+        secondaryFiles.forEach((file) => {
+          formData.append("example_files", file);
         });
       }
 
-      // Append the payload as a JSON string
       formData.append("query", JSON.stringify(payload));
       formData.append("tags", JSON.stringify(["playground", "qna"]));
 
-      const response = await fetch(`${ENDPOINTS.QNA_ASYNC}`, {
+      const apiUrl = baseUrl?.trim()
+        ? `${baseUrl.trim()}/v1/llm/qna/async`
+        : ENDPOINTS.QNA_ASYNC;
+
+      const response = await fetch(apiUrl, {
         method: "POST",
         headers: {
           Authorization: "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
@@ -431,7 +476,7 @@ const TraceIdTable = ({
       });
 
       if (response.status === 200) {
-        toast.success(`${fileName} is being processed, please wait`, {
+        toast.success(`${actualFileName} is being processed, please wait`, {
           className: "bg-green-100 text-green-600",
           position: "top-right",
           autoClose: 3000,
@@ -445,13 +490,12 @@ const TraceIdTable = ({
         newTraceIds.push(result.trace_id);
       }
 
-      // Start checking trace status for the new trace IDs
       newTraceIds.forEach((traceId) => {
         checkTraceStatus(executingIndex, traceId);
       });
     } catch (error) {
       console.error("Upload error:", error);
-      toast.error(error.message);
+      toast.error(error.message || "An unexpected error occurred");
     } finally {
       setIsProcessing(false);
     }
