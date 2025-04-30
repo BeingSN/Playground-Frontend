@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useContext } from "react";
 import { FiSettings, FiBell } from "react-icons/fi"; // Import the settings and bell icons
 import { FaUserCircle } from "react-icons/fa"; // Import the user avatar icon
 import { auth } from "../firebase";
@@ -8,6 +8,8 @@ import { useDispatch } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import logo from "../assets/bee-logo.svg";
+import { GlobalStateContext } from "../Context/appContext";
+import CustomUrl from "./Modals/CustomUrl";
 
 const Navbar = () => {
   const [showDropdown, setShowDropdown] = useState(false); // State to toggle dropdown visibility
@@ -18,6 +20,15 @@ const Navbar = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
+  const {
+    baseUrl,
+    setBaseUrl,
+    isCustomUrlModal,
+    setIsCustomUrlModal,
+    closeCustomModal,
+  } = useContext(GlobalStateContext);
+
+  console.log("customUrlModal", isCustomUrlModal);
   // Toggle the dropdown visibility when clicking the avatar
   const handleAvatarClick = () => {
     setShowDropdown(!showDropdown);
@@ -82,10 +93,18 @@ const Navbar = () => {
         {/* Right section with icons (Settings, Notifications, User Avatar) */}
         <div className="flex items-center space-x-6">
           {/* Settings Icon - Only visible on large screens and above */}
-          <div className="cursor-pointer hover:text-blue-500 hidden lg:block">
-            <FiSettings size={24} />
+          <div className="cursor-pointer hover:text-blue-500  lg:block">
+            <FiSettings size={24} onClick={() => setIsCustomUrlModal(true)} />
           </div>
-
+          {isCustomUrlModal ? (
+            <CustomUrl
+              baseUrl={baseUrl}
+              setBaseUrl={setBaseUrl}
+              setIsCustomUrlModal={setIsCustomUrlModal}
+              isCustomUrlModal={isCustomUrlModal}
+              closeCustomModal={closeCustomModal}
+            />
+          ) : null}
           {/* Notifications Icon - Only visible on large screens and above */}
           <div className="cursor-pointer hover:text-blue-500 hidden lg:block">
             <FiBell size={24} />

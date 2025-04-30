@@ -26,7 +26,6 @@ const TraceIdTable = ({
   setTraceIdResponse,
   data,
   estimated_time,
-  baseUrl,
 }) => {
   // State Management
 
@@ -49,6 +48,7 @@ const TraceIdTable = ({
 
   const [columnType, setColumnType] = useState("");
   console.log(columnType);
+  const { baseUrl, apiKey } = useContext(GlobalStateContext);
 
   const [isJsonModalOpen, setIsJsonModalOpen] = useState(false);
   const [jsonData, setJsonData] = useState({});
@@ -160,7 +160,11 @@ const TraceIdTable = ({
       try {
         const response = await axios.get(`${ENDPOINTS.TRACE_ID(newTraceId)}`, {
           headers: {
-            Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
+            Authorization: `Bearer ${
+              apiKey?.trim()
+                ? apiKey.trim()
+                : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+            }`,
           },
         });
 
@@ -470,7 +474,11 @@ const TraceIdTable = ({
       const response = await fetch(apiUrl, {
         method: "POST",
         headers: {
-          Authorization: "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+          Authorization: `Bearer ${
+            apiKey?.trim()
+              ? apiKey.trim()
+              : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+          }`,
         },
         body: formData,
       });

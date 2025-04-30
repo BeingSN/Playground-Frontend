@@ -11,7 +11,6 @@ import ParentTableSqlGenerator from "./Modals/ParentTableSqlGenerator";
 import useEffectAfterInitialRender from "../customHook/useEffectAfterInitialRender";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import { GlobalStateContext } from "../Context/appContext";
-import CustomUrl from "./Modals/CustomUrl";
 
 const PromptResultTable = () => {
   // State to hold table items, initially with one empty row
@@ -26,17 +25,17 @@ const PromptResultTable = () => {
   ]);
   console.log("items", items);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isCustomUrlModal, setIsCustomUrlModal] = useState(false);
 
   // Function to handle closing the modal
-  const closeCustomModal = () => setIsCustomUrlModal(false);
+
   const [authToken, setAuthToken] = useState("");
-  const [baseUrl, setBaseUrl] = useState("");
 
   const { secondaryFiles } = useContext(GlobalStateContext);
   console.log("fewShots", secondaryFiles);
 
   console.log(authToken);
+
+  const { baseUrl, apiKey } = useContext(GlobalStateContext);
   useEffect(() => {
     const userToken = localStorage.getItem("authToken");
     if (userToken) {
@@ -51,6 +50,7 @@ const PromptResultTable = () => {
   console.log("traceid", traceIdsState);
 
   const [traceIdResponse, setTraceIdResponse] = useState([]);
+  console.log("response", traceIdResponse);
 
   console.log("res", traceIdResponse);
 
@@ -95,7 +95,6 @@ const PromptResultTable = () => {
       const checkSingleTraceId = async (traceId) => {
         let status = "in_progress";
 
-        const baseUrl = sessionStorage.getItem("baseUrl"); // Read baseUrl from sessionStorage
         const traceIdUrl = baseUrl
           ? `${baseUrl.replace(/\/+$/, "")}/v1/trace_id/${traceId}`
           : ENDPOINTS.TRACE_ID(traceId);
@@ -105,7 +104,11 @@ const PromptResultTable = () => {
             const response = await fetch(traceIdUrl, {
               method: "GET",
               headers: {
-                Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
+                Authorization: `Bearer ${
+                  apiKey?.trim()
+                    ? apiKey.trim()
+                    : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+                }`,
               },
             });
 
@@ -173,7 +176,7 @@ const PromptResultTable = () => {
     if (traceIdsState.length > 0) {
       checkTraceStatus();
     }
-  }, [traceIdsState, setTraceIdResponse, setTraceIds]);
+  }, [traceIdsState, baseUrl, apiKey, setTraceIdResponse, setTraceIds]);
 
   useEffect(() => {
     const defaultItems = [
@@ -554,8 +557,11 @@ const PromptResultTable = () => {
           try {
             const response = await axios.post(apiUrl, formData, {
               headers: {
-                Authorization:
-                  "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+                Authorization: `Bearer ${
+                  apiKey?.trim()
+                    ? apiKey.trim()
+                    : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+                }`,
                 "Content-Type": "multipart/form-data",
               },
             });
@@ -944,13 +950,6 @@ const PromptResultTable = () => {
           />
           <div className="flex items-center justify-center mt-5">
             {/* custom url  */}
-            <CustomUrl
-              baseUrl={baseUrl}
-              setBaseUrl={setBaseUrl}
-              setIsCustomUrlModal={setIsCustomUrlModal}
-              isCustomUrlModal={isCustomUrlModal}
-              closeCustomModal={closeCustomModal}
-            />
           </div>
           {files?.length > 0 ? (
             <div className="pl-4">
@@ -1308,7 +1307,6 @@ const PromptResultTable = () => {
               setTraceIdResponse={setTraceIdResponse}
               data={data}
               estimated_time={estimated_time}
-              baseUrl={baseUrl}
             />
           );
         })}

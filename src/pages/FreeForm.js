@@ -12,7 +12,7 @@ const FreeForm = () => {
   const [loading, setLoading] = useState(false);
   console.log(loading, setLoading);
 
-  const { freeFormtraceIdsResponse, setFreeFormTraceIdsResponse } =
+  const { freeFormtraceIdsResponse, setFreeFormTraceIdsResponse, baseUrl } =
     useContext(GlobalStateContext);
 
   console.log("freeForm data", freeFormtraceIdsResponse);
@@ -21,11 +21,16 @@ const FreeForm = () => {
     const checkTraceStatus = async () => {
       // Create a function to check a single trace ID
       const checkSingleTraceId = async (traceId) => {
-        let status = "in_progress"; // Initial status
+        let status = "in_progress";
+
+        // Construct the traceId URL
+        const traceIdUrl = baseUrl
+          ? `${baseUrl.replace(/\/+$/, "")}/v1/trace_id/${traceId}`
+          : ENDPOINTS.TRACE_ID(traceId);
 
         while (status === "in_progress") {
           try {
-            const response = await fetch(ENDPOINTS.TRACE_ID(traceId), {
+            const response = await fetch(traceIdUrl, {
               method: "GET",
               headers: {
                 Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
@@ -36,30 +41,27 @@ const FreeForm = () => {
 
             setTraceIdStatus((prevState) => ({
               ...prevState,
-              [traceId]: data, // Store status of the traceId
+              [traceId]: data,
             }));
-            // If status is fulfilled, remove the trace ID from the list
-            if (data.status === "fulfilled") {
-              status = "fulfilled";
+
+            if (data.status === "fulfilled" || data.status === "failed") {
+              status = data.status;
+
               setTraceIds((prevState) =>
                 prevState.filter((id) => id !== traceId)
               );
-            } else if (data.status === "failed") {
-              // If status is failed, remove the trace ID from the list
-              status = "failed";
-              setTraceIds((prevState) =>
-                prevState.filter((id) => id !== traceId)
-              );
-              console.log(`Trace ID ${traceId} has failed.`);
+
+              if (status === "failed") {
+                console.log(`Trace ID ${traceId} has failed.`);
+              }
             } else {
-              // If status is in_progress, continue checking
               console.log(`Trace ID ${traceId} is still in progress.`);
             }
           } catch (error) {
-            console.error(`Error checking trace ID ${traceId}:, error`);
+            console.error(`Error checking trace ID ${traceId}:`, error);
           }
 
-          // Wait for 15 seconds before checking again
+          // Wait for 30 seconds before retrying
           await new Promise((resolve) => setTimeout(resolve, 30000));
         }
       };
@@ -79,7 +81,7 @@ const FreeForm = () => {
     if (traceIdsState.length > 0) {
       checkTraceStatus();
     }
-  }, [traceIdsState]);
+  }, [traceIdsState, baseUrl]);
 
   return (
     <>

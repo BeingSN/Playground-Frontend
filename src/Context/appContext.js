@@ -10,12 +10,20 @@ export const GlobalStateProvider = ({ children }) => {
   const [secondaryFiles, setSecondaryFiles] = useState([]);
   const [activeTabName, setActiveTabName] = useState("Vendor's Name");
 
+  const [baseUrl, setBaseUrl] = useState("");
+  const [apiKey, setApiKey] = useState("");
+  const [isCustomUrlModal, setIsCustomUrlModal] = useState(false);
+
   const addSecondaryFiles = (newFiles) => {
     setSecondaryFiles((prev) => [...prev, ...newFiles]);
   };
 
   const deleteSecondaryFile = (fileName) => {
     setSecondaryFiles((prev) => prev.filter((file) => file.name !== fileName));
+  };
+
+  const closeCustomModal = () => {
+    setIsCustomUrlModal(false);
   };
 
   return (
@@ -31,6 +39,13 @@ export const GlobalStateProvider = ({ children }) => {
         setActiveTabName,
         freeFormtraceIdsResponse,
         setFreeFormTraceIdsResponse,
+        baseUrl,
+        setBaseUrl,
+        isCustomUrlModal,
+        setIsCustomUrlModal,
+        closeCustomModal,
+        apiKey,
+        setApiKey,
       }}
     >
       {children}
