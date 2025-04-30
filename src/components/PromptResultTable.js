@@ -11,7 +11,6 @@ import ParentTableSqlGenerator from "./Modals/ParentTableSqlGenerator";
 import useEffectAfterInitialRender from "../customHook/useEffectAfterInitialRender";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import { GlobalStateContext } from "../Context/appContext";
-import CustomUrl from "./Modals/CustomUrl";
 
 const PromptResultTable = () => {
   // State to hold table items, initially with one empty row
@@ -26,17 +25,17 @@ const PromptResultTable = () => {
   ]);
   console.log("items", items);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isCustomUrlModal, setIsCustomUrlModal] = useState(false);
 
   // Function to handle closing the modal
-  const closeCustomModal = () => setIsCustomUrlModal(false);
+
   const [authToken, setAuthToken] = useState("");
-  const [baseUrl, setBaseUrl] = useState("");
 
   const { secondaryFiles } = useContext(GlobalStateContext);
   console.log("fewShots", secondaryFiles);
 
   console.log(authToken);
+
+  const { baseUrl, apiKey } = useContext(GlobalStateContext);
   useEffect(() => {
     const userToken = localStorage.getItem("authToken");
     if (userToken) {
@@ -51,6 +50,7 @@ const PromptResultTable = () => {
   console.log("traceid", traceIdsState);
 
   const [traceIdResponse, setTraceIdResponse] = useState([]);
+  console.log("response", traceIdResponse);
 
   console.log("res", traceIdResponse);
 
@@ -95,12 +95,20 @@ const PromptResultTable = () => {
       const checkSingleTraceId = async (traceId) => {
         let status = "in_progress";
 
+        const traceIdUrl = baseUrl
+          ? `${baseUrl.replace(/\/+$/, "")}/v1/trace_id/${traceId}`
+          : ENDPOINTS.TRACE_ID(traceId);
+
         while (status === "in_progress") {
           try {
-            const response = await fetch(ENDPOINTS.TRACE_ID(traceId), {
+            const response = await fetch(traceIdUrl, {
               method: "GET",
               headers: {
-                Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
+                Authorization: `Bearer ${
+                  apiKey?.trim()
+                    ? apiKey.trim()
+                    : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+                }`,
               },
             });
 
@@ -134,19 +142,18 @@ const PromptResultTable = () => {
                 console.log(`Trace ID ${traceId} has failed.`);
               }
 
-              // Remove from in-progress set
               inProgressTraceIds.current.delete(traceId);
             } else {
               console.log(`Trace ID ${traceId} is still in progress.`);
             }
           } catch (error) {
             console.error(`Error checking trace ID ${traceId}:`, error);
-            status = "failed"; // Handle errors gracefully
+            status = "failed";
             inProgressTraceIds.current.delete(traceId);
           }
 
           if (status === "in_progress") {
-            await new Promise((resolve) => setTimeout(resolve, 30000)); // Wait 30 seconds
+            await new Promise((resolve) => setTimeout(resolve, 30000));
           }
         }
       };
@@ -169,7 +176,7 @@ const PromptResultTable = () => {
     if (traceIdsState.length > 0) {
       checkTraceStatus();
     }
-  }, [traceIdsState, setTraceIdResponse, setTraceIds]);
+  }, [traceIdsState, baseUrl, apiKey, setTraceIdResponse, setTraceIds]);
 
   useEffect(() => {
     const defaultItems = [
@@ -550,8 +557,11 @@ const PromptResultTable = () => {
           try {
             const response = await axios.post(apiUrl, formData, {
               headers: {
-                Authorization:
-                  "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+                Authorization: `Bearer ${
+                  apiKey?.trim()
+                    ? apiKey.trim()
+                    : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+                }`,
                 "Content-Type": "multipart/form-data",
               },
             });
@@ -940,13 +950,6 @@ const PromptResultTable = () => {
           />
           <div className="flex items-center justify-center mt-5">
             {/* custom url  */}
-            <CustomUrl
-              baseUrl={baseUrl}
-              setBaseUrl={setBaseUrl}
-              setIsCustomUrlModal={setIsCustomUrlModal}
-              isCustomUrlModal={isCustomUrlModal}
-              closeCustomModal={closeCustomModal}
-            />
           </div>
           {files?.length > 0 ? (
             <div className="pl-4">
@@ -993,7 +996,7 @@ const PromptResultTable = () => {
                   {...provided.droppableProps}
                   className="p-4 rounded-md shadow-md w-full"
                 >
-                  <div className="rounded-md shadow">
+                  <div className="rounded-md shadow w-full overflow-x-auto lg:overflow-visible">
                     <table className="w-full text-left border-separate border-spacing-y-3">
                       <thead>
                         <tr>
@@ -1220,8 +1223,8 @@ const PromptResultTable = () => {
                   </div>
 
                   {/* Action Buttons */}
-                  <div className="flex items-center justify-between mt-6">
-                    <div className="flex gap-4">
+                  <div className="flex items-center justify-between mt-6 flex-col lg:flex-row">
+                    <div className="flex gap-4 mb-4 lg:mb-0">
                       <button
                         onClick={() => handleAddItem(-1)}
                         className="text-blue-500 hover:underline"
@@ -1235,7 +1238,7 @@ const PromptResultTable = () => {
                         + Add Table
                       </button>
                     </div>
-                    <div className="flex gap-4">
+                    <div className="flex gap-4 flex-col lg:flex-row">
                       <button
                         onClick={handleClear}
                         className="px-5 py-3 bg-black text-white rounded-md"
@@ -1304,7 +1307,6 @@ const PromptResultTable = () => {
               setTraceIdResponse={setTraceIdResponse}
               data={data}
               estimated_time={estimated_time}
-              baseUrl={baseUrl}
             />
           );
         })}

@@ -7,7 +7,6 @@ import useEffectAfterInitialRender from "../customHook/useEffectAfterInitialRend
 import pLimit from "p-limit";
 import { MD5 } from "crypto-js"; // Correct import
 import * as XLSX from "xlsx"; // Import xlsx
-import CustomUrl from "./Modals/CustomUrl";
 
 const FreeFormPrompt = () => {
   // eslint-disable-next-line no-useless-escape
@@ -16,8 +15,6 @@ const FreeFormPrompt = () => {
   const [inputValue, setInputValue] = useState(defaultText);
 
   const [loading, setLoading] = useState(false);
-  const [baseUrl, setBaseUrl] = useState("");
-  const [isCustomUrlModal, setIsCustomUrlModal] = useState(false);
 
   const [traceIdsState, setTraceIds] = useState([]);
 
@@ -29,6 +26,8 @@ const FreeFormPrompt = () => {
   const [hasToastShown, setHasToastShown] = useState(false);
   const [enableDownload, setEnableDownload] = useState(true);
 
+  const { apiKey } = useContext(GlobalStateContext);
+
   const uploadedFiles = useSelector((state) => {
     return state?.file?.files;
   });
@@ -36,7 +35,7 @@ const FreeFormPrompt = () => {
   // const { traceIdsResponse, setTraceIdsResponse } =
   //   useContext(GlobalStateContext);
 
-  const { freeFormtraceIdsResponse, setFreeFormTraceIdsResponse } =
+  const { freeFormtraceIdsResponse, setFreeFormTraceIdsResponse, baseUrl } =
     useContext(GlobalStateContext);
 
   console.log("response", freeFormtraceIdsResponse);
@@ -77,12 +76,22 @@ const FreeFormPrompt = () => {
       const checkSingleTraceId = async (traceId) => {
         let status = "in_progress";
 
+        // Construct the trace URL upfront just like we did earlier
+        const normalizedBaseUrl = baseUrl?.trim().replace(/\/+$/, "");
+        const traceUrl = normalizedBaseUrl
+          ? `${normalizedBaseUrl}/v1/trace_id/${traceId}`
+          : ENDPOINTS.TRACE_ID(traceId);
+
         while (status === "in_progress") {
           try {
-            const response = await fetch(ENDPOINTS.TRACE_ID(traceId), {
+            const response = await fetch(traceUrl, {
               method: "GET",
               headers: {
-                Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
+                Authorization: `Bearer ${
+                  apiKey?.trim()
+                    ? apiKey.trim()
+                    : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+                }`,
               },
             });
 
@@ -97,15 +106,12 @@ const FreeFormPrompt = () => {
 
             const data = await response.json();
 
-            // Check if 'request_response' exists and generate MD5 hash for it
             const md5Hash = data.request_response
               ? generateMD5Hash(data.request_response)
               : null;
 
-            // Add the MD5 hash of request_response to the response data
             const updatedData = { ...data, request_response_md5: md5Hash };
 
-            // Update traceIdResponse state
             setFreeFormTraceIdsResponse((prevState) => ({
               ...prevState,
               [traceId]: updatedData,
@@ -127,7 +133,7 @@ const FreeFormPrompt = () => {
           }
 
           if (status === "in_progress") {
-            await new Promise((resolve) => setTimeout(resolve, 30000)); // Wait for 30 seconds
+            await new Promise((resolve) => setTimeout(resolve, 30000));
           }
         }
       };
@@ -152,7 +158,13 @@ const FreeFormPrompt = () => {
     if (traceIdsState.length > 0) {
       checkTraceStatus();
     }
-  }, [traceIdsState, setFreeFormTraceIdsResponse, setTraceIds]);
+  }, [
+    traceIdsState,
+    setFreeFormTraceIdsResponse,
+    baseUrl,
+    apiKey,
+    setTraceIds,
+  ]);
 
   // const handleSubmit = async () => {
   //   const traceIdsList = []; // Temporary array to collect all trace IDs.
@@ -308,8 +320,11 @@ const FreeFormPrompt = () => {
           const response = await fetch(apiUrl, {
             method: "POST",
             headers: {
-              Authorization:
-                "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+              Authorization: `Bearer ${
+                apiKey?.trim()
+                  ? apiKey.trim()
+                  : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+              }`,
             },
             body: formData,
           });
@@ -372,26 +387,17 @@ const FreeFormPrompt = () => {
     XLSX.writeFile(wb, "trace_ids_response.xlsx");
   };
 
-  const closeCustomModal = () => setIsCustomUrlModal(false);
-
   return (
     <div className="flex flex-col justify-center items-center w-full">
       <div className="flex items-center justify-center my-5">
         {/* custom url  */}
-        <CustomUrl
-          baseUrl={baseUrl}
-          setBaseUrl={setBaseUrl}
-          setIsCustomUrlModal={setIsCustomUrlModal}
-          isCustomUrlModal={isCustomUrlModal}
-          closeCustomModal={closeCustomModal}
-        />
       </div>
       <div className="flex-grow mb-4 overflow-hidden w-full">
         <textarea
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           defaultValue={defaultText}
-          className="w-full placeholder:text-black placeholder:p-1 h-52 p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 "
+          className="w-full placeholder:text-black placeholder:p-1 h-[600px] p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 "
           placeholder="Enter your prompt"
         />
       </div>

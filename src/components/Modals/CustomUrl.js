@@ -1,5 +1,5 @@
-import React from "react";
-import { FaCog } from "react-icons/fa";
+import React, { useContext } from "react";
+import { GlobalStateContext } from "../../Context/appContext";
 
 const CustomUrl = ({
   baseUrl,
@@ -8,21 +8,11 @@ const CustomUrl = ({
   isCustomUrlModal,
   closeCustomModal,
 }) => {
+  const { apiKey, setApiKey } = useContext(GlobalStateContext);
+  console.log("apiKey", apiKey);
+
   return (
     <>
-      <div onClick={(e) => e.stopPropagation()} className="relative group">
-        <FaCog
-          className="text-2xl text-gray-500 cursor-pointer hover:text-gray-700"
-          onClick={(e) => {
-            e.stopPropagation();
-            setIsCustomUrlModal(true);
-          }}
-        />
-        <span className="absolute -top-8 left-1/2 -translate-x-1/2 scale-0 group-hover:scale-100 transition-transform bg-black text-white text-xs px-2 py-1 rounded-md whitespace-nowrap z-10">
-          Custom URL Config
-        </span>
-      </div>
-
       {/* Modal */}
       {isCustomUrlModal && (
         <div
@@ -30,33 +20,62 @@ const CustomUrl = ({
           onClick={closeCustomModal}
         >
           <div
-            className="bg-white rounded-md shadow-lg p-6 w-[600px] h-52 flex flex-col"
+            className="bg-white rounded-md shadow-lg p-6 w-[600px] h-72 flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-between mb-4">
-              <h2 className="text-lg font-semibold">Custom Api Url</h2>
+              <h2 className="text-lg font-semibold">Custom API URL</h2>
               <button
                 onClick={closeCustomModal}
-                className="text-2xl text-red-500  hover:text-gray-700"
+                className="text-2xl text-red-500 hover:text-gray-700"
               >
                 &times;
               </button>
             </div>
 
-            {/* Input Field */}
-            <input
-              type="text"
-              value={baseUrl}
-              onChange={(e) => setBaseUrl(e.target.value)}
-              placeholder="Enter API Base URL"
-              className="border p-2 rounded w-full"
-            />
+            {/* Input Fields */}
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col">
+                <label
+                  htmlFor="baseUrl"
+                  className="mb-1 font-medium text-gray-700"
+                >
+                  API Base URL
+                </label>
+                <input
+                  id="baseUrl"
+                  type="text"
+                  value={baseUrl}
+                  onChange={(e) => setBaseUrl(e.target.value)}
+                  placeholder="Enter API Base URL"
+                  className="border p-2 rounded w-full"
+                />
+              </div>
+
+              <div className="flex flex-col">
+                <label
+                  htmlFor="apiKey"
+                  className="mb-1 font-medium text-gray-700"
+                >
+                  API Key
+                </label>
+                <input
+                  id="apiKey"
+                  type="text"
+                  value={apiKey}
+                  name="apiKey"
+                  onChange={(e) => setApiKey(e.target.value)}
+                  placeholder="Enter API Key"
+                  className="border p-2 rounded w-full"
+                />
+              </div>
+            </div>
 
             {/* Buttons fixed at bottom */}
             <div className="mt-auto pt-4 flex justify-between gap-2">
               <button
                 onClick={closeCustomModal}
-                className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+                className="px-8 py-2 font-semibold rounded-md bg-blue-500 text-white hover:bg-blue-600"
               >
                 Close
               </button>
@@ -65,7 +84,7 @@ const CustomUrl = ({
                   console.log("Saved base URL:", baseUrl);
                   closeCustomModal();
                 }}
-                className="px-4 py-2 bg-green-800 text-white rounded hover:bg-green-600"
+                className="px-8 py-2 bg-teal-700 hover:bg-green-800 text-white font-semibold rounded-md"
               >
                 Save
               </button>

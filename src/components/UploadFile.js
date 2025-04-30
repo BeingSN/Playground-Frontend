@@ -112,12 +112,14 @@ const UploadFile = () => {
   return (
     <div className="p-8">
       <div
-        className={`flex ${
-          activeTabName === "Playground" ? "justify-between" : "justify-center"
-        } items-start mb-8`}
+        className={`flex flex-col lg:flex-row ${
+          activeTabName === "Playground"
+            ? "lg:justify-between"
+            : "lg:justify-center"
+        } items-center lg:items-start mb-8 gap-6`}
       >
         {/* Primary Upload Box */}
-        <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 w-96">
+        <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 w-full lg:w-96">
           <div className="flex flex-col items-center space-y-4">
             <label htmlFor="file-upload-primary" className="cursor-pointer">
               <FiUploadCloud className="text-black text-5xl" />
@@ -146,7 +148,7 @@ const UploadFile = () => {
 
         {/* Secondary Upload Box */}
         {activeTabName === "Playground" && (
-          <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 w-96">
+          <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 w-full lg:w-96">
             <div className="flex flex-col items-center space-y-4">
               <label htmlFor="file-upload-secondary" className="cursor-pointer">
                 <FiUploadCloud className="text-black text-5xl" />
