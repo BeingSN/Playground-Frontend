@@ -77,9 +77,15 @@ const FreeFormPrompt = () => {
       const checkSingleTraceId = async (traceId) => {
         let status = "in_progress";
 
+        // Construct the trace URL upfront just like we did earlier
+        const normalizedBaseUrl = baseUrl?.trim().replace(/\/+$/, "");
+        const traceUrl = normalizedBaseUrl
+          ? `${normalizedBaseUrl}/v1/trace_id/${traceId}`
+          : ENDPOINTS.TRACE_ID(traceId);
+
         while (status === "in_progress") {
           try {
-            const response = await fetch(ENDPOINTS.TRACE_ID(traceId), {
+            const response = await fetch(traceUrl, {
               method: "GET",
               headers: {
                 Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
@@ -97,15 +103,12 @@ const FreeFormPrompt = () => {
 
             const data = await response.json();
 
-            // Check if 'request_response' exists and generate MD5 hash for it
             const md5Hash = data.request_response
               ? generateMD5Hash(data.request_response)
               : null;
 
-            // Add the MD5 hash of request_response to the response data
             const updatedData = { ...data, request_response_md5: md5Hash };
 
-            // Update traceIdResponse state
             setFreeFormTraceIdsResponse((prevState) => ({
               ...prevState,
               [traceId]: updatedData,
@@ -127,7 +130,7 @@ const FreeFormPrompt = () => {
           }
 
           if (status === "in_progress") {
-            await new Promise((resolve) => setTimeout(resolve, 30000)); // Wait for 30 seconds
+            await new Promise((resolve) => setTimeout(resolve, 30000));
           }
         }
       };
@@ -152,7 +155,7 @@ const FreeFormPrompt = () => {
     if (traceIdsState.length > 0) {
       checkTraceStatus();
     }
-  }, [traceIdsState, setFreeFormTraceIdsResponse, setTraceIds]);
+  }, [traceIdsState, setFreeFormTraceIdsResponse, baseUrl, setTraceIds]);
 
   // const handleSubmit = async () => {
   //   const traceIdsList = []; // Temporary array to collect all trace IDs.
