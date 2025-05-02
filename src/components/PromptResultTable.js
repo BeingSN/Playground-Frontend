@@ -11,6 +11,7 @@ import ParentTableSqlGenerator from "./Modals/ParentTableSqlGenerator";
 import useEffectAfterInitialRender from "../customHook/useEffectAfterInitialRender";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import { GlobalStateContext } from "../Context/appContext";
+import * as XLSX from "xlsx";
 
 const PromptResultTable = () => {
   // State to hold table items, initially with one empty row
@@ -47,12 +48,15 @@ const PromptResultTable = () => {
 
   // Restore traceIdsState from localStorage or initialize as empty array
   const [traceIdsState, setTraceIds] = useState([]);
-  console.log("traceid", traceIdsState);
 
   const [traceIdResponse, setTraceIdResponse] = useState([]);
   console.log("response", traceIdResponse);
 
-  console.log("res", traceIdResponse);
+  const isDownloadExcelDisabled =
+    traceIdResponse.length === 0 ||
+    traceIdResponse.some((item) => item.data?.status === "in_progress");
+
+  console.log("disable", isDownloadExcelDisabled);
 
   const [loading, setLoading] = useState(false);
 
@@ -754,38 +758,6 @@ const PromptResultTable = () => {
     return values;
   };
 
-  // const handleQuotes = (str) => {
-  //   if (!str) return "";
-  //   let result = str.trim();
-
-  //   if (result.startsWith("{") || result.includes('"start_page"')) {
-  //     const cleaned = result.replace(/\\"/g, '"').replace(/^'|'$/g, "");
-  //     try {
-  //       const parsed = JSON.parse(cleaned);
-  //       return JSON.stringify(parsed);
-  //     } catch (e) {}
-  //   }
-
-  //   if (result.startsWith("'") && result.endsWith("'")) {
-  //     result = result.slice(1, -1);
-  //   }
-
-  //   // Remove escape characters
-  //   result = result.replace(/\\'/g, "'");
-
-  //   // Normalize spaces around single quotes and trim spaces inside quotes
-  //   result = result.replace(
-  //     /\s*'([^']*?)'\s*/g,
-  //     (match, p1) => ` '${p1.trim()}' `
-  //   );
-
-  //   // Normalize spaces before punctuation like commas and periods
-  //   result = result.replace(/\s+([,.:;!?])/g, "$1");
-
-  //   // Trim extra spaces at the ends if needed
-  //   return result.trim();
-  // };
-
   const handleQuotes = (str) => {
     if (!str) return "";
     let result = str.trim();
@@ -884,16 +856,7 @@ const PromptResultTable = () => {
 
   const handleDelete = (fileName) => {
     // Using functional update for setFiles to ensure the state is updated correctly
-    setFiles((prevFiles) => prevFiles.filter((file) => file.name !== fileName)); // Remove the file from the state
-    // setItems([
-    //   {
-    //     prompt: "",
-    //     column: "",
-    //     showIcon: false,
-    //     children: [],
-    //     isTablePrompt: false, // Flag to mark this as a table prompt
-    //   },
-    // ]);
+    setFiles((prevFiles) => prevFiles.filter((file) => file.name !== fileName)); // Remove the file from the
 
     // Show success toast with filename
     toast.success(`File "${fileName}" has been deleted!`, {
@@ -901,33 +864,102 @@ const PromptResultTable = () => {
     });
   };
 
-  // const renderFilePreview = (file) => {
-  //   const fileType = file?.type?.split("/")[0];
+  const handleDownload = () => {
+    if (traceIdResponse.length === 0) return;
 
-  //   if (fileType === "image") {
-  //     return (
-  //       <img
-  //         src={URL.createObjectURL(file)}
-  //         alt="File preview"
-  //         className="w-16 h-16 object-cover"
-  //       />
-  //     );
-  //   } else if (fileType === "video") {
-  //     return (
-  //       <video controls className="w-16 h-16">
-  //         <source src={URL.createObjectURL(file)} type={file.type} />
-  //       </video>
-  //     );
-  //   } else if (file?.type === "application/pdf") {
-  //     return (
-  //       <iframe
-  //         title="PDF Preview"
-  //         src={URL.createObjectURL(file)}
-  //         className="w-16 h-16"
-  //       />
-  //     );
-  //   }
-  // };
+    const allRows = [];
+
+    traceIdResponse.forEach((item, index) => {
+      const traceId = item.traceId;
+      const filename = item.data?.files?.[0] || "N/A";
+      const requestResponse =
+        item.data?.request_response?.result?.response ?? [];
+      const query = item.data?.query ?? [];
+
+      // Add horizontal space (empty row) between different traceIds (files)
+      if (index > 0) {
+        allRows.push({
+          Filename: "",
+          TraceID: "",
+          Prompt: "",
+          Column: "",
+          Text: "",
+          Alias: "",
+        });
+      }
+
+      requestResponse.forEach((entry) => {
+        // Handle non-table (text) data
+        if (entry.text !== undefined) {
+          const matchingQuery = query.find((q) => q.Alias === entry.alias);
+          if (matchingQuery) {
+            allRows.push({
+              Filename: filename,
+              TraceID: traceId,
+              Prompt: matchingQuery.Text,
+              Column: matchingQuery.Alias,
+              Text: entry.text,
+              Alias: entry.alias,
+            });
+          }
+        }
+
+        // Handle table data
+        else if (entry.table) {
+          // Find the table query definition - it has a different structure
+          const tableQueryObj = query.find(
+            (q) =>
+              (q.Table && q.Table.query.Alias === entry.alias) ||
+              (q.Table && q.Table.query.Alias === "items_table")
+          );
+
+          // Add table section header row if we have a matching query
+          if (tableQueryObj) {
+            allRows.push({
+              Filename: filename,
+              TraceID: traceId,
+              Prompt: tableQueryObj.Table.query.Text,
+              Column: tableQueryObj.Table.query.Alias,
+              Text: "",
+              Alias: entry.alias,
+            });
+          }
+
+          // Process table rows - no "Table Data" row
+          if (Array.isArray(entry.table)) {
+            entry.table.forEach((row) => {
+              if (Array.isArray(row)) {
+                row.forEach((cell) => {
+                  // Find the matching column query from the table definition
+                  const matchingColumnQuery =
+                    tableQueryObj?.Table?.queries?.find(
+                      (q) => q.Alias === cell.alias
+                    );
+
+                  allRows.push({
+                    Filename: filename,
+                    TraceID: traceId,
+                    Prompt: matchingColumnQuery?.Text || "", // Get the Text from the matching column query
+                    Column: cell.alias || "",
+                    Text: cell.text || "",
+                    Alias: cell.alias || "",
+                  });
+                });
+              }
+            });
+          }
+        }
+      });
+    });
+
+    // Convert to Excel and download
+    const worksheet = XLSX.utils.json_to_sheet(allRows);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Data");
+    XLSX.writeFile(workbook, "trace_responses.xlsx");
+
+    console.log("allRows:", allRows);
+  };
 
   return (
     <>
@@ -1239,6 +1271,18 @@ const PromptResultTable = () => {
                       </button>
                     </div>
                     <div className="flex gap-4 flex-col lg:flex-row">
+                      <button
+                        onClick={handleDownload}
+                        disabled={isDownloadExcelDisabled || loading}
+                        className={`px-4 py-2 rounded-md text-white ${
+                          loading || isDownloadExcelDisabled
+                            ? "bg-emerald-400 cursor-not-allowed"
+                            : "bg-emerald-600 hover:bg-emerald-500"
+                        }`}
+                      >
+                        Download Excel
+                      </button>
+
                       <button
                         onClick={handleClear}
                         className="px-5 py-3 bg-black text-white rounded-md"
