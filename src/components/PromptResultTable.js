@@ -888,25 +888,48 @@ const PromptResultTable = () => {
   //       });
   //     }
 
-  //     requestResponse.forEach((entry) => {
-  //       // Handle non-table (text) data
-  //       if (entry.text !== undefined) {
-  //         const matchingQuery = query.find((q) => q.Alias === entry.alias);
-  //         if (matchingQuery) {
+  //     // Process all query items, including metadata
+  //     query.forEach((queryItem) => {
+  //       // Find matching response for this query
+  //       const matchingResponse = requestResponse.find(
+  //         (resp) => resp.alias === queryItem.Alias
+  //       );
+
+  //       // Process regular text queries
+  //       if (queryItem.Text && !queryItem.Table) {
+  //         // Special handling for JSON metadata
+  //         if (
+  //           queryItem.Alias === "metadaata" ||
+  //           queryItem.Text.trim().startsWith("{")
+  //         ) {
   //           allRows.push({
   //             Filename: filename,
   //             TraceID: traceId,
-  //             Prompt: matchingQuery.Text,
-  //             Column: matchingQuery.Alias,
-  //             Text: entry.text,
-  //             Alias: entry.alias,
+  //             Prompt: queryItem.Text,
+  //             Column: queryItem.Alias,
+  //             Text: matchingResponse?.text || queryItem.Text, // Use the raw text if no response
+  //             Alias: queryItem.Alias,
+  //           });
+  //         }
+  //         // Regular text responses
+  //         else if (matchingResponse && matchingResponse.text !== undefined) {
+  //           allRows.push({
+  //             Filename: filename,
+  //             TraceID: traceId,
+  //             Prompt: queryItem.Text,
+  //             Column: queryItem.Alias,
+  //             Text: matchingResponse.text,
+  //             Alias: queryItem.Alias,
   //           });
   //         }
   //       }
+  //     });
 
+  //     // Process table data (keep existing table handling logic)
+  //     requestResponse.forEach((entry) => {
   //       // Handle table data
-  //       else if (entry.table) {
-  //         // Find the table query definition - it has a different structure
+  //       if (entry.table) {
+  //         // Find the table query definition
   //         const tableQueryObj = query.find(
   //           (q) =>
   //             (q.Table && q.Table.query.Alias === entry.alias) ||
@@ -925,7 +948,7 @@ const PromptResultTable = () => {
   //           });
   //         }
 
-  //         // Process table rows - no "Table Data" row
+  //         // Process table rows
   //         if (Array.isArray(entry.table)) {
   //           entry.table.forEach((row) => {
   //             if (Array.isArray(row)) {
@@ -939,7 +962,7 @@ const PromptResultTable = () => {
   //                 allRows.push({
   //                   Filename: filename,
   //                   TraceID: traceId,
-  //                   Prompt: matchingColumnQuery?.Text || "", // Get the Text from the matching column query
+  //                   Prompt: matchingColumnQuery?.Text || "",
   //                   Column: cell.alias || "",
   //                   Text: cell.text || "",
   //                   Alias: cell.alias || "",
@@ -987,29 +1010,28 @@ const PromptResultTable = () => {
 
       // Process all query items, including metadata
       query.forEach((queryItem) => {
-        // Find matching response for this query
         const matchingResponse = requestResponse.find(
           (resp) => resp.alias === queryItem.Alias
         );
 
-        // Process regular text queries
-        if (queryItem.Text && !queryItem.Table) {
-          // Special handling for JSON metadata
-          if (
-            queryItem.Alias === "metadaata" ||
-            queryItem.Text.trim().startsWith("{")
-          ) {
-            allRows.push({
-              Filename: filename,
-              TraceID: traceId,
-              Prompt: queryItem.Text,
-              Column: queryItem.Alias,
-              Text: matchingResponse?.text || queryItem.Text, // Use the raw text if no response
-              Alias: queryItem.Alias,
-            });
-          }
-          // Regular text responses
-          else if (matchingResponse && matchingResponse.text !== undefined) {
+        // Check if the Text is JSON-like (indicating metadata prompt)
+        const isJsonPrompt = isJSONLike(queryItem.Text);
+
+        // Always include JSON-like prompts in the Excel
+        if (isJsonPrompt) {
+          allRows.push({
+            Filename: filename,
+            TraceID: traceId,
+            Prompt: queryItem.Text,
+            Column: queryItem.Alias,
+            Text: matchingResponse?.text ?? "", // Use empty if no response
+            Alias: queryItem.Alias,
+          });
+        }
+
+        // Handle regular text queries (not JSON or tables)
+        else if (queryItem.Text && !queryItem.Table) {
+          if (matchingResponse && matchingResponse.text !== undefined) {
             allRows.push({
               Filename: filename,
               TraceID: traceId,
@@ -1024,7 +1046,6 @@ const PromptResultTable = () => {
 
       // Process table data (keep existing table handling logic)
       requestResponse.forEach((entry) => {
-        // Handle table data
         if (entry.table) {
           // Find the table query definition
           const tableQueryObj = query.find(
@@ -1080,6 +1101,17 @@ const PromptResultTable = () => {
 
     console.log("allRows:", allRows);
   };
+
+  // Helper function to check if text is JSON-like
+  const isJSONLike = (text) => {
+    try {
+      const parsed = JSON.parse(text);
+      return parsed && typeof parsed === "object";
+    } catch (e) {
+      return false;
+    }
+  };
+
   return (
     <>
       <div className="">
