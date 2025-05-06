@@ -864,6 +864,103 @@ const PromptResultTable = () => {
     });
   };
 
+  // const handleDownload = () => {
+  //   if (traceIdResponse.length === 0) return;
+
+  //   const allRows = [];
+
+  //   traceIdResponse.forEach((item, index) => {
+  //     const traceId = item.traceId;
+  //     const filename = item.data?.files?.[0] || "N/A";
+  //     const requestResponse =
+  //       item.data?.request_response?.result?.response ?? [];
+  //     const query = item.data?.query ?? [];
+
+  //     // Add horizontal space (empty row) between different traceIds (files)
+  //     if (index > 0) {
+  //       allRows.push({
+  //         Filename: "",
+  //         TraceID: "",
+  //         Prompt: "",
+  //         Column: "",
+  //         Text: "",
+  //         Alias: "",
+  //       });
+  //     }
+
+  //     requestResponse.forEach((entry) => {
+  //       // Handle non-table (text) data
+  //       if (entry.text !== undefined) {
+  //         const matchingQuery = query.find((q) => q.Alias === entry.alias);
+  //         if (matchingQuery) {
+  //           allRows.push({
+  //             Filename: filename,
+  //             TraceID: traceId,
+  //             Prompt: matchingQuery.Text,
+  //             Column: matchingQuery.Alias,
+  //             Text: entry.text,
+  //             Alias: entry.alias,
+  //           });
+  //         }
+  //       }
+
+  //       // Handle table data
+  //       else if (entry.table) {
+  //         // Find the table query definition - it has a different structure
+  //         const tableQueryObj = query.find(
+  //           (q) =>
+  //             (q.Table && q.Table.query.Alias === entry.alias) ||
+  //             (q.Table && q.Table.query.Alias === "items_table")
+  //         );
+
+  //         // Add table section header row if we have a matching query
+  //         if (tableQueryObj) {
+  //           allRows.push({
+  //             Filename: filename,
+  //             TraceID: traceId,
+  //             Prompt: tableQueryObj.Table.query.Text,
+  //             Column: tableQueryObj.Table.query.Alias,
+  //             Text: "",
+  //             Alias: entry.alias,
+  //           });
+  //         }
+
+  //         // Process table rows - no "Table Data" row
+  //         if (Array.isArray(entry.table)) {
+  //           entry.table.forEach((row) => {
+  //             if (Array.isArray(row)) {
+  //               row.forEach((cell) => {
+  //                 // Find the matching column query from the table definition
+  //                 const matchingColumnQuery =
+  //                   tableQueryObj?.Table?.queries?.find(
+  //                     (q) => q.Alias === cell.alias
+  //                   );
+
+  //                 allRows.push({
+  //                   Filename: filename,
+  //                   TraceID: traceId,
+  //                   Prompt: matchingColumnQuery?.Text || "", // Get the Text from the matching column query
+  //                   Column: cell.alias || "",
+  //                   Text: cell.text || "",
+  //                   Alias: cell.alias || "",
+  //                 });
+  //               });
+  //             }
+  //           });
+  //         }
+  //       }
+  //     });
+  //   });
+
+  //   // Convert to Excel and download
+  //   const worksheet = XLSX.utils.json_to_sheet(allRows);
+  //   const workbook = XLSX.utils.book_new();
+  //   XLSX.utils.book_append_sheet(workbook, worksheet, "Data");
+  //   XLSX.writeFile(workbook, "trace_responses.xlsx");
+
+  //   console.log("allRows:", allRows);
+  // };
+
   const handleDownload = () => {
     if (traceIdResponse.length === 0) return;
 
@@ -888,25 +985,48 @@ const PromptResultTable = () => {
         });
       }
 
-      requestResponse.forEach((entry) => {
-        // Handle non-table (text) data
-        if (entry.text !== undefined) {
-          const matchingQuery = query.find((q) => q.Alias === entry.alias);
-          if (matchingQuery) {
+      // Process all query items, including metadata
+      query.forEach((queryItem) => {
+        // Find matching response for this query
+        const matchingResponse = requestResponse.find(
+          (resp) => resp.alias === queryItem.Alias
+        );
+
+        // Process regular text queries
+        if (queryItem.Text && !queryItem.Table) {
+          // Special handling for JSON metadata
+          if (
+            queryItem.Alias === "metadaata" ||
+            queryItem.Text.trim().startsWith("{")
+          ) {
             allRows.push({
               Filename: filename,
               TraceID: traceId,
-              Prompt: matchingQuery.Text,
-              Column: matchingQuery.Alias,
-              Text: entry.text,
-              Alias: entry.alias,
+              Prompt: queryItem.Text,
+              Column: queryItem.Alias,
+              Text: matchingResponse?.text || queryItem.Text, // Use the raw text if no response
+              Alias: queryItem.Alias,
+            });
+          }
+          // Regular text responses
+          else if (matchingResponse && matchingResponse.text !== undefined) {
+            allRows.push({
+              Filename: filename,
+              TraceID: traceId,
+              Prompt: queryItem.Text,
+              Column: queryItem.Alias,
+              Text: matchingResponse.text,
+              Alias: queryItem.Alias,
             });
           }
         }
+      });
 
+      // Process table data (keep existing table handling logic)
+      requestResponse.forEach((entry) => {
         // Handle table data
-        else if (entry.table) {
-          // Find the table query definition - it has a different structure
+        if (entry.table) {
+          // Find the table query definition
           const tableQueryObj = query.find(
             (q) =>
               (q.Table && q.Table.query.Alias === entry.alias) ||
@@ -925,7 +1045,7 @@ const PromptResultTable = () => {
             });
           }
 
-          // Process table rows - no "Table Data" row
+          // Process table rows
           if (Array.isArray(entry.table)) {
             entry.table.forEach((row) => {
               if (Array.isArray(row)) {
@@ -939,7 +1059,7 @@ const PromptResultTable = () => {
                   allRows.push({
                     Filename: filename,
                     TraceID: traceId,
-                    Prompt: matchingColumnQuery?.Text || "", // Get the Text from the matching column query
+                    Prompt: matchingColumnQuery?.Text || "",
                     Column: cell.alias || "",
                     Text: cell.text || "",
                     Alias: cell.alias || "",
@@ -960,7 +1080,6 @@ const PromptResultTable = () => {
 
     console.log("allRows:", allRows);
   };
-
   return (
     <>
       <div className="">
