@@ -306,6 +306,7 @@ const FreeFormPrompt = () => {
           }
 
           formData.append("files", file);
+          formData.append("enable_focus_area", "false");
           formData.append("prompt", inputValue);
           formData.append(
             "tags",

@@ -1003,7 +1003,7 @@ const PromptResultTable = () => {
           TraceID: "",
           Prompt: "",
           Column: "",
-          Text: "",
+          Result: "",
           Alias: "",
         });
       }
@@ -1024,7 +1024,7 @@ const PromptResultTable = () => {
             TraceID: traceId,
             Prompt: queryItem.Text,
             Column: queryItem.Alias,
-            Text: matchingResponse?.text ?? "", // Use empty if no response
+            Result: matchingResponse?.text ?? "", // Use empty if no response
             Alias: queryItem.Alias,
           });
         }
@@ -1037,7 +1037,7 @@ const PromptResultTable = () => {
               TraceID: traceId,
               Prompt: queryItem.Text,
               Column: queryItem.Alias,
-              Text: matchingResponse.text,
+              Result: matchingResponse.text,
               Alias: queryItem.Alias,
             });
           }
@@ -1061,7 +1061,7 @@ const PromptResultTable = () => {
               TraceID: traceId,
               Prompt: tableQueryObj.Table.query.Text,
               Column: tableQueryObj.Table.query.Alias,
-              Text: "",
+              Result: "",
               Alias: entry.alias,
             });
           }
@@ -1082,7 +1082,7 @@ const PromptResultTable = () => {
                     TraceID: traceId,
                     Prompt: matchingColumnQuery?.Text || "",
                     Column: cell.alias || "",
-                    Text: cell.text || "",
+                    Result: cell.text || "",
                     Alias: cell.alias || "",
                   });
                 });
