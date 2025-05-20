@@ -900,7 +900,7 @@ const PromptResultTable = () => {
     <>
       <div className="">
         <div className="mx-auto p-4">
-          <div className="flex flex-col gap-10">
+          <div className="flex flex-col">
             {/* Upload Section */}
             <label htmlFor="sql-upload" className="cursor-pointer">
               <div className="flex items-center justify-center p-4 border-2 border-dashed border-gray-300 rounded-md hover:border-gray-500">
@@ -1001,10 +1001,10 @@ const PromptResultTable = () => {
                     <thead>
                       <tr className="bg-gray-200">
                         <th className="w-10 hidden md:table-cell"></th>
-                        <th className="text-left p-2 md:p-4">Prompt</th>
-                        <th className="text-left p-2 md:p-4">Column</th>
-                        <th className="text-left p-2 md:p-4">Data Type</th>
-                        <th className="text-left p-2 md:p-4">Required</th>
+                        <th className=" p-2 md:p-4">Prompt</th>
+                        <th className=" p-2 md:p-4">Column</th>
+                        <th className="p-2 md:p-4">Data Type</th>
+                        <th className=" p-2 md:p-4">Required</th>
                       </tr>
                     </thead>
                     <tbody>
