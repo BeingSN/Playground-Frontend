@@ -900,57 +900,55 @@ const PromptResultTable = () => {
     <>
       <div className="">
         <div className="mx-auto p-4">
-          <label htmlFor="sql-upload" className="cursor-pointer">
-            <div className="flex flex-col gap-10">
-              {/* Upload Section */}
+          <div className="flex flex-col gap-10">
+            {/* Upload Section */}
+            <label htmlFor="sql-upload" className="cursor-pointer">
               <div className="flex items-center justify-center p-4 border-2 border-dashed border-gray-300 rounded-md hover:border-gray-500">
                 <FaUpload className="text-2xl mr-2 text-blue-500" />
                 <span className="text-sm font-bold">Click to upload SQL</span>
               </div>
-              <div className="flex flex-col gap-2 p-4 border-gray-300 rounded-md w-full">
-                <div className="flex-col">
-                  <label className="text-md font-mediu p-1">
-                    System Prompt
-                  </label>
-                </div>
-                <div>
-                  <textarea
-                    className="border w-full h-32 border-gray-400 rounded p-4 resize-none"
-                    placeholder={`- Dates should be parsed in MM/DD/YYYY format\n- When numbers are in parentheses (e.g., (100)), they should be considered negative values`}
-                    value={systemPrompt}
-                    onChange={(e) => setSystemPrompt(e.target.value)}
-                  />
-                </div>
+            </label>
+            <input
+              id="sql-upload"
+              type="file"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+            <div className="flex flex-col gap-2 p-4 border-gray-300 rounded-md w-full">
+              <div className="flex-col">
+                <label className="text-md font-mediu p-1">System Prompt</label>
               </div>
-              <div className="flex flex-col gap-2 p-4 border-gray-300 rounded-md w-full">
-                <div>
-                  <label className="text-md font-medium p-1">Service</label>
-                </div>
-                <div>
-                  <select
-                    className="border p-4 w-full rounded border-gray-400"
-                    value={selectedService}
-                    onChange={(e) => setSelectedService(e.target.value)}
-                  >
-                    <option value="" disabled>
-                      Select a Service
-                    </option>
-                    {services.map((service) => (
-                      <option key={service.id} value={service.id}>
-                        {service.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              <div>
+                <textarea
+                  className="border w-full h-32 border-gray-400 rounded p-4 resize-none"
+                  placeholder={`- Dates should be parsed in MM/DD/YYYY format\n- When numbers are in parentheses (e.g., (100)), they should be considered negative values`}
+                  value={systemPrompt}
+                  onChange={(e) => setSystemPrompt(e.target.value)}
+                />
               </div>
             </div>
-          </label>
-          <input
-            id="sql-upload"
-            type="file"
-            onChange={handleFileChange}
-            className="hidden" // Hide the default file input
-          />
+            <div className="flex flex-col gap-2 p-4 border-gray-300 rounded-md w-full">
+              <div>
+                <label className="text-md font-medium p-1">Service</label>
+              </div>
+              <div>
+                <select
+                  className="border p-4 w-full rounded border-gray-400"
+                  value={selectedService}
+                  onChange={(e) => setSelectedService(e.target.value)}
+                >
+                  <option value="" disabled>
+                    Select a Service
+                  </option>
+                  {services.map((service) => (
+                    <option key={service.id} value={service.id}>
+                      {service.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
           <div className="flex items-center justify-center mt-5">
             {/* custom url  */}
           </div>
