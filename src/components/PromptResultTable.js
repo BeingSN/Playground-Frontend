@@ -1284,32 +1284,26 @@ const PromptResultTable = () => {
                                                   <option value="" disabled>
                                                     Select Data Type
                                                   </option>
-                                                  <option value="string">
-                                                    String
+                                                  <option value="text">
+                                                    text
                                                   </option>
-                                                  <option value="integer">
-                                                    Integer
-                                                  </option>
-                                                  <option value="float">
-                                                    Float
-                                                  </option>
-                                                  <option value="decimal">
-                                                    Decimal
-                                                  </option>
-                                                  <option value="boolean">
-                                                    Boolean
+                                                  <option value="number">
+                                                    number
                                                   </option>
                                                   <option value="date">
-                                                    Date
-                                                  </option>
-                                                  <option value="datetime">
-                                                    DateTime
+                                                    date
                                                   </option>
                                                   <option value="array">
-                                                    Array
+                                                    array
+                                                  </option>
+                                                  <option value="boolean">
+                                                    boolean
                                                   </option>
                                                   <option value="object">
-                                                    Object
+                                                    object
+                                                  </option>
+                                                  <option value="enum">
+                                                    enum
                                                   </option>
                                                 </select>
 
