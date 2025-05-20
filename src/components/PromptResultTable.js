@@ -12,6 +12,18 @@ import useEffectAfterInitialRender from "../customHook/useEffectAfterInitialRend
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import { GlobalStateContext } from "../Context/appContext";
 import * as XLSX from "xlsx";
+import { Listbox } from "@headlessui/react";
+import { ChevronDownIcon } from "@heroicons/react/20/solid";
+
+const dataTypes = [
+  { value: "text", label: "text" },
+  { value: "number", label: "number" },
+  { value: "date", label: "date" },
+  { value: "array", label: "array" },
+  { value: "boolean", label: "boolean" },
+  { value: "object", label: "object" },
+  { value: "enum", label: "enum" },
+];
 
 const PromptResultTable = () => {
   // State to hold table items, initially with one empty row
@@ -1090,35 +1102,17 @@ const PromptResultTable = () => {
                                 </td>
 
                                 <td className="px-2 md:px-4 py-2 md:py-3">
-                                  <select
-                                    value={
-                                      item.dataType ||
-                                      (item.isTablePrompt ? "array" : "")
-                                    }
-                                    onChange={(e) =>
+                                  <DataTypeSelect
+                                    value={item.dataType ?? ""}
+                                    onChange={(val) =>
                                       handleInputChange(
                                         index,
                                         "dataType",
-                                        e.target.value
+                                        val,
+                                        false
                                       )
                                     }
-                                    className="border border-gray-300 p-2 w-full rounded text-sm"
-                                  >
-                                    <option
-                                      className="text-sm font-bold"
-                                      value=""
-                                      disabled
-                                    >
-                                      Select Data Type
-                                    </option>
-                                    <option value="text">text</option>
-                                    <option value="number">number</option>
-                                    <option value="date">date</option>
-                                    <option value="array">array</option>
-                                    <option value="boolean">boolean</option>
-                                    <option value="object">object</option>
-                                    <option value="enum">enum</option>
-                                  </select>
+                                  />
                                 </td>
 
                                 <td className="px-2 md:px-4 py-2 md:py-3">
@@ -1266,44 +1260,18 @@ const PromptResultTable = () => {
                                                 />
 
                                                 {/* Child Data Type Dropdown */}
-                                                <select
-                                                  value={child.dataType || ""}
-                                                  onChange={(e) =>
+                                                <DataTypeSelect
+                                                  value={child.dataType ?? ""}
+                                                  onChange={(val) =>
                                                     handleInputChange(
                                                       index,
                                                       "dataType",
-                                                      e.target.value,
+                                                      val,
                                                       true,
                                                       childIndex
                                                     )
                                                   }
-                                                  className="border border-gray-300 p-2 flex-1 rounded text-sm"
-                                                >
-                                                  <option value="" disabled>
-                                                    Select Data Type
-                                                  </option>
-                                                  <option value="text">
-                                                    text
-                                                  </option>
-                                                  <option value="number">
-                                                    number
-                                                  </option>
-                                                  <option value="date">
-                                                    date
-                                                  </option>
-                                                  <option value="array">
-                                                    array
-                                                  </option>
-                                                  <option value="boolean">
-                                                    boolean
-                                                  </option>
-                                                  <option value="object">
-                                                    object
-                                                  </option>
-                                                  <option value="enum">
-                                                    enum
-                                                  </option>
-                                                </select>
+                                                />
 
                                                 {/* Child Mandatory/Optional Radio Buttons */}
                                                 <div className="flex items-center space-x-2 flex-1">
@@ -1484,6 +1452,36 @@ const PromptResultTable = () => {
         })}
       </div>
     </>
+  );
+};
+
+const DataTypeSelect = ({ value, onChange }) => {
+  return (
+    <Listbox value={value} onChange={onChange}>
+      <div className="relative w-fit">
+        <Listbox.Button className="flex items-center gap-2 focus:outline-none">
+          <span className="inline-block border border-purple-400 bg-purple-50 text-purple-700 rounded-md px-3 py-1 text-sm transition">
+            {dataTypes.find((dt) => dt.value === value)?.label || "Select"}
+          </span>
+          <ChevronDownIcon className="h-5 w-5 text-gray-400" />
+        </Listbox.Button>
+        <Listbox.Options className="absolute z-10 mt-1 w-28 bg-white border border-gray-200 rounded-md shadow-lg">
+          {dataTypes.map((dt) => (
+            <Listbox.Option
+              key={dt.value}
+              value={dt.value}
+              className={({ active }) =>
+                `cursor-pointer select-none py-2 px-4 ${
+                  active ? "bg-purple-100 text-purple-700" : "text-gray-900"
+                }`
+              }
+            >
+              {dt.label}
+            </Listbox.Option>
+          ))}
+        </Listbox.Options>
+      </div>
+    </Listbox>
   );
 };
 
