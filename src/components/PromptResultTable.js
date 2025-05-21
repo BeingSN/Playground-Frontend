@@ -54,12 +54,17 @@ const PromptResultTable = () => {
 
   const [authToken, setAuthToken] = useState("");
 
+  // Add new states
+  const [systemPrompt, setSystemPrompt] = useState("");
+
+  const [selectedService, setSelectedService] = useState("");
+
   const { secondaryFiles } = useContext(GlobalStateContext);
-  console.log("fewShots", secondaryFiles);
 
   console.log(authToken);
 
   const { baseUrl, apiKey } = useContext(GlobalStateContext);
+
   useEffect(() => {
     const userToken = localStorage.getItem("authToken");
     if (userToken) {
@@ -73,13 +78,10 @@ const PromptResultTable = () => {
   const [traceIdsState, setTraceIds] = useState([]);
 
   const [traceIdResponse, setTraceIdResponse] = useState([]);
-  console.log("response", traceIdResponse);
 
   const isDownloadExcelDisabled =
     traceIdResponse.length === 0 ||
     traceIdResponse.some((item) => item.data?.status === "in_progress");
-
-  console.log("disable", isDownloadExcelDisabled);
 
   const [loading, setLoading] = useState(false);
 
@@ -894,11 +896,6 @@ const PromptResultTable = () => {
     }
   };
 
-  // Add new states
-  const [systemPrompt, setSystemPrompt] = useState("");
-
-  const [selectedService, setSelectedService] = useState("");
-
   // Dummy services data
   const services = [
     { id: "gpt-4", name: "GPT-4" },
@@ -928,7 +925,9 @@ const PromptResultTable = () => {
             />
             <div className="flex flex-col gap-2 p-4 border-gray-300 rounded-md w-full">
               <div className="flex-col">
-                <label className="text-md font-mediu p-1">System Prompt</label>
+                <label className="text-sm font-semibold p-1">
+                  Build System Prompt
+                </label>
               </div>
               <div>
                 <textarea
@@ -941,7 +940,7 @@ const PromptResultTable = () => {
             </div>
             <div className="flex flex-col gap-2 p-4 border-gray-300 rounded-md w-full">
               <div>
-                <label className="text-md font-medium p-1">Service</label>
+                <label className="text-sm font-semibold p-1">Service</label>
               </div>
               <div>
                 <select
