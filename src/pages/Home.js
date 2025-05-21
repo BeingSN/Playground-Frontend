@@ -28,7 +28,7 @@ const Home = () => {
   const [activeTab, setActiveTab] = useState("Vendor's Name");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [nextTab, setNextTab] = useState(""); // To store the next tab to switch to
+  const [nextTab, setNextTab] = useState(""); // To store the tab user wants to switch to
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [windowWidth, setWindowWidth] = useState(window.innerWidth);
 
@@ -38,12 +38,10 @@ const Home = () => {
   useEffect(() => {
     const handleResize = () => {
       setWindowWidth(window.innerWidth);
-      // Close mobile menu on resize to larger screens
       if (window.innerWidth >= 1024) {
         setIsMobileMenuOpen(false);
       }
     };
-
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
@@ -65,29 +63,29 @@ const Home = () => {
 
   const handleTabSwitch = (tab) => {
     if (activeTab !== tab) {
-      setNextTab(tab); // Set the tab to switch to
-      setIsModalOpen(true); // Open the modal
+      setNextTab(tab);
+      setIsModalOpen(true);
     }
   };
 
   const handleConfirmSwitch = () => {
-    setActiveTab(nextTab); // Switch to the next tab
-    setIsModalOpen(false); // Close the modal
+    setActiveTab(nextTab);
+    setIsModalOpen(false);
     setActiveTabName(nextTab);
 
     if (nextTab === "Stage DB Information") {
-      // Restore query parameters
+      // Restore query parameters for Stage DB tab
       navigate(`${location.pathname}?table=parser_config&page=1&limit=7`, {
         replace: true,
       });
     } else {
-      // Clear query parameters
+      // Clear query params on other tabs
       navigate(location.pathname, { replace: true });
     }
   };
 
   const handleCancelSwitch = () => {
-    setIsModalOpen(false); // Close the modal without switching
+    setIsModalOpen(false);
   };
 
   return (
@@ -110,13 +108,12 @@ const Home = () => {
               </button>
             </div>
 
-            {/* Full Screen Menu Overlay */}
+            {/* Mobile Fullscreen Menu */}
             {isMobileMenuOpen && !isLargeScreen && (
               <div
                 className="fixed inset-0 bg-white z-20 flex flex-col justify-center items-center"
                 onClick={() => setIsMobileMenuOpen(false)}
               >
-                {/* Close button at the top right */}
                 <button
                   className="absolute top-4 right-4 text-black focus:outline-none"
                   onClick={() => setIsMobileMenuOpen(false)}
@@ -124,12 +121,10 @@ const Home = () => {
                   <FontAwesomeIcon icon={faTimes} size="2x" />
                 </button>
 
-                {/* Logo at the top */}
                 <div className="mb-8">
                   <img src={Logo} alt="HachiAI Logo" className="w-48 h-16" />
                 </div>
 
-                {/* Centered Menu Items */}
                 <ul className="flex flex-col items-center justify-center space-y-6 text-xl">
                   <li
                     className={`cursor-pointer flex flex-col items-center p-3 rounded-md ${
@@ -154,6 +149,21 @@ const Home = () => {
                       className="mb-2"
                     />
                     <span>FreeForm</span>
+                  </li>
+                  <li
+                    className={`cursor-pointer flex flex-col items-center p-3 rounded-md ${
+                      activeTab === "Stage DB Information"
+                        ? "font-bold text-blue-600"
+                        : ""
+                    }`}
+                    onClick={() => handleTabSwitch("Stage DB Information")}
+                  >
+                    <FontAwesomeIcon
+                      icon={faTable}
+                      size="lg"
+                      className="mb-2"
+                    />
+                    <span>StageDB Information</span>
                   </li>
                   <li
                     className={`cursor-pointer flex flex-col items-center p-3 rounded-md ${
@@ -187,13 +197,12 @@ const Home = () => {
               </div>
             )}
 
-            {/* Desktop Sidebar - Only visible on lg screens */}
+            {/* Desktop Sidebar */}
             <div
               className={`hidden lg:block ${
                 isSidebarCollapsed ? "w-16" : "w-1/4"
-              } bg-white mt-4 text-black p-4 shadow-lg rounded-md transition-all duration-300 ease-in-out`}
+              } bg-white mt-4 mr-4 text-black p-4 shadow-lg rounded-md transition-all duration-300 ease-in-out`}
             >
-              {/* Sidebar Header with Collapse Button */}
               <div className="flex justify-between items-center mb-6">
                 {!isSidebarCollapsed && (
                   <img
@@ -213,7 +222,6 @@ const Home = () => {
                 </button>
               </div>
 
-              {/* Desktop Sidebar Menu */}
               <ul
                 className={`space-y-4 ${
                   isSidebarCollapsed ? "text-center" : ""
@@ -256,6 +264,19 @@ const Home = () => {
                   className={`cursor-pointer flex items-center ${
                     isSidebarCollapsed ? "justify-center" : ""
                   } space-x-2 p-2 rounded-md ${
+                    activeTab === "Stage DB Information"
+                      ? "bg-gray-300 font-bold"
+                      : ""
+                  }`}
+                  onClick={() => handleTabSwitch("Stage DB Information")}
+                >
+                  <FontAwesomeIcon icon={faTable} />
+                  {!isSidebarCollapsed && <span>Stage DB Information</span>}
+                </li>
+                <li
+                  className={`cursor-pointer flex items-center ${
+                    isSidebarCollapsed ? "justify-center" : ""
+                  } space-x-2 p-2 rounded-md ${
                     activeTab === "SplitPdf" ? "bg-gray-300 font-bold" : ""
                   }`}
                   onClick={() => handleTabSwitch("SplitPdf")}
@@ -267,7 +288,11 @@ const Home = () => {
             </div>
 
             {/* Main Content */}
-            <div className="flex-grow bg-white text-black p-4 lg:p-6 lg:ml-4 mt-4 rounded-md shadow-lg">
+            <section
+              className={`flex-grow rounded-md p-6 mt-4 ${
+                isSidebarCollapsed ? "lg:ml-16" : "lg:ml-1/4"
+              } bg-white shadow-lg min-h-[calc(100vh-6rem)]`}
+            >
               {activeTab === "Vendor's Name" && (
                 <div>
                   <UploadFile />
@@ -275,7 +300,6 @@ const Home = () => {
                   <MainsResult />
                 </div>
               )}
-              {/* FreeForm Page  */}
               {activeTab === "Free Form" && (
                 <div>
                   <UploadFile />
@@ -289,18 +313,24 @@ const Home = () => {
                   <PromptResult />
                 </div>
               )}
+              {activeTab === "SplitPdf" && <SplitPdf />}
+              {activeTab === "Stage DB Information" && (
+                <div>
+                  <ParsersTableInfo />
+                </div>
+              )}
               {activeTab === "SplitPdf" && (
                 <div>
                   <UploadFile />
                   <SplitPdf />
                 </div>
               )}
-            </div>
+            </section>
           </div>
         </div>
       </main>
 
-      {/* Modal Popup */}
+      {/* Modal Confirmation - Keep your original modal layout exactly as it was */}
       {isModalOpen && (
         <div
           className="fixed inset-0 bg-gray-600 bg-opacity-50 flex justify-center items-center z-50"
@@ -333,13 +363,6 @@ const Home = () => {
           </div>
         </div>
       )}
-
-      <footer className="text-center p-2">
-        <p>
-          &copy; {new Date().getFullYear()}{" "}
-          <a href="https://www.hachiai.com">HachiAi</a>. All rights reserved.
-        </p>
-      </footer>
     </>
   );
 };
