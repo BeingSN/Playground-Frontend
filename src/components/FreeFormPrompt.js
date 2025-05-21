@@ -26,6 +26,8 @@ const FreeFormPrompt = () => {
   const [hasToastShown, setHasToastShown] = useState(false);
   const [enableDownload, setEnableDownload] = useState(true);
 
+  const { apiKey } = useContext(GlobalStateContext);
+
   const uploadedFiles = useSelector((state) => {
     return state?.file?.files;
   });
@@ -33,7 +35,7 @@ const FreeFormPrompt = () => {
   // const { traceIdsResponse, setTraceIdsResponse } =
   //   useContext(GlobalStateContext);
 
-  const { freeFormtraceIdsResponse, setFreeFormTraceIdsResponse } =
+  const { freeFormtraceIdsResponse, setFreeFormTraceIdsResponse, baseUrl } =
     useContext(GlobalStateContext);
 
   console.log("response", freeFormtraceIdsResponse);
@@ -65,76 +67,6 @@ const FreeFormPrompt = () => {
     return MD5(data.toLowerCase()).toString(); // Convert to lowercase before generating MD5 hash
   };
 
-  //     // Create a function to check a single trace ID
-  //     const checkSingleTraceId = async (traceId) => {
-  //       let status = "in_progress"; // Initial status
-
-  //       while (status === "in_progress") {
-  //         try {
-  //           const response = await fetch(
-  //             `${ENDPOINTS.TRACE_ID(traceId)}`,
-
-  //             {
-  //               method: "GET",
-  //               headers: {
-  //                 Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
-  //               },
-  //             }
-  //           );
-
-  //           const data = await response.json();
-
-  //           setTraceIdStatus((prevState) => ({
-  //             ...prevState,
-  //             [traceId]: data, // Store status of the traceId
-  //           }));
-  //           setTraceIdsResponse((prevState) => ({
-  //             ...prevState,
-  //             [traceId]: data,
-  //           }));
-  //           // If status is fulfilled, remove the trace ID from the list
-  //           if (data.status === "fulfilled") {
-  //             status = "fulfilled";
-  //             setTraceIds((prevState) =>
-  //               prevState.filter((id) => id !== traceId)
-  //             );
-  //           } else if (data.status === "failed") {
-  //             // If status is failed, remove the trace ID from the list
-  //             status = "failed";
-  //             setTraceIds((prevState) =>
-  //               prevState.filter((id) => id !== traceId)
-  //             );
-  //             console.log(`Trace ID ${traceId} has failed.`);
-  //           } else {
-  //             // If status is in_progress, continue checking
-  //             console.log(`Trace ID ${traceId} is still in progress.`);
-  //           }
-  //         } catch (error) {
-  //           console.error(`Error checking trace ID ${traceId}:`, error);
-  //         }
-
-  //         // Wait for 15 seconds before checking again
-  //         await new Promise((resolve) => setTimeout(resolve, 30000));
-  //       }
-  //     };
-
-  //     // Create an array of promises to check the trace IDs concurrently
-  //     const promises = [];
-  //     for (let i = 0; i < traceIdsState.length; i++) {
-  //       promises.push(checkSingleTraceId(traceIdsState[i]));
-  //     }
-
-  //     // Limit concurrency by only running `maxConcurrentRequests` at once
-  //     while (promises.length > 0) {
-  //       await Promise.all(promises.splice(0, 5)); // Limit to 5 concurrent requests at a time
-  //     }
-  //   };
-
-  //   if (traceIdsState.length > 0) {
-  //     checkTraceStatus();
-  //   }
-  // }, [traceIdsState, setTraceIdsResponse]);
-
   const inProgressTraceIds = useRef(new Set()); // Tracks trace IDs in progress
 
   useEffect(() => {
@@ -144,12 +76,22 @@ const FreeFormPrompt = () => {
       const checkSingleTraceId = async (traceId) => {
         let status = "in_progress";
 
+        // Construct the trace URL upfront just like we did earlier
+        const normalizedBaseUrl = baseUrl?.trim().replace(/\/+$/, "");
+        const traceUrl = normalizedBaseUrl
+          ? `${normalizedBaseUrl}/v1/trace_id/${traceId}`
+          : ENDPOINTS.TRACE_ID(traceId);
+
         while (status === "in_progress") {
           try {
-            const response = await fetch(ENDPOINTS.TRACE_ID(traceId), {
+            const response = await fetch(traceUrl, {
               method: "GET",
               headers: {
-                Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
+                Authorization: `Bearer ${
+                  apiKey?.trim()
+                    ? apiKey.trim()
+                    : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+                }`,
               },
             });
 
@@ -164,15 +106,12 @@ const FreeFormPrompt = () => {
 
             const data = await response.json();
 
-            // Check if 'request_response' exists and generate MD5 hash for it
             const md5Hash = data.request_response
               ? generateMD5Hash(data.request_response)
               : null;
 
-            // Add the MD5 hash of request_response to the response data
             const updatedData = { ...data, request_response_md5: md5Hash };
 
-            // Update traceIdResponse state
             setFreeFormTraceIdsResponse((prevState) => ({
               ...prevState,
               [traceId]: updatedData,
@@ -194,7 +133,7 @@ const FreeFormPrompt = () => {
           }
 
           if (status === "in_progress") {
-            await new Promise((resolve) => setTimeout(resolve, 30000)); // Wait for 30 seconds
+            await new Promise((resolve) => setTimeout(resolve, 30000));
           }
         }
       };
@@ -219,10 +158,17 @@ const FreeFormPrompt = () => {
     if (traceIdsState.length > 0) {
       checkTraceStatus();
     }
-  }, [traceIdsState, setFreeFormTraceIdsResponse, setTraceIds]);
+  }, [
+    traceIdsState,
+    setFreeFormTraceIdsResponse,
+    baseUrl,
+    apiKey,
+    setTraceIds,
+  ]);
 
   // const handleSubmit = async () => {
   //   const traceIdsList = []; // Temporary array to collect all trace IDs.
+  //   const limit = pLimit(5); // Limit to 5 concurrent requests
 
   //   // Validate inputs
   //   if (!inputValue.trim()) {
@@ -247,48 +193,57 @@ const FreeFormPrompt = () => {
   //     return;
   //   }
 
-  //   // Set loading state before starting the loop to disable button
+  //   // Set loading state before starting to disable button
   //   setLoading(true);
 
   //   try {
-  //     // Iterate over each file and make an API call for each one
-  //     for (const file of uploadedFiles) {
-  //       const formData = new FormData();
+  //     setLoading(true);
+  //     // Map files to a promise with `pLimit` to handle concurrency
+  //     const tasks = uploadedFiles.map((file) =>
+  //       limit(async () => {
+  //         const formData = new FormData();
 
-  //       if (!(file instanceof File)) {
-  //         console.error("The file object is not a valid File instance");
-  //         return;
-  //       }
+  //         if (!(file instanceof File)) {
+  //           console.error("The file object is not a valid File instance");
+  //           throw new Error("Invalid file instance");
+  //         }
 
-  //       formData.append("files", file); // Append the File object itself
-  //       formData.append("prompt", inputValue);
+  //         formData.append("files", file);
+  //         formData.append("prompt", inputValue);
+  //         formData.append("enable_focus_area", "false");
+  //         formData.append("tags", JSON.stringify(["playground", "freeform"]));
 
-  //       // Debugging: Log the FormData contents to ensure correct structure
-  //       for (const [key, value] of formData.entries()) {
-  //         console.log(`${key}:`, value);
-  //       }
+  //         // Debugging: Log the FormData contents to ensure correct structure
+  //         for (const [key, value] of formData.entries()) {
+  //           console.log(`${key}:`, value);
+  //         }
 
-  //       // API request
-  //       const response = await fetch(`${ENDPOINTS.QNA_CONVERSATION_ASYNC}`, {
-  //         method: "POST",
-  //         headers: {
-  //           Authorization:
-  //             "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
-  //         },
-  //         body: formData, // Send the FormData object in the request body
-  //       });
+  //         // API request
+  //         const response = await fetch(`${ENDPOINTS.QNA_CONVERSATION_ASYNC}`, {
+  //           method: "POST",
+  //           headers: {
+  //             Authorization:
+  //               "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+  //           },
+  //           body: formData, // Send the FormData object
+  //         });
 
-  //       if (!response.ok) {
-  //         throw new Error(`Failed to upload file: ${file.name}`);
-  //       }
+  //         if (!response.ok) {
+  //           throw new Error(`Failed to upload file: ${file.name}`);
+  //         }
 
-  //       const result = await response.json();
+  //         const result = await response.json();
 
-  //       if (result && result.trace_id) {
-  //         traceIdsList.push(result.trace_id); // Add to the temporary array
-  //       }
-  //       console.log(`Success for file ${file.name}:`, result);
-  //     }
+  //         if (result && result.trace_id) {
+  //           traceIdsList.push(result.trace_id); // Add trace ID
+  //         }
+
+  //         console.log(`Success for file ${file.name}:`, result);
+  //       })
+  //     );
+
+  //     // Wait for all promises to complete
+  //     await Promise.all(tasks);
   //   } catch (error) {
   //     console.error(`Error:`, error.message);
   //     toast.error(`${error.message}`, {
@@ -298,19 +253,19 @@ const FreeFormPrompt = () => {
   //       theme: "colored",
   //       icon: "🚀",
   //     });
+  //     setLoading(false);
   //   } finally {
-  //     // After all files have been processed, update state and stop loading
+  //     // After processing all files, update state and stop loading
   //     setTraceIds((prevState) => [...prevState, ...traceIdsList]);
-  //     setLoading(false); // Ensure loading is set to false after the loop ends
+  //     setLoading(false); // Ensure loading is set to false after completion
   //     console.log("All trace IDs:", traceIdsList);
   //   }
   // };
 
   const handleSubmit = async () => {
-    const traceIdsList = []; // Temporary array to collect all trace IDs.
-    const limit = pLimit(5); // Limit to 5 concurrent requests
+    const traceIdsList = [];
+    const limit = pLimit(5); // Limit concurrency to 5
 
-    // Validate inputs
     if (!inputValue.trim()) {
       toast.error("Please enter a valid prompt before executing.", {
         className: "bg-red-100 text-red-600",
@@ -333,12 +288,14 @@ const FreeFormPrompt = () => {
       return;
     }
 
-    // Set loading state before starting to disable button
     setLoading(true);
 
     try {
-      setLoading(true);
-      // Map files to a promise with `pLimit` to handle concurrency
+      const apiUrl =
+        baseUrl?.trim() && baseUrl !== ""
+          ? `${baseUrl.trim()}/v1/llm/qna/conversations/async`
+          : ENDPOINTS.QNA_CONVERSATION_ASYNC;
+
       const tasks = uploadedFiles.map((file) =>
         limit(async () => {
           const formData = new FormData();
@@ -349,23 +306,28 @@ const FreeFormPrompt = () => {
           }
 
           formData.append("files", file);
-          formData.append("prompt", inputValue);
           formData.append("enable_focus_area", "false");
-          formData.append("tags", JSON.stringify(["playground", "freeform"]));
+          formData.append("prompt", inputValue);
+          formData.append(
+            "tags",
+            JSON.stringify(["playground", "vendor-identifier"])
+          );
 
-          // Debugging: Log the FormData contents to ensure correct structure
+          // Debug log (optional)
           for (const [key, value] of formData.entries()) {
             console.log(`${key}:`, value);
           }
 
-          // API request
-          const response = await fetch(`${ENDPOINTS.QNA_CONVERSATION_ASYNC}`, {
+          const response = await fetch(apiUrl, {
             method: "POST",
             headers: {
-              Authorization:
-                "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+              Authorization: `Bearer ${
+                apiKey?.trim()
+                  ? apiKey.trim()
+                  : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+              }`,
             },
-            body: formData, // Send the FormData object
+            body: formData,
           });
 
           if (!response.ok) {
@@ -374,18 +336,17 @@ const FreeFormPrompt = () => {
 
           const result = await response.json();
 
-          if (result && result.trace_id) {
-            traceIdsList.push(result.trace_id); // Add trace ID
+          if (result?.trace_id) {
+            traceIdsList.push(result.trace_id);
           }
 
           console.log(`Success for file ${file.name}:`, result);
         })
       );
 
-      // Wait for all promises to complete
       await Promise.all(tasks);
     } catch (error) {
-      console.error(`Error:`, error.message);
+      console.error("Error:", error.message);
       toast.error(`${error.message}`, {
         className: "bg-green-100 text-white",
         position: "top-right",
@@ -393,11 +354,9 @@ const FreeFormPrompt = () => {
         theme: "colored",
         icon: "🚀",
       });
-      setLoading(false);
     } finally {
-      // After processing all files, update state and stop loading
       setTraceIds((prevState) => [...prevState, ...traceIdsList]);
-      setLoading(false); // Ensure loading is set to false after completion
+      setLoading(false);
       console.log("All trace IDs:", traceIdsList);
     }
   };
@@ -431,12 +390,15 @@ const FreeFormPrompt = () => {
 
   return (
     <div className="flex flex-col justify-center items-center w-full">
+      <div className="flex items-center justify-center my-5">
+        {/* custom url  */}
+      </div>
       <div className="flex-grow mb-4 overflow-hidden w-full">
         <textarea
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           defaultValue={defaultText}
-          className="w-full placeholder:text-black placeholder:p-1 h-52 p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 "
+          className="w-full placeholder:text-black placeholder:p-1 h-[600px] p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 "
           placeholder="Enter your prompt"
         />
       </div>

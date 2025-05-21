@@ -12,6 +12,7 @@ import useEffectAfterInitialRender from "../customHook/useEffectAfterInitialRend
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import { GlobalStateContext } from "../Context/appContext";
 import ParserPopUp from "./Modals/ParserPopUp";
+import * as XLSX from "xlsx";
 
 const PromptResultTable = () => {
   // State to hold table items, initially with one empty row
@@ -27,6 +28,8 @@ const PromptResultTable = () => {
   console.log("items", items);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
+  // Function to handle closing the modal
+
   const [authToken, setAuthToken] = useState("");
 
   const [parserId, setParserId] = useState("");
@@ -36,6 +39,8 @@ const PromptResultTable = () => {
   console.log("fewShots", secondaryFiles);
 
   console.log(authToken);
+
+  const { baseUrl, apiKey } = useContext(GlobalStateContext);
   useEffect(() => {
     const userToken = localStorage.getItem("authToken");
     if (userToken) {
@@ -47,11 +52,15 @@ const PromptResultTable = () => {
 
   // Restore traceIdsState from localStorage or initialize as empty array
   const [traceIdsState, setTraceIds] = useState([]);
-  console.log("traceid", traceIdsState);
 
   const [traceIdResponse, setTraceIdResponse] = useState([]);
+  console.log("response", traceIdResponse);
 
-  console.log("res", traceIdResponse);
+  const isDownloadExcelDisabled =
+    traceIdResponse.length === 0 ||
+    traceIdResponse.some((item) => item.data?.status === "in_progress");
+
+  console.log("disable", isDownloadExcelDisabled);
 
   const [loading, setLoading] = useState(false);
 
@@ -96,12 +105,20 @@ const PromptResultTable = () => {
       const checkSingleTraceId = async (traceId) => {
         let status = "in_progress";
 
+        const traceIdUrl = baseUrl
+          ? `${baseUrl.replace(/\/+$/, "")}/v1/trace_id/${traceId}`
+          : ENDPOINTS.TRACE_ID(traceId);
+
         while (status === "in_progress") {
           try {
-            const response = await fetch(ENDPOINTS.TRACE_ID(traceId), {
+            const response = await fetch(traceIdUrl, {
               method: "GET",
               headers: {
-                Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
+                Authorization: `Bearer ${
+                  apiKey?.trim()
+                    ? apiKey.trim()
+                    : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+                }`,
               },
             });
 
@@ -135,19 +152,18 @@ const PromptResultTable = () => {
                 console.log(`Trace ID ${traceId} has failed.`);
               }
 
-              // Remove from in-progress set
               inProgressTraceIds.current.delete(traceId);
             } else {
               console.log(`Trace ID ${traceId} is still in progress.`);
             }
           } catch (error) {
             console.error(`Error checking trace ID ${traceId}:`, error);
-            status = "failed"; // Handle errors gracefully
+            status = "failed";
             inProgressTraceIds.current.delete(traceId);
           }
 
           if (status === "in_progress") {
-            await new Promise((resolve) => setTimeout(resolve, 30000)); // Wait 30 seconds
+            await new Promise((resolve) => setTimeout(resolve, 30000));
           }
         }
       };
@@ -170,7 +186,7 @@ const PromptResultTable = () => {
     if (traceIdsState.length > 0) {
       checkTraceStatus();
     }
-  }, [traceIdsState, setTraceIdResponse, setTraceIds]);
+  }, [traceIdsState, baseUrl, apiKey, setTraceIdResponse, setTraceIds]);
 
   useEffect(() => {
     const defaultItems = [
@@ -309,7 +325,6 @@ const PromptResultTable = () => {
     setItems(updatedItems);
   };
 
-  // old
   // const handleSubmit = async () => {
   //   const traceIdsList = [];
 
@@ -340,19 +355,16 @@ const PromptResultTable = () => {
   //   }
 
   //   try {
-  //     setLoading(true); // Disable button and show loading state
-
-  //     // Throttle the number of concurrent uploads
-  //     const limit = pLimit(5); // Limit to 5 concurrent uploads
+  //     setLoading(true);
+  //     const limit = pLimit(5); // Limit to 5 concurrent requests
 
   //     const uploadPromises = uploadedFiles.map((file) =>
   //       limit(async () => {
   //         if (!(file instanceof File)) {
   //           console.error("The file object is not a valid File instance");
-  //           return; // Skip invalid files
+  //           return;
   //         }
 
-  //         // Create the payload
   //         const payload = {
   //           Queries: items.map((item) => {
   //             if (item.isTablePrompt) {
@@ -377,158 +389,43 @@ const PromptResultTable = () => {
   //           }),
   //         };
 
-  //         // Create FormData
+  //         // Create FormData for file and payload
   //         const formData = new FormData();
+
+  //         // Append primary file
   //         formData.append("files", file);
+
+  //         // Append query payload
   //         formData.append("query", JSON.stringify(payload));
-  //         formData.append("enable_validation", "False");
+  //         formData.append("tags", JSON.stringify(["playground", "qna"]));
 
-  //         // API Call
-  //         try {
-  //           const response = await axios.post(ENDPOINTS.QNA_ASYNC, formData, {
-  //             headers: {
-  //               Authorization:
-  //                 "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
-  //             },
-  //           });
+  //         // Append validation flag
+  //         // formData.append("enable_validation", "False");
 
-  //           const result = response.data;
-  //           if (result && result.trace_id) {
-  //             traceIdsList.push(result.trace_id);
-  //           }
-  //           console.log(`Success for file ${file.name}:`, result);
-  //         } catch (error) {
-  //           console.error(`Error for file ${file.name}:`, error.message);
-  //           toast.error(`Error for ${file.name}: ${error.message}`, {
-  //             className: "bg-red-100 text-red-600",
-  //             position: "top-right",
-  //             autoClose: 3000,
-  //             theme: "colored",
-  //             icon: "🚨",
-  //           });
-  //         }
-  //       })
-  //     );
-
-  //     // Wait for all uploads to complete
-  //     await Promise.allSettled(uploadPromises);
-
-  //     setTraceIds((prevState) => [...prevState, ...traceIdsList]);
-  //     console.log("All trace IDs:", traceIdsList);
-
-  //     // Success Toast
-  //     // toast.success("All files processed successfully!", {
-  //     //   className: "bg-green-100 text-green-600",
-  //     //   position: "top-right",
-  //     //   autoClose: 3000,
-  //     //   theme: "colored",
-  //     //   icon: "✅",
-  //     // });
-  //   } catch (error) {
-  //     console.error("Unexpected error:", error);
-  //     toast.error("An unexpected error occurred. Please try again.", {
-  //       className: "bg-red-100 text-red-600",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "🚨",
-  //     });
-  //   } finally {
-  //     setLoading(false); // Reset the loading state after all uploads are complete
-  //   }
-  // };
-
-  //new
-  // const handleSubmit = async () => {
-  //   const traceIdsList = [];
-
-  //   // Validation for items
-  //   for (const item of items) {
-  //     if (!item.prompt || !item.column) {
-  //       toast.error("Please fill the prompt and column before executing.", {
-  //         className: "bg-red-100 text-red-600",
-  //         position: "top-right",
-  //         autoClose: 3000,
-  //         theme: "colored",
-  //         icon: "🚨",
-  //       });
-  //       return;
-  //     }
-  //   }
-
-  //   // Validation for uploaded files
-  //   if (!uploadedFiles || uploadedFiles.length === 0) {
-  //     toast.error("Please upload at least one file before executing.", {
-  //       className: "bg-red-100 text-red-600",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "🚨",
-  //     });
-  //     return;
-  //   }
-
-  //   try {
-  //     setLoading(true); // Disable button and show loading state
-
-  //     // Throttle the number of concurrent uploads
-  //     const limit = pLimit(5); // Limit to 5 concurrent uploads
-
-  //     const uploadPromises = uploadedFiles.map((file) =>
-  //       limit(async () => {
-  //         if (!(file instanceof File)) {
-  //           console.error("The file object is not a valid File instance");
-  //           return; // Skip invalid files
-  //         }
-
-  //         // Create the payload
-  //         const payload = {
-  //           Queries: items.map((item) => {
-  //             if (item.isTablePrompt) {
-  //               return {
-  //                 Table: {
-  //                   query: {
-  //                     Text: item.prompt,
-  //                     Alias: item.column,
-  //                   },
-  //                   queries: item.children.map((child) => ({
-  //                     Text: child.prompt,
-  //                     Alias: child.column,
-  //                   })),
-  //                 },
-  //               };
-  //             } else {
-  //               return {
-  //                 Text: item.prompt,
-  //                 Alias: item.column,
-  //               };
-  //             }
-  //           }),
-  //         };
-
-  //         // Create FormData
-  //         const formData = new FormData();
-  //         formData.append("files", file); // Primary files
-  //         formData.append("query", JSON.stringify(payload));
-  //         formData.append("enable_validation", "False");
-
-  //         // Append secondary example_files if uploaded
+  //         // Handle secondary files as binary data
   //         if (secondaryFiles && secondaryFiles.length > 0) {
-  //           for (const exampleFile of secondaryFiles) {
-  //             if (exampleFile instanceof File) {
-  //               formData.append("exmaple_files", exampleFile);
-  //             } else {
-  //               console.error("The example file is not a valid File instance");
+  //           secondaryFiles.forEach((secondaryFile) => {
+  //             if (secondaryFile instanceof File) {
+  //               formData.append("example_files", secondaryFile);
   //             }
-  //           }
+  //           });
   //         }
 
-  //         // API Call
+  //         // Log the content of FormData for debugging
+  //         for (let pair of formData.entries()) {
+  //           console.log(
+  //             `${pair[0]}: ${
+  //               pair[1] instanceof File ? "File: " + pair[1].name : pair[1]
+  //             }`
+  //           );
+  //         }
+
   //         try {
   //           const response = await axios.post(ENDPOINTS.QNA_ASYNC, formData, {
   //             headers: {
   //               Authorization:
   //                 "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+  //               "Content-Type": "multipart/form-data",
   //             },
   //           });
 
@@ -538,8 +435,9 @@ const PromptResultTable = () => {
   //           }
   //           console.log(`Success for file ${file.name}:`, result);
   //         } catch (error) {
+  //           console.log("error", error.response.data.error);
   //           console.error(`Error for file ${file.name}:`, error.message);
-  //           toast.error(`Error for ${file.name}: ${error.message}`, {
+  //           toast.error(`${error.response.data.error}`, {
   //             className: "bg-red-100 text-red-600",
   //             position: "top-right",
   //             autoClose: 3000,
@@ -550,9 +448,7 @@ const PromptResultTable = () => {
   //       })
   //     );
 
-  //     // Wait for all uploads to complete
   //     await Promise.allSettled(uploadPromises);
-
   //     setTraceIds((prevState) => [...prevState, ...traceIdsList]);
   //     console.log("All trace IDs:", traceIdsList);
   //   } catch (error) {
@@ -565,7 +461,7 @@ const PromptResultTable = () => {
   //       icon: "🚨",
   //     });
   //   } finally {
-  //     setLoading(false); // Reset the loading state after all uploads are complete
+  //     setLoading(false);
   //   }
   // };
 
@@ -643,9 +539,6 @@ const PromptResultTable = () => {
           formData.append("query", JSON.stringify(payload));
           formData.append("tags", JSON.stringify(["playground", "qna"]));
 
-          // Append validation flag
-          // formData.append("enable_validation", "False");
-
           // Handle secondary files as binary data
           if (secondaryFiles && secondaryFiles.length > 0) {
             secondaryFiles.forEach((secondaryFile) => {
@@ -664,11 +557,21 @@ const PromptResultTable = () => {
             );
           }
 
+          // Determine the correct API URL
+          const apiUrl =
+            baseUrl?.trim() && baseUrl !== "" // If user typed something
+              ? `${baseUrl.trim()}/v1/llm/qna/async` // Append "/llm/qna/async" if URL is typed
+              : ENDPOINTS.QNA_ASYNC; // Default to the endpoint from your configuration if not typed
+
+          // Make API call with the selected URL
           try {
-            const response = await axios.post(ENDPOINTS.QNA_ASYNC, formData, {
+            const response = await axios.post(apiUrl, formData, {
               headers: {
-                Authorization:
-                  "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+                Authorization: `Bearer ${
+                  apiKey?.trim()
+                    ? apiKey.trim()
+                    : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+                }`,
                 "Content-Type": "multipart/form-data",
               },
             });
@@ -861,38 +764,6 @@ const PromptResultTable = () => {
     return values;
   };
 
-  // const handleQuotes = (str) => {
-  //   if (!str) return "";
-  //   let result = str.trim();
-
-  //   if (result.startsWith("{") || result.includes('"start_page"')) {
-  //     const cleaned = result.replace(/\\"/g, '"').replace(/^'|'$/g, "");
-  //     try {
-  //       const parsed = JSON.parse(cleaned);
-  //       return JSON.stringify(parsed);
-  //     } catch (e) {}
-  //   }
-
-  //   if (result.startsWith("'") && result.endsWith("'")) {
-  //     result = result.slice(1, -1);
-  //   }
-
-  //   // Remove escape characters
-  //   result = result.replace(/\\'/g, "'");
-
-  //   // Normalize spaces around single quotes and trim spaces inside quotes
-  //   result = result.replace(
-  //     /\s*'([^']*?)'\s*/g,
-  //     (match, p1) => ` '${p1.trim()}' `
-  //   );
-
-  //   // Normalize spaces before punctuation like commas and periods
-  //   result = result.replace(/\s+([,.:;!?])/g, "$1");
-
-  //   // Trim extra spaces at the ends if needed
-  //   return result.trim();
-  // };
-
   const handleQuotes = (str) => {
     if (!str) return "";
     let result = str.trim();
@@ -991,16 +862,7 @@ const PromptResultTable = () => {
 
   const handleDelete = (fileName) => {
     // Using functional update for setFiles to ensure the state is updated correctly
-    setFiles((prevFiles) => prevFiles.filter((file) => file.name !== fileName)); // Remove the file from the state
-    // setItems([
-    //   {
-    //     prompt: "",
-    //     column: "",
-    //     showIcon: false,
-    //     children: [],
-    //     isTablePrompt: false, // Flag to mark this as a table prompt
-    //   },
-    // ]);
+    setFiles((prevFiles) => prevFiles.filter((file) => file.name !== fileName)); // Remove the file from the
 
     // Show success toast with filename
     toast.success(`File "${fileName}" has been deleted!`, {
@@ -1008,32 +870,124 @@ const PromptResultTable = () => {
     });
   };
 
-  // const renderFilePreview = (file) => {
-  //   const fileType = file?.type?.split("/")[0];
+  // const handleDownload = () => {
+  //   if (traceIdResponse.length === 0) return;
 
-  //   if (fileType === "image") {
-  //     return (
-  //       <img
-  //         src={URL.createObjectURL(file)}
-  //         alt="File preview"
-  //         className="w-16 h-16 object-cover"
-  //       />
-  //     );
-  //   } else if (fileType === "video") {
-  //     return (
-  //       <video controls className="w-16 h-16">
-  //         <source src={URL.createObjectURL(file)} type={file.type} />
-  //       </video>
-  //     );
-  //   } else if (file?.type === "application/pdf") {
-  //     return (
-  //       <iframe
-  //         title="PDF Preview"
-  //         src={URL.createObjectURL(file)}
-  //         className="w-16 h-16"
-  //       />
-  //     );
-  //   }
+  //   const allRows = [];
+
+  //   traceIdResponse.forEach((item, index) => {
+  //     const traceId = item.traceId;
+  //     const filename = item.data?.files?.[0] || "N/A";
+  //     const requestResponse =
+  //       item.data?.request_response?.result?.response ?? [];
+  //     const query = item.data?.query ?? [];
+
+  //     // Add horizontal space (empty row) between different traceIds (files)
+  //     if (index > 0) {
+  //       allRows.push({
+  //         Filename: "",
+  //         TraceID: "",
+  //         Prompt: "",
+  //         Column: "",
+  //         Text: "",
+  //         Alias: "",
+  //       });
+  //     }
+
+  //     // Process all query items, including metadata
+  //     query.forEach((queryItem) => {
+  //       // Find matching response for this query
+  //       const matchingResponse = requestResponse.find(
+  //         (resp) => resp.alias === queryItem.Alias
+  //       );
+
+  //       // Process regular text queries
+  //       if (queryItem.Text && !queryItem.Table) {
+  //         // Special handling for JSON metadata
+  //         if (
+  //           queryItem.Alias === "metadaata" ||
+  //           queryItem.Text.trim().startsWith("{")
+  //         ) {
+  //           allRows.push({
+  //             Filename: filename,
+  //             TraceID: traceId,
+  //             Prompt: queryItem.Text,
+  //             Column: queryItem.Alias,
+  //             Text: matchingResponse?.text || queryItem.Text, // Use the raw text if no response
+  //             Alias: queryItem.Alias,
+  //           });
+  //         }
+  //         // Regular text responses
+  //         else if (matchingResponse && matchingResponse.text !== undefined) {
+  //           allRows.push({
+  //             Filename: filename,
+  //             TraceID: traceId,
+  //             Prompt: queryItem.Text,
+  //             Column: queryItem.Alias,
+  //             Text: matchingResponse.text,
+  //             Alias: queryItem.Alias,
+  //           });
+  //         }
+  //       }
+  //     });
+
+  //     // Process table data (keep existing table handling logic)
+  //     requestResponse.forEach((entry) => {
+  //       // Handle table data
+  //       if (entry.table) {
+  //         // Find the table query definition
+  //         const tableQueryObj = query.find(
+  //           (q) =>
+  //             (q.Table && q.Table.query.Alias === entry.alias) ||
+  //             (q.Table && q.Table.query.Alias === "items_table")
+  //         );
+
+  //         // Add table section header row if we have a matching query
+  //         if (tableQueryObj) {
+  //           allRows.push({
+  //             Filename: filename,
+  //             TraceID: traceId,
+  //             Prompt: tableQueryObj.Table.query.Text,
+  //             Column: tableQueryObj.Table.query.Alias,
+  //             Text: "",
+  //             Alias: entry.alias,
+  //           });
+  //         }
+
+  //         // Process table rows
+  //         if (Array.isArray(entry.table)) {
+  //           entry.table.forEach((row) => {
+  //             if (Array.isArray(row)) {
+  //               row.forEach((cell) => {
+  //                 // Find the matching column query from the table definition
+  //                 const matchingColumnQuery =
+  //                   tableQueryObj?.Table?.queries?.find(
+  //                     (q) => q.Alias === cell.alias
+  //                   );
+
+  //                 allRows.push({
+  //                   Filename: filename,
+  //                   TraceID: traceId,
+  //                   Prompt: matchingColumnQuery?.Text || "",
+  //                   Column: cell.alias || "",
+  //                   Text: cell.text || "",
+  //                   Alias: cell.alias || "",
+  //                 });
+  //               });
+  //             }
+  //           });
+  //         }
+  //       }
+  //     });
+  //   });
+
+  //   // Convert to Excel and download
+  //   const worksheet = XLSX.utils.json_to_sheet(allRows);
+  //   const workbook = XLSX.utils.book_new();
+  //   XLSX.utils.book_append_sheet(workbook, worksheet, "Data");
+  //   XLSX.writeFile(workbook, "trace_responses.xlsx");
+
+  //   console.log("allRows:", allRows);
   // };
 
   const handleCreateParsers = async (itemState) => {
@@ -1148,14 +1102,145 @@ const PromptResultTable = () => {
     setparserIdModal(true);
   };
 
+  const handleDownload = () => {
+    if (traceIdResponse.length === 0) return;
+
+    const allRows = [];
+
+    traceIdResponse.forEach((item, index) => {
+      const traceId = item.traceId;
+      const filename = item.data?.files?.[0] || "N/A";
+      const requestResponse =
+        item.data?.request_response?.result?.response ?? [];
+      const query = item.data?.query ?? [];
+
+      // Add horizontal space (empty row) between different traceIds (files)
+      if (index > 0) {
+        allRows.push({
+          Filename: "",
+          TraceID: "",
+          Prompt: "",
+          Column: "",
+          Result: "",
+          Alias: "",
+        });
+      }
+
+      // Process all query items, including metadata
+      query.forEach((queryItem) => {
+        const matchingResponse = requestResponse.find(
+          (resp) => resp.alias === queryItem.Alias
+        );
+
+        // Check if the Text is JSON-like (indicating metadata prompt)
+        const isJsonPrompt = isJSONLike(queryItem.Text);
+
+        // Always include JSON-like prompts in the Excel
+        if (isJsonPrompt) {
+          allRows.push({
+            Filename: filename,
+            TraceID: traceId,
+            Prompt: queryItem.Text,
+            Column: queryItem.Alias,
+            Result: matchingResponse?.text ?? "", // Use empty if no response
+            Alias: queryItem.Alias,
+          });
+        }
+
+        // Handle regular text queries (not JSON or tables)
+        else if (queryItem.Text && !queryItem.Table) {
+          if (matchingResponse && matchingResponse.text !== undefined) {
+            allRows.push({
+              Filename: filename,
+              TraceID: traceId,
+              Prompt: queryItem.Text,
+              Column: queryItem.Alias,
+              Result: matchingResponse.text,
+              Alias: queryItem.Alias,
+            });
+          }
+        }
+      });
+
+      // Process table data (keep existing table handling logic)
+      requestResponse.forEach((entry) => {
+        if (entry.table) {
+          // Find the table query definition
+          const tableQueryObj = query.find(
+            (q) =>
+              (q.Table && q.Table.query.Alias === entry.alias) ||
+              (q.Table && q.Table.query.Alias === "items_table")
+          );
+
+          // Add table section header row if we have a matching query
+          if (tableQueryObj) {
+            allRows.push({
+              Filename: filename,
+              TraceID: traceId,
+              Prompt: tableQueryObj.Table.query.Text,
+              Column: tableQueryObj.Table.query.Alias,
+              Result: "",
+              Alias: entry.alias,
+            });
+          }
+
+          // Process table rows
+          if (Array.isArray(entry.table)) {
+            entry.table.forEach((row) => {
+              if (Array.isArray(row)) {
+                row.forEach((cell) => {
+                  // Find the matching column query from the table definition
+                  const matchingColumnQuery =
+                    tableQueryObj?.Table?.queries?.find(
+                      (q) => q.Alias === cell.alias
+                    );
+
+                  allRows.push({
+                    Filename: filename,
+                    TraceID: traceId,
+                    Prompt: matchingColumnQuery?.Text || "",
+                    Column: cell.alias || "",
+                    Result: cell.text || "",
+                    Alias: cell.alias || "",
+                  });
+                });
+              }
+            });
+          }
+        }
+      });
+    });
+
+    // Convert to Excel and download
+    const worksheet = XLSX.utils.json_to_sheet(allRows);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Data");
+    XLSX.writeFile(workbook, "trace_responses.xlsx");
+
+    console.log("allRows:", allRows);
+  };
+
+  // Helper function to check if text is JSON-like
+  const isJSONLike = (text) => {
+    try {
+      const parsed = JSON.parse(text);
+      return parsed && typeof parsed === "object";
+    } catch (e) {
+      return false;
+    }
+  };
+
   return (
     <>
       <div className="">
         <div className="mx-auto p-4">
           <label htmlFor="sql-upload" className="cursor-pointer">
-            <div className="flex items-center justify-center p-4 border-2 border-dashed border-gray-300 rounded-md hover:border-gray-500">
-              <FaUpload className="text-2xl mr-2 text-blue-500" />
-              <span className="text-sm font-bold">Click to upload SQL</span>
+            <div className="flex-col gap-10">
+              {/* Upload Section */}
+              <div className="flex items-center justify-center p-4 border-2 border-dashed border-gray-300 rounded-md hover:border-gray-500">
+                <FaUpload className="text-2xl mr-2 text-blue-500" />
+                <span className="text-sm font-bold">Click to upload SQL</span>
+              </div>
             </div>
           </label>
           <input
@@ -1164,6 +1249,9 @@ const PromptResultTable = () => {
             onChange={handleFileChange}
             className="hidden" // Hide the default file input
           />
+          <div className="flex items-center justify-center mt-5">
+            {/* custom url  */}
+          </div>
           {files?.length > 0 ? (
             <div className="pl-4">
               {" "}
@@ -1209,7 +1297,7 @@ const PromptResultTable = () => {
                   {...provided.droppableProps}
                   className="p-4 rounded-md shadow-md w-full"
                 >
-                  <div className="rounded-md shadow">
+                  <div className="rounded-md shadow w-full overflow-x-auto lg:overflow-visible">
                     <table className="w-full text-left border-separate border-spacing-y-3">
                       <thead>
                         <tr>
@@ -1447,8 +1535,8 @@ const PromptResultTable = () => {
                   />
 
                   {/* Action Buttons */}
-                  <div className="flex items-center justify-between mt-6">
-                    <div className="flex gap-4">
+                  <div className="flex items-center justify-between mt-6 flex-col lg:flex-row">
+                    <div className="flex gap-4 mb-4 lg:mb-0">
                       <button
                         onClick={() => handleAddItem(-1)}
                         className="text-blue-500 hover:underline"
@@ -1462,7 +1550,19 @@ const PromptResultTable = () => {
                         + Add Table
                       </button>
                     </div>
-                    <div className="flex gap-4">
+                    <div className="flex gap-4 flex-col lg:flex-row">
+                      <button
+                        onClick={handleDownload}
+                        disabled={isDownloadExcelDisabled || loading}
+                        className={`px-4 py-2 rounded-md text-white ${
+                          loading || isDownloadExcelDisabled
+                            ? "bg-emerald-400 cursor-not-allowed"
+                            : "bg-emerald-600 hover:bg-emerald-500"
+                        }`}
+                      >
+                        Download Excel
+                      </button>
+
                       <button
                         onClick={() => openParserPopup()}
                         className="px-5 py-3 bg-purple-500 hover:bg-purple-600 text-white rounded-md"

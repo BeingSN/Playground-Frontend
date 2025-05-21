@@ -68,6 +68,8 @@ If a value is unavailable for any field, the corresponding key should have the v
 
   const [loading, setLoading] = useState(false);
   console.log("loading", loading);
+  const { apiKey } = useContext(GlobalStateContext);
+
   const [traceIdsState, setTraceIds] = useState([]);
 
   const [traceIdStatus, setTraceIdStatus] = useState({});
@@ -83,7 +85,7 @@ If a value is unavailable for any field, the corresponding key should have the v
     return state?.file?.files;
   });
 
-  const { traceIdsResponse, setTraceIdsResponse } =
+  const { traceIdsResponse, setTraceIdsResponse, baseUrl } =
     useContext(GlobalStateContext);
 
   console.log("response", traceIdsResponse);
@@ -126,10 +128,18 @@ If a value is unavailable for any field, the corresponding key should have the v
 
         while (status === "in_progress") {
           try {
-            const response = await fetch(ENDPOINTS.TRACE_ID(traceId), {
+            const traceUrl = baseUrl
+              ? `${baseUrl}/v1/trace_id/${traceId}`
+              : ENDPOINTS.TRACE_ID(traceId);
+
+            const response = await fetch(traceUrl, {
               method: "GET",
               headers: {
-                Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
+                Authorization: `Bearer ${
+                  apiKey?.trim()
+                    ? apiKey.trim()
+                    : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+                }`,
               },
             });
 
@@ -144,15 +154,12 @@ If a value is unavailable for any field, the corresponding key should have the v
 
             const data = await response.json();
 
-            // Check if 'request_response' exists and generate MD5 hash for it
             const md5Hash = data.request_response
               ? generateMD5Hash(data.request_response)
               : null;
 
-            // Add the MD5 hash of request_response to the response data
             const updatedData = { ...data, request_response_md5: md5Hash };
 
-            // Update traceIdResponse state
             setTraceIdsResponse((prevState) => ({
               ...prevState,
               [traceId]: updatedData,
@@ -174,7 +181,7 @@ If a value is unavailable for any field, the corresponding key should have the v
           }
 
           if (status === "in_progress") {
-            await new Promise((resolve) => setTimeout(resolve, 30000)); // Wait for 30 seconds
+            await new Promise((resolve) => setTimeout(resolve, 30000)); // Wait 30 seconds
           }
         }
       };
@@ -199,13 +206,110 @@ If a value is unavailable for any field, the corresponding key should have the v
     if (traceIdsState.length > 0) {
       checkTraceStatus();
     }
-  }, [traceIdsState, setTraceIdsResponse, setTraceIds]);
+  }, [traceIdsState, setTraceIdsResponse, apiKey, baseUrl, setTraceIds]);
+
+  // const handleSubmit = async () => {
+  //   const traceIdsList = []; // Temporary array to collect all trace IDs.
+  //   const limit = pLimit(5); // Limit to 5 concurrent requests
+
+  //   // Validate inputs
+  //   if (!inputValue.trim()) {
+  //     toast.error("Please enter a valid prompt before executing.", {
+  //       className: "bg-red-100 text-red-600",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "🚨",
+  //     });
+  //     return;
+  //   }
+
+  //   if (!Array.isArray(uploadedFiles) || uploadedFiles.length === 0) {
+  //     toast.error("Please upload at least one valid file before executing.", {
+  //       className: "bg-red-100 text-red-600",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "🚨",
+  //     });
+  //     return;
+  //   }
+
+  //   // Set loading state before starting to disable button
+  //   setLoading(true);
+
+  //   try {
+  //     setLoading(true);
+  //     // Map files to a promise with `pLimit` to handle concurrency
+  //     const tasks = uploadedFiles.map((file) =>
+  //       limit(async () => {
+  //         const formData = new FormData();
+
+  //         if (!(file instanceof File)) {
+  //           console.error("The file object is not a valid File instance");
+  //           throw new Error("Invalid file instance");
+  //         }
+
+  //         formData.append("files", file); // Append the File object
+  //         formData.append("prompt", inputValue);
+  //         formData.append(
+  //           "tags",
+  //           JSON.stringify(["playground", "vendor-identifier"])
+  //         );
+
+  //         // Debugging: Log the FormData contents to ensure correct structure
+  //         for (const [key, value] of formData.entries()) {
+  //           console.log(`${key}:`, value);
+  //         }
+
+  //         // API request
+  //         const response = await fetch(`${ENDPOINTS.QNA_CONVERSATION_ASYNC}`, {
+  //           method: "POST",
+  //           headers: {
+  //             Authorization:
+  //               "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+  //           },
+  //           body: formData, // Send the FormData object
+  //         });
+
+  //         if (!response.ok) {
+  //           throw new Error(`Failed to upload file: ${file.name}`);
+  //         }
+
+  //         const result = await response.json();
+
+  //         if (result && result.trace_id) {
+  //           traceIdsList.push(result.trace_id);
+  //         }
+
+  //         console.log(`Success for file ${file.name}:`, result);
+  //       })
+  //     );
+
+  //     // Wait for all promises to complete
+  //     await Promise.all(tasks);
+  //   } catch (error) {
+  //     console.error(`Error:`, error.message);
+  //     toast.error(`${error.message}`, {
+  //       className: "bg-green-100 text-white",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "🚀",
+  //     });
+  //     setLoading(false);
+  //   } finally {
+  //     // After processing all files, update state and stop loading
+  //     setTraceIds((prevState) => [...prevState, ...traceIdsList]);
+  //     setLoading(false); // Ensure loading is set to false after completion
+  //     console.log("All trace IDs:", traceIdsList);
+  //   }
+  // };
 
   const handleSubmit = async () => {
-    const traceIdsList = []; // Temporary array to collect all trace IDs.
-    const limit = pLimit(5); // Limit to 5 concurrent requests
+    const traceIdsList = [];
+    const limit = pLimit(5); // Limit concurrency to 5
 
-    // Validate inputs
     if (!inputValue.trim()) {
       toast.error("Please enter a valid prompt before executing.", {
         className: "bg-red-100 text-red-600",
@@ -228,12 +332,14 @@ If a value is unavailable for any field, the corresponding key should have the v
       return;
     }
 
-    // Set loading state before starting to disable button
     setLoading(true);
 
     try {
-      setLoading(true);
-      // Map files to a promise with `pLimit` to handle concurrency
+      const apiUrl =
+        baseUrl?.trim() && baseUrl !== ""
+          ? `${baseUrl.trim()}/v1/llm/qna/conversations/async`
+          : ENDPOINTS.QNA_CONVERSATION_ASYNC;
+
       const tasks = uploadedFiles.map((file) =>
         limit(async () => {
           const formData = new FormData();
@@ -250,19 +356,21 @@ If a value is unavailable for any field, the corresponding key should have the v
             JSON.stringify(["playground", "vendor-identifier"])
           );
 
-          // Debugging: Log the FormData contents to ensure correct structure
+          // Debug log (optional)
           for (const [key, value] of formData.entries()) {
             console.log(`${key}:`, value);
           }
 
-          // API request
-          const response = await fetch(`${ENDPOINTS.QNA_CONVERSATION_ASYNC}`, {
+          const response = await fetch(apiUrl, {
             method: "POST",
             headers: {
-              Authorization:
-                "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+              Authorization: `Bearer ${
+                apiKey?.trim()
+                  ? apiKey.trim()
+                  : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+              }`,
             },
-            body: formData, // Send the FormData object
+            body: formData,
           });
 
           if (!response.ok) {
@@ -271,7 +379,7 @@ If a value is unavailable for any field, the corresponding key should have the v
 
           const result = await response.json();
 
-          if (result && result.trace_id) {
+          if (result?.trace_id) {
             traceIdsList.push(result.trace_id);
           }
 
@@ -279,10 +387,9 @@ If a value is unavailable for any field, the corresponding key should have the v
         })
       );
 
-      // Wait for all promises to complete
       await Promise.all(tasks);
     } catch (error) {
-      console.error(`Error:`, error.message);
+      console.error("Error:", error.message);
       toast.error(`${error.message}`, {
         className: "bg-green-100 text-white",
         position: "top-right",
@@ -290,11 +397,9 @@ If a value is unavailable for any field, the corresponding key should have the v
         theme: "colored",
         icon: "🚀",
       });
-      setLoading(false);
     } finally {
-      // After processing all files, update state and stop loading
       setTraceIds((prevState) => [...prevState, ...traceIdsList]);
-      setLoading(false); // Ensure loading is set to false after completion
+      setLoading(false);
       console.log("All trace IDs:", traceIdsList);
     }
   };
@@ -528,12 +633,15 @@ If a value is unavailable for any field, the corresponding key should have the v
 
   return (
     <div className="flex flex-col justify-center items-center w-full">
+      <div className="flex items-center justify-center my-5">
+        {/* custom url  */}
+      </div>
       <div className="flex-grow mb-4 overflow-hidden w-full">
         <textarea
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           defaultValue={defaultText}
-          className="w-full placeholder:text-black placeholder:p-1 h-52 p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 "
+          className="w-full placeholder:text-black placeholder:p-1 h-[600px] p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 "
           placeholder="Enter your prompt"
         />
       </div>
