@@ -271,7 +271,19 @@ const PromptResultTable = () => {
       },
     ];
 
-    setItems(defaultItems);
+    // Normalize defaultItems to set dataType and isMandatory when isTablePrompt is true
+    const normalizedItems = defaultItems.map((item) => {
+      if (item.isTablePrompt) {
+        return {
+          ...item,
+          dataType: item.dataType || "array",
+          isMandatory: item.isMandatory ?? true,
+        };
+      }
+      return item;
+    });
+
+    setItems(normalizedItems);
   }, []);
 
   const uploadedFiles = useSelector((state) => {
