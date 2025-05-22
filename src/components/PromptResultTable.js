@@ -278,7 +278,19 @@ const PromptResultTable = () => {
       },
     ];
 
-    setItems(defaultItems);
+    // Normalize defaultItems to set dataType and isMandatory when isTablePrompt is true
+    const normalizedItems = defaultItems.map((item) => {
+      if (item.isTablePrompt) {
+        return {
+          ...item,
+          dataType: item.dataType || "array",
+          isMandatory: item.isMandatory ?? true,
+        };
+      }
+      return item;
+    });
+
+    setItems(normalizedItems);
   }, []);
 
   const uploadedFiles = useSelector((state) => {
@@ -916,6 +928,9 @@ const PromptResultTable = () => {
     setparserIdModal(true);
   };
 
+  // handleCreateParsers
+  // -------------------------------------------------------------
+
   const handleCreateParsers = async (itemState) => {
     if (!parserId || !parserId.trim()) {
       toast.error(
@@ -947,12 +962,22 @@ const PromptResultTable = () => {
         if (item.isTablePrompt) {
           const combinedPrompt = [
             item.prompt,
-            ...item.children.map((child) => child.prompt),
+            ...item.children.map((c) => c.prompt),
           ].join(" | ");
 
           const combinedDbColumn = [
             item.column,
-            ...item.children.map((child) => child.column),
+            ...item.children.map((c) => c.column),
+          ].join(", ");
+
+          const valueTypeList = [
+            item.dataType || "text",
+            ...item.children.map((c) => c.dataType || "text"),
+          ].join(", ");
+
+          const mandatoryList = [
+            item.isMandatory ? "true" : "false",
+            ...item.children.map((c) => (c.isMandatory ? "true" : "false")),
           ].join(", ");
 
           return {
@@ -960,8 +985,8 @@ const PromptResultTable = () => {
             db_column: combinedDbColumn,
             column_type: "table",
             parser_id: parserId,
-            value_type: item.dataType || "text",
-            mandatory_value: item.isMandatory ? "mandatory" : "optional",
+            value_type: valueTypeList,
+            mandatory_value: mandatoryList,
           };
         }
 
@@ -971,7 +996,7 @@ const PromptResultTable = () => {
           column_type: "common",
           parser_id: parserId,
           value_type: item.dataType || "text",
-          mandatory_value: item.isMandatory ? "mandatory" : "optional",
+          mandatory_value: item.isMandatory ? "true" : "false",
         };
       }),
     };
@@ -988,9 +1013,7 @@ const PromptResultTable = () => {
         }/insert-prompts`,
         {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         }
       );
@@ -1011,7 +1034,7 @@ const PromptResultTable = () => {
       });
 
       setItemState([]);
-      setparserIdModal(false); // ✅ Close modal
+      setparserIdModal(false);
     } catch (err) {
       console.error("Error inserting prompts:", err);
       toast.error("Error inserting prompts. Please try again.", {
@@ -1447,8 +1470,10 @@ const PromptResultTable = () => {
               setParserId={setParserId}
               handleCreateParsers={handleCreateParsers}
               items={items}
+              setItemState={setItemState}
               setParserIdModal={setparserIdModal}
               isSubmitting={isSubmitting}
+              setIsSubmitting={setIsSubmitting}
               itemState={itemState}
             />
             <div className="flex items-center justify-between mt-6 flex-col lg:flex-row">

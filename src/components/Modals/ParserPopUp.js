@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 
 const ParserPopUp = ({
   parserIdModal,
@@ -8,9 +8,13 @@ const ParserPopUp = ({
   items,
   setItemState,
   setParserIdModal,
+  isSubmitting,
+  setIsSubmitting,
+  itemState,
 }) => {
   console.log("items in popup", items);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  console.log(itemState);
+  // const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault(); // Prevent page reload
