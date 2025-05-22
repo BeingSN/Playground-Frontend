@@ -14,6 +14,7 @@ import { GlobalStateContext } from "../Context/appContext";
 import * as XLSX from "xlsx";
 import { Listbox } from "@headlessui/react";
 import { ChevronDownIcon } from "@heroicons/react/20/solid";
+import ParserPopUp from "../components/Modals/ParserPopUp";
 
 const dataTypes = [
   { value: "text", label: "text" },
@@ -60,6 +61,12 @@ const PromptResultTable = () => {
   const [selectedService, setSelectedService] = useState("");
 
   const { secondaryFiles } = useContext(GlobalStateContext);
+
+  const [parserId, setParserId] = useState("");
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const [itemState, setItemState] = useState([]);
 
   console.log(authToken);
 
@@ -905,10 +912,126 @@ const PromptResultTable = () => {
     { id: "mistral", name: "Mistral" },
   ];
 
+  const openParserPopup = () => {
+    setparserIdModal(true);
+  };
+
+  const handleCreateParsers = async (itemState) => {
+    if (!parserId || !parserId.trim()) {
+      toast.error(
+        "Parser ID is missing. Please create/select a parser first.",
+        {
+          className: "bg-red-100 text-red-600",
+          position: "top-right",
+          autoClose: 3000,
+          theme: "colored",
+          icon: "🚨",
+        }
+      );
+      return;
+    }
+
+    if (!itemState || itemState.length === 0) {
+      toast.error("No prompts available. Please add at least one prompt.", {
+        className: "bg-red-100 text-red-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "🚨",
+      });
+      return;
+    }
+
+    const payload = {
+      prompts: itemState.map((item) => {
+        if (item.isTablePrompt) {
+          const combinedPrompt = [
+            item.prompt,
+            ...item.children.map((child) => child.prompt),
+          ].join(" | ");
+
+          const combinedDbColumn = [
+            item.column,
+            ...item.children.map((child) => child.column),
+          ].join(", ");
+
+          return {
+            prompt: combinedPrompt,
+            db_column: combinedDbColumn,
+            column_type: "table",
+            parser_id: parserId,
+            value_type: item.dataType || "text",
+            mandatory_value: item.isMandatory ? "mandatory" : "optional",
+          };
+        }
+
+        return {
+          prompt: item.prompt,
+          db_column: item.column,
+          column_type: "common",
+          parser_id: parserId,
+          value_type: item.dataType || "text",
+          mandatory_value: item.isMandatory ? "mandatory" : "optional",
+        };
+      }),
+    };
+
+    console.log("Item payload:", payload);
+
+    try {
+      setIsSubmitting(true);
+
+      const response = await fetch(
+        `${
+          window._env_?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
+          process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT
+        }/insert-prompts`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to insert prompts");
+      }
+
+      const responseData = await response.json();
+      console.log("Prompts inserted successfully:", responseData);
+
+      toast.success("Prompts inserted successfully!", {
+        className: "bg-green-100 text-green-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "✅",
+      });
+
+      setItemState([]);
+      setparserIdModal(false); // ✅ Close modal
+    } catch (err) {
+      console.error("Error inserting prompts:", err);
+      toast.error("Error inserting prompts. Please try again.", {
+        className: "bg-red-100 text-red-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "🚨",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const [parserIdModal, setparserIdModal] = useState(false);
+
   return (
     <>
       <div className="">
-        <div className="mx-auto p-4">
+        <div className="mx-auto p-4 rounded-md">
           <div className="flex flex-col">
             {/* Upload Section */}
             <label htmlFor="sql-upload" className="cursor-pointer">
@@ -1005,7 +1128,7 @@ const PromptResultTable = () => {
               {(provided) => (
                 <div className="overflow-x-auto">
                   <table
-                    className="w-full border-collapse table-auto"
+                    className="w-full border-collapse border table-auto"
                     ref={provided.innerRef}
                     {...provided.droppableProps}
                   >
@@ -1317,6 +1440,17 @@ const PromptResultTable = () => {
                 </div>
               )}
             </Droppable>
+
+            <ParserPopUp
+              parserIdModal={parserIdModal}
+              parserId={parserId}
+              setParserId={setParserId}
+              handleCreateParsers={handleCreateParsers}
+              items={items}
+              setParserIdModal={setparserIdModal}
+              isSubmitting={isSubmitting}
+              itemState={itemState}
+            />
             <div className="flex items-center justify-between mt-6 flex-col lg:flex-row">
               <div className="flex gap-4 mb-4 lg:mb-0">
                 <button
@@ -1343,6 +1477,13 @@ const PromptResultTable = () => {
                   }`}
                 >
                   Download Excel
+                </button>
+
+                <button
+                  onClick={() => openParserPopup()}
+                  className="px-5 py-3 bg-purple-500 hover:bg-purple-600 text-white rounded-md"
+                >
+                  Create Prompts
                 </button>
 
                 <button

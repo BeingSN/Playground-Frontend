@@ -56,6 +56,8 @@ If a value is unavailable for any field, the corresponding key should have the v
 
   const [templateName, setTemplateName] = useState("");
   const [textToMatchInTemplate, setTextToMatchInTemplate] = useState("");
+  const [preCustomRules, setPreCustomRules] = React.useState("");
+  const [postCustomRules, setPostCustomRules] = React.useState("");
 
   const [isModalOpen, setIsModalOpen] = useState(false); // Track modal state
   const [dbTableFileNameColumn, setDbTableFileNameColumn] = useState("");
@@ -498,11 +500,13 @@ If a value is unavailable for any field, the corresponding key should have the v
       parserId,
       templateName,
       textToMatchInTemplate,
-      template_prompt: inputValue, // Ensure inputValue is passed as template_prompt
+      template_prompt: inputValue,
+      preCustomRules, // Added new field
+      postCustomRules, // Added new field
     };
 
     try {
-      setIsSubmitting(true); // Disable button while request is in progress
+      setIsSubmitting(true);
 
       const response = await axios.post(
         `${
@@ -526,20 +530,25 @@ If a value is unavailable for any field, the corresponding key should have the v
       setParserId("");
       setTemplateName("");
       setTextToMatchInTemplate("");
+      setInputValue("");
+      setPreCustomRules(""); // Reset new state
+      setPostCustomRules(""); // Reset new state
 
-      // ✅ Close modal after success
       setShowModal(false);
     } catch (err) {
       console.error("Error adding template:", err);
-      toast.error(`${err?.response?.data?.message}`, {
-        className: "bg-red-100 text-red-600",
-        position: "top-right",
-        autoClose: 3000,
-        theme: "colored",
-        icon: "🚨",
-      });
+      toast.error(
+        `${err?.response?.data?.message || "Failed to add template."}`,
+        {
+          className: "bg-red-100 text-red-600",
+          position: "top-right",
+          autoClose: 3000,
+          theme: "colored",
+          icon: "🚨",
+        }
+      );
     } finally {
-      setIsSubmitting(false); // Re-enable button
+      setIsSubmitting(false);
     }
   };
 
@@ -806,6 +815,7 @@ If a value is unavailable for any field, the corresponding key should have the v
         <div className="fixed inset-0 flex items-center justify-center z-50 bg-gray-800 bg-opacity-50">
           <div className="bg-white p-6 rounded-md shadow-lg w-1/3">
             <h3 className="text-lg font-bold mb-4">Enter Template Details</h3>
+
             <input
               type="text"
               value={parserId}
@@ -827,6 +837,23 @@ If a value is unavailable for any field, the corresponding key should have the v
               className="w-full p-2 border border-gray-300 rounded-md mb-4"
               placeholder="Enter Text to Match in Template"
             />
+
+            {/* New inputs for preCustomRules and postCustomRules */}
+            <textarea
+              value={preCustomRules}
+              onChange={(e) => setPreCustomRules(e.target.value)}
+              className="w-full p-2 border border-gray-300 rounded-md mb-4"
+              placeholder="Enter Pre Custom Rules (optional)"
+              rows={3}
+            />
+            <textarea
+              value={postCustomRules}
+              onChange={(e) => setPostCustomRules(e.target.value)}
+              className="w-full p-2 border border-gray-300 rounded-md mb-4"
+              placeholder="Enter Post Custom Rules (optional)"
+              rows={3}
+            />
+
             <div className="flex justify-between">
               <button
                 onClick={handleModalClose}

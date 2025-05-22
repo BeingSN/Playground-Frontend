@@ -9,6 +9,7 @@ const ParserPopUp = ({
   setItemState,
   setParserIdModal,
 }) => {
+  console.log("items in popup", items);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e) => {
