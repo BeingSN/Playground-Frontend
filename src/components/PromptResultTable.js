@@ -1005,7 +1005,7 @@ const PromptResultTable = () => {
               {(provided) => (
                 <div className="overflow-x-auto">
                   <table
-                    className="w-full border-collapse table-auto"
+                    className="w-full border border-collapse table-auto"
                     ref={provided.innerRef}
                     {...provided.droppableProps}
                   >

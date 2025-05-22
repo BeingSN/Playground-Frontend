@@ -121,6 +121,8 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
       const sanitizedPrompt = escapeQuotes(queryItem.prompt);
       const sanitizedColumn = sanitizeColumnName(queryItem.column);
       const columnType = queryItem.isTablePrompt ? "table" : "common";
+      const valueType = escapeQuotes(queryItem.dataType || "string"); // from dataType
+      const mandatoryValue = queryItem.isMandatory ? "mandatory" : "optional"; // from isMandatory
 
       if (queryItem.isTablePrompt && queryItem.children) {
         const childPrompts = queryItem.children
@@ -130,16 +132,24 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
           .map((child) => sanitizeColumnName(child.column))
           .join(", ");
 
-        const tableQuery = `INSERT INTO llm_parser_prompt (id, prompt, db_column, column_type, parser_id, date_created, date_updated)
-          VALUES (null, '${sanitizedPrompt} | ${childPrompts}', '${sanitizedColumn}, ${childColumns}', '${columnType}', '${escapeQuotes(
+        const tableQuery = `INSERT INTO llm_parser_prompt (
+            id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value
+          ) VALUES (
+            NULL, '${sanitizedPrompt} | ${childPrompts}', '${sanitizedColumn}, ${childColumns}', '${columnType}', '${escapeQuotes(
           formData.parser_id
-        )}', now(), now())`;
+        )}', NOW(), NOW(), '${valueType}', '${mandatoryValue}'
+          );`;
+
         sqlQueries.push(tableQuery);
       } else {
-        const query = `INSERT INTO llm_parser_prompt (id, prompt, db_column, column_type, parser_id, date_created, date_updated)
-          VALUES (null, '${sanitizedPrompt}', '${sanitizedColumn}', '${columnType}', '${escapeQuotes(
+        const query = `INSERT INTO llm_parser_prompt (
+            id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value
+          ) VALUES (
+            NULL, '${sanitizedPrompt}', '${sanitizedColumn}', '${columnType}', '${escapeQuotes(
           formData.parser_id
-        )}', now(), now())`;
+        )}', NOW(), NOW(), '${valueType}', '${mandatoryValue}'
+          );`;
+
         sqlQueries.push(query);
       }
     };
