@@ -148,8 +148,8 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
       const sanitizedPrompt = escapeQuotes(queryItem.prompt);
       const sanitizedColumn = sanitizeColumnName(queryItem.column);
       const columnType = queryItem.isTablePrompt ? "table" : "common";
-      const valueType = escapeQuotes(queryItem.dataType || "string"); // from dataType
-      const mandatoryValue = queryItem.isMandatory ? "mandatory" : "optional"; // from isMandatory
+      const valueType = escapeQuotes(queryItem.dataType || "string");
+      const mandatoryValue = queryItem.isMandatory ? "mandatory" : "optional";
 
       if (queryItem.isTablePrompt && queryItem.children) {
         const childPrompts = queryItem.children
@@ -158,13 +158,19 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
         const childColumns = queryItem.children
           .map((child) => sanitizeColumnName(child.column))
           .join(", ");
+        const childValueTypes = queryItem.children
+          .map((child) => escapeQuotes(child.dataType || "string"))
+          .join(", ");
+        const childMandatoryValues = queryItem.children
+          .map((child) => (child.isMandatory ? "mandatory" : "optional"))
+          .join(", ");
 
         const tableQuery = `INSERT INTO llm_parser_prompt (
             id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value
           ) VALUES (
             NULL, '${sanitizedPrompt} | ${childPrompts}', '${sanitizedColumn}, ${childColumns}', '${columnType}', '${escapeQuotes(
           formData.parser_id
-        )}', NOW(), NOW(), '${valueType}', '${mandatoryValue}'
+        )}', NOW(), NOW(), '${childValueTypes}', '${childMandatoryValues}'
           );`;
 
         sqlQueries.push(tableQuery);
