@@ -941,11 +941,19 @@ const PromptResultTable = () => {
 
   // Dummy services data
   const services = [
-    { id: "minicmp2_6", name: "MINICMP2_6" },
+    { id: "vision_quest;minicmp2_6", name: "VISION QUEST;MINICMP2_6" },
+    { id: "azure;prebuilt-invoice", name: "AZURE;PREBUILT-INVOICE" },
+    { id: "azure;prebuilt-document", name: "AZURE;PREBUILT-DOCUMENT" },
+    {
+      id: "gcp;gemini-2.5-flash-preview-05-20",
+      name: "GCP;GEMINI-2.5-FLASH-PREVIEW-05-20",
+    },
+    { id: "aws;textract", name: "AWS;TEXTRACT" },
+    {
+      id: "gcp;gemini-2.5-pro-preview-03-25",
+      name: "GCP;GEMINI-2.5-PRO-PREVIEW-03-25",
+    },
     { id: "reducto", name: "REDUCTO" },
-    { id: "aws_textract", name: "AWS TEXTRACT" },
-    { id: "azure_invoice_model", name: "AZURE INVOICE MODEL" },
-    { id: "azure_document_model", name: "AZURE DOCUMENT MODEL" },
   ];
 
   const openParserPopup = () => {
