@@ -552,6 +552,10 @@ If a value is unavailable for any field, the corresponding key should have the v
     }
   };
 
+  const { selectedService } = useContext(GlobalStateContext);
+
+  console.log("selected service", selectedService);
+
   const handleCreateParser = async () => {
     console.log(
       "API Endpoint:",
@@ -603,6 +607,7 @@ If a value is unavailable for any field, the corresponding key should have the v
           parserName,
           databaseTableName,
           dbTableFileNameColumn,
+          selectedService,
         }
       );
 
