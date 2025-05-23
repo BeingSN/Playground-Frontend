@@ -117,47 +117,11 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
 
     let sqlQueries = [];
 
-    // const generateQueryForItem = (queryItem) => {
-    //   const sanitizedPrompt = escapeQuotes(queryItem.prompt);
-    //   const sanitizedColumn = sanitizeColumnName(queryItem.column);
-    //   const columnType = queryItem.isTablePrompt ? "table" : "common";
-    //   const valueType = escapeQuotes(queryItem.dataType || "string"); // from dataType
-    //   const mandatoryValue = queryItem.isMandatory ? "mandatory" : "optional"; // from isMandatory
-
-    //   if (queryItem.isTablePrompt && queryItem.children) {
-    //     const childPrompts = queryItem.children
-    //       .map((child) => escapeQuotes(child.prompt))
-    //       .join(" | ");
-    //     const childColumns = queryItem.children
-    //       .map((child) => sanitizeColumnName(child.column))
-    //       .join(", ");
-
-    //     const tableQuery = `INSERT INTO llm_parser_prompt (
-    //         id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value
-    //       ) VALUES (
-    //         NULL, '${sanitizedPrompt} | ${childPrompts}', '${sanitizedColumn}, ${childColumns}', '${columnType}', '${escapeQuotes(
-    //       formData.parser_id
-    //     )}', NOW(), NOW(), '${valueType}', '${mandatoryValue}'
-    //       );`;
-
-    //     sqlQueries.push(tableQuery);
-    //   } else {
-    //     const query = `INSERT INTO llm_parser_prompt (
-    //         id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value
-    //       ) VALUES (
-    //         NULL, '${sanitizedPrompt}', '${sanitizedColumn}', '${columnType}', '${escapeQuotes(
-    //       formData.parser_id
-    //     )}', NOW(), NOW(), '${valueType}', '${mandatoryValue}'
-    //       );`;
-
-    //     sqlQueries.push(query);
-    //   }
-    // };
-
     const generateQueryForItem = (queryItem) => {
       const sanitizedPrompt = escapeQuotes(queryItem.prompt);
       const sanitizedColumn = sanitizeColumnName(queryItem.column);
       const columnType = queryItem.isTablePrompt ? "table" : "common";
+      const promptOrder = queryItem.promptOrder || 1; // Get prompt order, default to 1 if not set
 
       if (
         queryItem.isTablePrompt &&
@@ -182,6 +146,12 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
           .map((child) => (child.isMandatory ? "true" : "false"))
           .join(",");
 
+        // Get child prompt orders (excluding the first child's order since it's already included in parent)
+        const childPromptOrders = queryItem.children
+          .slice(1) // Skip the first child
+          .map((child) => child.promptOrder || promptOrder + 1)
+          .join(",");
+
         // Combine parent and children for value_type and mandatory_value
         const combinedValueTypes = [parentValueType, childValueTypes]
           .filter(Boolean)
@@ -194,11 +164,13 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
           .join(",");
 
         const tableQuery = `INSERT INTO llm_parser_prompt (
-          id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value
+          id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order
         ) VALUES (
           NULL, '${sanitizedPrompt} | ${childPrompts}', '${sanitizedColumn}, ${childColumns}', '${columnType}', '${escapeQuotes(
           formData.parser_id
-        )}', NOW(), NOW(), '${combinedValueTypes}', '${combinedMandatoryValues}'
+        )}', NOW(), NOW(), '${combinedValueTypes}', '${combinedMandatoryValues}', '${promptOrder}${
+          childPromptOrders ? "," + childPromptOrders : ""
+        }'
         );`;
 
         sqlQueries.push(tableQuery);
@@ -208,11 +180,11 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
         const mandatoryValue = queryItem.isMandatory ? "true" : "false";
 
         const query = `INSERT INTO llm_parser_prompt (
-          id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value
+          id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order
         ) VALUES (
           NULL, '${sanitizedPrompt}', '${sanitizedColumn}', '${columnType}', '${escapeQuotes(
           formData.parser_id
-        )}', NOW(), NOW(), '${valueType}', '${mandatoryValue}'
+        )}', NOW(), NOW(), '${valueType}', '${mandatoryValue}', ${promptOrder}
         );`;
 
         sqlQueries.push(query);

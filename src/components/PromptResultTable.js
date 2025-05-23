@@ -45,6 +45,7 @@ const PromptResultTable = () => {
       showIcon: false,
       children: [],
       isTablePrompt: false,
+      promptOrder: 1, // Add promptOrder field
     },
   ]);
   console.log("items", items);
@@ -216,6 +217,7 @@ const PromptResultTable = () => {
         showIcon: false,
         children: [],
         isTablePrompt: false,
+        promptOrder: 1,
       },
       {
         prompt:
@@ -224,6 +226,7 @@ const PromptResultTable = () => {
         showIcon: false,
         children: [],
         isTablePrompt: false,
+        promptOrder: 2,
       },
       {
         prompt: "Extract the 'invoice date'.",
@@ -231,6 +234,7 @@ const PromptResultTable = () => {
         showIcon: false,
         children: [],
         isTablePrompt: false,
+        promptOrder: 3,
       },
       {
         prompt: "What is 'Bill To address'?",
@@ -238,6 +242,7 @@ const PromptResultTable = () => {
         showIcon: false,
         children: [],
         isTablePrompt: false,
+        promptOrder: 4,
       },
       {
         prompt: "What is 'Total'?",
@@ -245,6 +250,7 @@ const PromptResultTable = () => {
         showIcon: false,
         children: [],
         isTablePrompt: false,
+        promptOrder: 5,
       },
       {
         prompt: "Extract 'items' from items table.",
@@ -255,19 +261,25 @@ const PromptResultTable = () => {
             prompt: "What is 'description'?",
             column: "description",
             showIcon: false,
+            promptOrder: 7,
           },
           {
             prompt: "What is 'item_amount'?",
             column: "item_amount",
             showIcon: false,
+            promptOrder: 8,
           },
           {
             prompt: "What is 'unit_price' of each item?",
             column: "unit_price",
             showIcon: false,
+            promptOrder: 9,
           },
         ],
         isTablePrompt: true,
+        promptOrder: 6,
+        dataType: "array",
+        isMandatory: true,
       },
     ];
 
@@ -302,6 +314,7 @@ const PromptResultTable = () => {
       showIcon: false,
       children: [],
       isTablePrompt: false,
+      promptOrder: items.length + 1, // Set the order based on current items length
     };
 
     const updatedItems = [...items];
@@ -551,6 +564,7 @@ const PromptResultTable = () => {
       showIcon: false,
       children: [],
       isTablePrompt: true,
+      promptOrder: items.length + 1, // Set the order based on current items length
     });
     setItems(newItems);
   };
@@ -910,11 +924,11 @@ const PromptResultTable = () => {
 
   // Dummy services data
   const services = [
-    { id: "gpt-4", name: "GPT-4" },
-    { id: "gpt-3.5", name: "GPT-3.5" },
-    { id: "claude", name: "Claude" },
-    { id: "llama", name: "Llama" },
-    { id: "mistral", name: "Mistral" },
+    { id: "minicmp2_6", name: "MINICMP2_6" },
+    { id: "reducto", name: "REDUCTO" },
+    { id: "aws_textract", name: "AWS TEXTRACT" },
+    { id: "azure_invoice_model", name: "AZURE INVOICE MODEL" },
+    { id: "azure_document_model", name: "AZURE DOCUMENT MODEL" },
   ];
 
   return (
@@ -1024,10 +1038,11 @@ const PromptResultTable = () => {
                     <thead>
                       <tr className="bg-gray-200">
                         <th className="w-10 hidden md:table-cell"></th>
-                        <th className=" p-2 md:p-4">Prompt</th>
-                        <th className=" p-2 md:p-4">Column</th>
+                        <th className="p-2 md:p-4">Prompt</th>
+                        <th className="p-2 md:p-4">Column</th>
                         <th className="p-2 md:p-4">Data Type</th>
-                        <th className=" p-2 md:p-4">Required</th>
+                        <th className="p-2 md:p-4">Required</th>
+                        <th className="p-2 md:p-4">Prompt Order</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1169,6 +1184,22 @@ const PromptResultTable = () => {
                                     </label>
                                   </div>
                                 </td>
+
+                                <td className="px-2 md:px-4 py-2 md:py-3">
+                                  <input
+                                    type="number"
+                                    value={item.promptOrder}
+                                    onChange={(e) =>
+                                      handleInputChange(
+                                        index,
+                                        "promptOrder",
+                                        parseInt(e.target.value)
+                                      )
+                                    }
+                                    className="border border-gray-300 p-2 w-20 rounded text-sm md:text-base"
+                                    min="1"
+                                  />
+                                </td>
                               </tr>
                             )}
                           </Draggable>
@@ -1195,7 +1226,7 @@ const PromptResultTable = () => {
                             >
                               {(provided) => (
                                 <tr>
-                                  <td colSpan="5">
+                                  <td colSpan="6">
                                     <div
                                       ref={provided.innerRef}
                                       {...provided.droppableProps}
@@ -1336,6 +1367,32 @@ const PromptResultTable = () => {
                                                     </span>
                                                   </label>
                                                 </div>
+
+                                                {/* Child Prompt Order Input */}
+                                                <input
+                                                  type="number"
+                                                  value={
+                                                    child.promptOrder ||
+                                                    item.promptOrder +
+                                                      childIndex +
+                                                      1
+                                                  }
+                                                  onChange={(e) =>
+                                                    handleInputChange(
+                                                      index,
+                                                      "promptOrder",
+                                                      parseInt(e.target.value),
+                                                      true,
+                                                      childIndex
+                                                    )
+                                                  }
+                                                  className="border border-gray-300 p-2 w-20 rounded text-sm md:text-base"
+                                                  min={
+                                                    item.promptOrder +
+                                                    childIndex +
+                                                    1
+                                                  }
+                                                />
                                               </div>
                                             )}
                                           </Draggable>
