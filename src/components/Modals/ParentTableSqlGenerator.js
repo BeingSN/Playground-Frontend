@@ -195,7 +195,7 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
       generateQueryForItem(queryItem);
     });
 
-    const combinedSqlQueries = sqlQueries.join(";\n") + ";";
+    const combinedSqlQueries = sqlQueries.join("\n");
     setGeneratedQuery(combinedSqlQueries);
     setShowForm(false);
   };
