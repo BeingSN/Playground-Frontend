@@ -168,7 +168,7 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
           NULL, '${sanitizedPrompt} | ${childPrompts}', '${sanitizedColumn}, ${childColumns}', '${columnType}', '${escapeQuotes(
           formData.parser_id
         )}', NOW(), NOW(), '${combinedValueTypes}', '${combinedMandatoryValues}', '${promptOrder},${childPromptOrders}'
-        )`;
+        );`;
 
         sqlQueries.push(tableQuery);
       } else {
@@ -182,7 +182,7 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
           NULL, '${sanitizedPrompt}', '${sanitizedColumn}', '${columnType}', '${escapeQuotes(
           formData.parser_id
         )}', NOW(), NOW(), '${valueType}', '${mandatoryValue}', '${promptOrder}'
-        )`;
+        );`;
 
         sqlQueries.push(query);
       }
@@ -192,7 +192,7 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
       generateQueryForItem(queryItem);
     });
 
-    const combinedSqlQueries = sqlQueries.join(";\n");
+    const combinedSqlQueries = sqlQueries.join("\n");
     setGeneratedQuery(combinedSqlQueries);
     setShowForm(false);
   };
