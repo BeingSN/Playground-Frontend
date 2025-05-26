@@ -121,7 +121,7 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
       const sanitizedPrompt = escapeQuotes(queryItem.prompt);
       const sanitizedColumn = sanitizeColumnName(queryItem.column);
       const columnType = queryItem.isTablePrompt ? "table" : "common";
-      const promptOrder = queryItem.promptOrder || 1;
+      const promptOrder = queryItem.promptOrder || 1; // Get prompt order, default to 1 if not set
 
       if (
         queryItem.isTablePrompt &&
@@ -141,15 +141,18 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
 
         const childValueTypes = queryItem.children
           .map((child) => escapeQuotes(child.dataType || "string"))
-          .join(", ");
+          .join(",");
         const childMandatoryValues = queryItem.children
           .map((child) => (child.isMandatory ? "true" : "false"))
           .join(",");
 
-        // Get child prompt orders
+        // Get all child prompt orders (including the first child)
         const childPromptOrders = queryItem.children
           .map((child) => child.promptOrder || promptOrder + 1)
           .join(",");
+
+        // Combine parent and children for prompt_order
+        const combinedPromptOrders = [promptOrder, childPromptOrders].join(",");
 
         // Combine parent and children for value_type and mandatory_value
         const combinedValueTypes = [parentValueType, childValueTypes]
@@ -167,7 +170,7 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
         ) VALUES (
           NULL, '${sanitizedPrompt} | ${childPrompts}', '${sanitizedColumn}, ${childColumns}', '${columnType}', '${escapeQuotes(
           formData.parser_id
-        )}', NOW(), NOW(), '${combinedValueTypes}', '${combinedMandatoryValues}', '${promptOrder},${childPromptOrders}'
+        )}', NOW(), NOW(), '${combinedValueTypes}', '${combinedMandatoryValues}', '${combinedPromptOrders}'
         );`;
 
         sqlQueries.push(tableQuery);
@@ -181,7 +184,7 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
         ) VALUES (
           NULL, '${sanitizedPrompt}', '${sanitizedColumn}', '${columnType}', '${escapeQuotes(
           formData.parser_id
-        )}', NOW(), NOW(), '${valueType}', '${mandatoryValue}', '${promptOrder}'
+        )}', NOW(), NOW(), '${valueType}', '${mandatoryValue}', ${promptOrder}
         );`;
 
         sqlQueries.push(query);
