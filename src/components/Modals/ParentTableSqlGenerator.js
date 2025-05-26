@@ -140,16 +140,18 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
 
         const childValueTypes = queryItem.children
           .map((child) => escapeQuotes(child.dataType || "string"))
-          .join(", ");
+          .join(",");
         const childMandatoryValues = queryItem.children
           .map((child) => (child.isMandatory ? "true" : "false"))
           .join(",");
 
-        // Get child prompt orders (excluding the first child's order since it's already included in parent)
+        // Get all child prompt orders (including the first child)
         const childPromptOrders = queryItem.children
-          .slice(1) // Skip the first child
           .map((child) => child.promptOrder || promptOrder + 1)
           .join(",");
+
+        // Combine parent and children for prompt_order
+        const combinedPromptOrders = [promptOrder, childPromptOrders].join(",");
 
         // Combine parent and children for value_type and mandatory_value
         const combinedValueTypes = [parentValueType, childValueTypes]
@@ -167,9 +169,7 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
         ) VALUES (
           NULL, '${sanitizedPrompt} | ${childPrompts}', '${sanitizedColumn}, ${childColumns}', '${columnType}', '${escapeQuotes(
           formData.parser_id
-        )}', NOW(), NOW(), '${combinedValueTypes}', '${combinedMandatoryValues}', '${promptOrder}${
-          childPromptOrders ? "," + childPromptOrders : ""
-        }'
+        )}', NOW(), NOW(), '${combinedValueTypes}', '${combinedMandatoryValues}', '${combinedPromptOrders}'
         );`;
 
         sqlQueries.push(tableQuery);
