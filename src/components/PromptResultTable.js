@@ -417,11 +417,13 @@ const PromptResultTable = () => {
 
           // Create system prompt object matching the curl example structure
           const systemPromptObj = {
-            reducto: {
-              system_prompt: systemPrompt,
+            [selectedService === "vision_quest;minicmp2_6"
+              ? "vision_quest;minicmp2_6"
+              : "reducto"]: {
+              system_prompt: systemPrompt, // This is already a JSON object
             },
             options: "json string object",
-            advance_options: "json advance otions",
+            advance_options: "json advance options",
             experimental_options: "These are experimental options",
             array_extract: "Json array extract",
           };

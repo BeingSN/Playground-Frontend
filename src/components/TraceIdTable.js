@@ -387,15 +387,16 @@ const TraceIdTable = ({
 
       // Create system prompt object matching the curl example structure
       const systemPromptObj = {
-        reducto: {
-          system_prompt: systemPrompt,
+        [selectedService === "vision_quest;minicmp2_6"
+          ? "vision_quest;minicmp2_6"
+          : "reducto"]: {
+          system_prompt: systemPrompt, // This is already a JSON object
         },
-        options: "json string object", // Assuming these are fixed based on your example
-        advance_options: "json advance otions", // Assuming these are fixed
-        experimental_options: "These are experimental options", // Assuming these are fixed
-        array_extract: "Json array extract", // Assuming these are fixed
+        options: "json string object",
+        advance_options: "json advance options",
+        experimental_options: "These are experimental options",
+        array_extract: "Json array extract",
       };
-
       // Create the payload with system prompt as the first query
       const payload = {
         Queries: [
