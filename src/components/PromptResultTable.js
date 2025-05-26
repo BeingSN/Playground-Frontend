@@ -415,34 +415,51 @@ const PromptResultTable = () => {
             return;
           }
 
+          // Create system prompt object matching the curl example structure
+          const systemPromptObj = {
+            reducto: {
+              system_prompt: systemPrompt,
+            },
+            options: "json string object",
+            advance_options: "json advance otions",
+            experimental_options: "These are experimental options",
+            array_extract: "Json array extract",
+          };
+
           const payload = {
-            Queries: items.map((item) => {
-              if (item.isTablePrompt) {
-                return {
-                  Table: {
-                    query: {
-                      Text: item.prompt,
-                      Alias: item.column,
-                      IsRequired: item.isMandatory === true,
-                      Type: item.dataType || "string",
+            Queries: [
+              {
+                Text: JSON.stringify(systemPromptObj),
+                Alias: "metadata",
+              },
+              ...items.map((item) => {
+                if (item.isTablePrompt) {
+                  return {
+                    Table: {
+                      query: {
+                        Text: item.prompt,
+                        Alias: item.column,
+                        IsRequired: item.isMandatory === true,
+                        Type: item.dataType || "string",
+                      },
+                      queries: item.children.map((child) => ({
+                        Text: child.prompt,
+                        Alias: child.column,
+                        IsRequired: child.isMandatory === true,
+                        Type: child.dataType || "string",
+                      })),
                     },
-                    queries: item.children.map((child) => ({
-                      Text: child.prompt,
-                      Alias: child.column,
-                      IsRequired: child.isMandatory === true,
-                      Type: child.dataType || "string",
-                    })),
-                  },
-                };
-              } else {
-                return {
-                  Text: item.prompt,
-                  Alias: item.column,
-                  IsRequired: item.isMandatory === true,
-                  Type: item.dataType || "string",
-                };
-              }
-            }),
+                  };
+                } else {
+                  return {
+                    Text: item.prompt,
+                    Alias: item.column,
+                    IsRequired: item.isMandatory === true,
+                    Type: item.dataType || "string",
+                  };
+                }
+              }),
+            ],
           };
 
           // Create FormData for file and payload
@@ -454,7 +471,7 @@ const PromptResultTable = () => {
           // Append query payload
           formData.append("query", JSON.stringify(payload));
           formData.append("tags", JSON.stringify(["playground", "qna"]));
-          formData.append("--form service_type", selectedService);
+          formData.append("service_type", selectedService);
 
           // Handle secondary files as binary data
           if (secondaryFiles && secondaryFiles.length > 0) {

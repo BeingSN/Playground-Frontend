@@ -69,6 +69,7 @@ const TraceIdTable = ({
   data,
   estimated_time,
   selectedService,
+  systemPrompt,
 }) => {
   // State Management
 
@@ -383,32 +384,51 @@ const TraceIdTable = ({
       }
 
       const formData = new FormData();
+
+      // Create system prompt object matching the curl example structure
+      const systemPromptObj = {
+        reducto: {
+          system_prompt: systemPrompt,
+        },
+        options: "json string object", // Assuming these are fixed based on your example
+        advance_options: "json advance otions", // Assuming these are fixed
+        experimental_options: "These are experimental options", // Assuming these are fixed
+        array_extract: "Json array extract", // Assuming these are fixed
+      };
+
+      // Create the payload with system prompt as the first query
       const payload = {
-        Queries: items.map((item) => ({
-          ...(item.isTablePrompt
-            ? {
-                Table: {
-                  query: {
-                    Text: item.prompt,
-                    Alias: item.column,
-                    IsRequired: item.isRequired,
-                    Type: item.dataType || "string",
+        Queries: [
+          {
+            Text: JSON.stringify(systemPromptObj),
+            Alias: "metadata",
+          },
+          ...items.map((item) => ({
+            ...(item.isTablePrompt
+              ? {
+                  Table: {
+                    query: {
+                      Text: item.prompt,
+                      Alias: item.column,
+                      IsRequired: item.isRequired,
+                      Type: item.dataType || "string",
+                    },
+                    queries: (item.children || []).map((child) => ({
+                      Text: child.prompt,
+                      Alias: child.column,
+                      IsRequired: child.isRequired,
+                      Type: child.dataType || "string",
+                    })),
                   },
-                  queries: (item.children || []).map((child) => ({
-                    Text: child.prompt,
-                    Alias: child.column,
-                    IsRequired: child.isRequired,
-                    Type: child.dataType || "string",
-                  })),
-                },
-              }
-            : {
-                Text: item.prompt,
-                Alias: item.column,
-                IsRequired: item.isRequired,
-                Type: item.dataType || "string",
-              }),
-        })),
+                }
+              : {
+                  Text: item.prompt,
+                  Alias: item.column,
+                  IsRequired: item.isRequired,
+                  Type: item.dataType || "string",
+                }),
+          })),
+        ],
       };
 
       formData.append("files", fileExist);
@@ -421,7 +441,7 @@ const TraceIdTable = ({
 
       formData.append("query", JSON.stringify(payload));
       formData.append("tags", JSON.stringify(["playground", "qna"]));
-      formData.append("--form service_type", selectedService);
+      formData.append("service_type", selectedService);
 
       const apiUrl = baseUrl?.trim()
         ? `${baseUrl.trim()}/v1/llm/qna/async`
@@ -900,7 +920,7 @@ const TraceIdTable = ({
                                         <label className="inline-flex items-center">
                                           <input
                                             type="radio"
-                                            name={`mandatory-${index}`}
+                                            name={`mandatory-${traceId}-${index}`}
                                             value="mandatory"
                                             checked={item.isRequired === true}
                                             onChange={() =>
@@ -920,7 +940,7 @@ const TraceIdTable = ({
                                         <label className="inline-flex items-center">
                                           <input
                                             type="radio"
-                                            name={`mandatory-${index}`}
+                                            name={`mandatory-${traceId}-${index}`}
                                             value="optional"
                                             checked={item.isRequired === false}
                                             onChange={() =>
@@ -1069,7 +1089,7 @@ const TraceIdTable = ({
                                                             <label className="inline-flex items-center">
                                                               <input
                                                                 type="radio"
-                                                                name={`child-mandatory-${index}-${childIndex}`}
+                                                                name={`child-mandatory-${traceId}-${index}-${childIndex}`}
                                                                 value="mandatory"
                                                                 checked={
                                                                   child.isRequired ===
@@ -1094,7 +1114,7 @@ const TraceIdTable = ({
                                                             <label className="inline-flex items-center">
                                                               <input
                                                                 type="radio"
-                                                                name={`child-mandatory-${index}-${childIndex}`}
+                                                                name={`child-mandatory-${traceId}-${index}-${childIndex}`}
                                                                 value="optional"
                                                                 checked={
                                                                   child.isRequired ===
