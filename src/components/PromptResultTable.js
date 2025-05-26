@@ -41,15 +41,15 @@ const PromptResultTable = () => {
     {
       prompt: "",
       column: "",
-      dataType: "", // New field for data type dropdown
+      // dataType: "", // New field for data type dropdown
       isMandatory: null, // New field for mandatory/optional (true=mandatory, false=optional, null=unselected)
       result: "",
       showIcon: false,
       isTablePrompt: false,
       children: [],
-      isTablePrompt: false,
+      // isTablePrompt: false,
       promptOrder: 1, // Add promptOrder field
-      dataType: "", // New field for data type dropdown
+      // dataType: "", // New field for data type dropdown
       isRequired: null, // Updated field name (was isMandatory)
     },
   ]);
@@ -73,9 +73,12 @@ const PromptResultTable = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [itemState, setItemState] = useState([]);
-  const [selectedService, setSelectedService] = useState(
-    "vision_quest;minicmp2_6"
-  );
+  // const [selectedService, setSelectedService] = useState(
+  //   "vision_quest;minicmp2_6"
+  // );
+
+  const { selectedService, setSelectedService } =
+    useContext(GlobalStateContext);
 
   const { secondaryFiles } = useContext(GlobalStateContext);
 

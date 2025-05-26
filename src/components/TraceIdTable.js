@@ -93,8 +93,6 @@ const TraceIdTable = ({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { secondaryFiles } = useContext(GlobalStateContext);
 
-  const [columnType, setColumnType] = useState("");
-  console.log(columnType);
   const { baseUrl, apiKey } = useContext(GlobalStateContext);
 
   const [isJsonModalOpen, setIsJsonModalOpen] = useState(false);
@@ -151,9 +149,9 @@ const TraceIdTable = ({
           tableData.forEach((row) => {
             tableQueries.forEach((columnQuery, index) => {
               console.log("Column Query:", columnQuery);
-              const columnData = row.find(
-                (cell) => cell.alias === columnQuery.Alias
-              );
+              // const columnData = row.find(
+              //   (cell) => cell.alias === columnQuery.Alias
+              // );
 
               rowBasedQueries.push({
                 prompt: columnQuery.Text,
@@ -162,7 +160,7 @@ const TraceIdTable = ({
                 result:
                   row.find((cell) => cell.alias === columnQuery.Alias)?.text ||
                   "",
-                result: columnData?.text || "",
+                // result: columnData?.text || "",
                 renderlineBelow: index === row.length - 1,
                 dataType: columnQuery.Type || "string",
                 isRequired: columnQuery.IsRequired || false,
@@ -600,28 +598,28 @@ const TraceIdTable = ({
     });
   };
 
-  const generatePromptSqlQuery = (state) => {
-    console.log("state for sql generation", state);
+  // const generatePromptSqlQuery = (state) => {
+  //   console.log("state for sql generation", state);
 
-    // Check if any object in the state array has isTablePrompt === true
-    let isTablePrompt = false;
+  //   // Check if any object in the state array has isTablePrompt === true
+  //   let isTablePrompt = false;
 
-    for (let i = 0; i < state.length; i++) {
-      if (state[i].isTablePrompt) {
-        isTablePrompt = true;
-        break; // Exit the loop as soon as we find a match
-      }
-    }
+  //   for (let i = 0; i < state.length; i++) {
+  //     if (state[i].isTablePrompt) {
+  //       isTablePrompt = true;
+  //       break; // Exit the loop as soon as we find a match
+  //     }
+  //   }
 
-    // Set columnType based on the result of the check
-    if (isTablePrompt) {
-      setColumnType("Table");
-    } else {
-      setColumnType("Common");
-    }
+  //   // Set columnType based on the result of the check
+  //   if (isTablePrompt) {
+  //     setColumnType("Table");
+  //   } else {
+  //     setColumnType("Common");
+  //   }
 
-    setIsModalOpen(true);
-  };
+  //   setIsModalOpen(true);
+  // };
 
   const closeModal = () => {
     setIsModalOpen(false);
@@ -1230,12 +1228,12 @@ const TraceIdTable = ({
                     />
                   )}
 
-                  <button
+                  {/* <button
                     onClick={() => generatePromptSqlQuery(items, index)}
                     className="px-5 py-3 bg-amber-500 text-white rounded-lg hover:bg-amber-600 w-full sm:w-auto mb-2 sm:mb-0"
                   >
                     Generate Query
-                  </button>
+                  </button> */}
                   <button
                     onClick={() => handleSubmit(index, files)}
                     disabled={isProcessing}
