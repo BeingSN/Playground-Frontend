@@ -43,10 +43,14 @@ const PromptResultTable = () => {
       column: "",
       dataType: "", // New field for data type dropdown
       isMandatory: null, // New field for mandatory/optional (true=mandatory, false=optional, null=unselected)
+      result: "",
       showIcon: false,
+      isTablePrompt: false,
       children: [],
       isTablePrompt: false,
       promptOrder: 1, // Add promptOrder field
+      dataType: "", // New field for data type dropdown
+      isRequired: null, // Updated field name (was isMandatory)
     },
   ]);
   console.log("items", items);
@@ -61,16 +65,19 @@ const PromptResultTable = () => {
 
   // const [selectedService, setSelectedService] = useState("");
 
-  const { selectedService, setSelectedService } =
-    useContext(GlobalStateContext);
-
-  const { secondaryFiles } = useContext(GlobalStateContext);
+  // const { selectedService, setSelectedService } =
+  //   useContext(GlobalStateContext);
 
   const [parserId, setParserId] = useState("");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [itemState, setItemState] = useState([]);
+  const [selectedService, setSelectedService] = useState(
+    "vision_quest;minicmp2_6"
+  );
+
+  const { secondaryFiles } = useContext(GlobalStateContext);
 
   console.log(authToken);
 
@@ -424,31 +431,53 @@ const PromptResultTable = () => {
             return;
           }
 
+          // Create system prompt object matching the curl example structure
+          const systemPromptObj = {
+            [selectedService === "vision_quest;minicmp2_6"
+              ? "vision_quest;minicmp2_6"
+              : "reducto"]: {
+              system_prompt: systemPrompt, // This is already a JSON object
+            },
+            options: "json string object",
+            advance_options: "json advance options",
+            experimental_options: "These are experimental options",
+            array_extract: "Json array extract",
+          };
+
           const payload = {
-            Queries: items.map((item) => {
-              if (item.isTablePrompt) {
-                return {
-                  Table: {
-                    query: {
-                      Text: item.prompt,
-                      Alias: item.column,
-                      prompt_order: item.promptOrder || 1,
+            Queries: [
+              {
+                Text: JSON.stringify(systemPromptObj),
+                Alias: "metadata",
+              },
+              ...items.map((item) => {
+                if (item.isTablePrompt) {
+                  return {
+                    Table: {
+                      query: {
+                        Text: item.prompt,
+                        Alias: item.column,
+                        IsRequired: item.isMandatory === true,
+                        Type: item.dataType || "string",
+                      },
+                      queries: item.children.map((child) => ({
+                        Text: child.prompt,
+                        Alias: child.column,
+                        IsRequired: child.isMandatory === true,
+                        Type: child.dataType || "string",
+                      })),
                     },
-                    queries: item.children.map((child) => ({
-                      Text: child.prompt,
-                      Alias: child.column,
-                      prompt_order: child.promptOrder || item.promptOrder + 1,
-                    })),
-                  },
-                };
-              } else {
-                return {
-                  Text: item.prompt,
-                  Alias: item.column,
-                  prompt_order: item.promptOrder || 1,
-                };
-              }
-            }),
+                  };
+                } else {
+                  return {
+                    Text: item.prompt,
+                    Alias: item.column,
+                    IsRequired: item.isMandatory === true,
+                    Type: item.dataType || "string",
+                  };
+                }
+              }),
+            ],
           };
 
           // Create FormData for file and payload
@@ -460,6 +489,7 @@ const PromptResultTable = () => {
           // Append query payload
           formData.append("query", JSON.stringify(payload));
           formData.append("tags", JSON.stringify(["playground", "qna"]));
+          formData.append("service_type", selectedService);
 
           // Handle secondary files as binary data
           if (secondaryFiles && secondaryFiles.length > 0) {
@@ -578,7 +608,7 @@ const PromptResultTable = () => {
       showIcon: false,
       children: [],
       isTablePrompt: true,
-      promptOrder: items.length + 1, // Add promptOrder field
+      promptOrder: items.length + 1, // Set the order based on current items length
     });
     setItems(newItems);
   };
@@ -1190,7 +1220,7 @@ const PromptResultTable = () => {
               {(provided) => (
                 <div className="overflow-x-auto">
                   <table
-                    className="w-full border-collapse border table-auto"
+                    className="w-full border border-collapse table-auto"
                     ref={provided.innerRef}
                     {...provided.droppableProps}
                   >
@@ -1379,147 +1409,190 @@ const PromptResultTable = () => {
 
                           {/* Child Prompts */}
                           {item.children?.length > 0 && (
-                            <tr>
-                              <td colSpan="5" className="p-0">
-                                <div className="bg-gray-100 rounded-md p-4 flex flex-col gap-3">
-                                  {item.children.map((child, childIndex) => (
+                            <Droppable
+                              droppableId={`children-${index}`}
+                              type="child"
+                            >
+                              {(provided) => (
+                                <tr>
+                                  <td colSpan="6">
                                     <div
-                                      key={childIndex}
-                                      className="flex items-center gap-2"
+                                      ref={provided.innerRef}
+                                      {...provided.droppableProps}
+                                      className="ml-10 p-4 bg-gray-100 rounded-md"
                                     >
-                                      {/* Drag Handle */}
-                                      <div className="cursor-move text-gray-400">
-                                        <RiDragMove2Line />
-                                      </div>
-                                      {/* Delete Button */}
-                                      <button
-                                        onClick={() =>
-                                          handleDeleteItem(
-                                            index,
-                                            true,
-                                            childIndex
-                                          )
-                                        }
-                                        className="bg-red-500 text-white rounded-full p-1"
-                                      >
-                                        <FaMinusCircle size={14} />
-                                      </button>
-                                      {/* Prompt Input */}
-                                      <textarea
-                                        type="text"
-                                        value={child.prompt}
-                                        onChange={(e) =>
-                                          handleInputChange(
-                                            index,
-                                            "prompt",
-                                            e.target.value,
-                                            true,
-                                            childIndex
-                                          )
-                                        }
-                                        className="border border-gray-300 p-2 flex-1 rounded"
-                                        placeholder="Enter Child Prompt"
-                                      />
-                                      {/* Column Input */}
-                                      <textarea
-                                        type="text"
-                                        value={child.column}
-                                        onChange={(e) =>
-                                          handleInputChange(
-                                            index,
-                                            "column",
-                                            e.target.value,
-                                            true,
-                                            childIndex
-                                          )
-                                        }
-                                        className="border border-gray-300 p-2 flex-1 rounded"
-                                        placeholder="Enter Child Column"
-                                      />
-                                      {/* Data Type Dropdown */}
-                                      <DataTypeSelect
-                                        value={child.dataType ?? ""}
-                                        onChange={(val) =>
-                                          handleInputChange(
-                                            index,
-                                            "dataType",
-                                            val,
-                                            true,
-                                            childIndex
-                                          )
-                                        }
-                                      />
-                                      {/* Required Radio Buttons */}
-                                      <div className="flex items-center space-x-2 flex-1 min-w-[120px] justify-center">
-                                        <label className="inline-flex items-center">
-                                          <input
-                                            type="radio"
-                                            name={`child-mandatory-${index}-${childIndex}`}
-                                            value="mandatory"
-                                            checked={child.isMandatory === true}
-                                            onChange={() =>
-                                              handleInputChange(
-                                                index,
-                                                "isMandatory",
-                                                true,
-                                                true,
-                                                childIndex
-                                              )
-                                            }
-                                            className="form-radio h-4 w-4 text-blue-600"
-                                          />
-                                          <span className="ml-1 text-sm text-gray-700">
-                                            Mandatory
-                                          </span>
-                                        </label>
-                                        <label className="inline-flex items-center">
-                                          <input
-                                            type="radio"
-                                            name={`child-mandatory-${index}-${childIndex}`}
-                                            value="optional"
-                                            checked={
-                                              child.isMandatory === false
-                                            }
-                                            onChange={() =>
-                                              handleInputChange(
-                                                index,
-                                                "isMandatory",
-                                                false,
-                                                true,
-                                                childIndex
-                                              )
-                                            }
-                                            className="form-radio h-4 w-4 text-blue-600"
-                                          />
-                                          <span className="ml-1 text-sm text-gray-700">
-                                            Optional
-                                          </span>
-                                        </label>
-                                      </div>
-                                      {/* Child Prompt Order Input */}
-                                      <input
-                                        type="number"
-                                        value={
-                                          child.promptOrder ||
-                                          item.promptOrder + childIndex + 1
-                                        }
-                                        onChange={(e) =>
-                                          handleInputChange(
-                                            index,
-                                            "promptOrder",
-                                            parseInt(e.target.value),
-                                            true,
-                                            childIndex
-                                          )
-                                        }
-                                        className="border border-gray-300 p-2 w-20 rounded text-sm md:text-base"
-                                        min={item.promptOrder + childIndex + 1}
-                                      />
+                                      {item.children.map(
+                                        (child, childIndex) => (
+                                          <Draggable
+                                            key={`child-${index}-${childIndex}`}
+                                            draggableId={`child-${index}-${childIndex}`}
+                                            index={childIndex}
+                                          >
+                                            {(provided) => (
+                                              <div
+                                                ref={provided.innerRef}
+                                                {...provided.draggableProps}
+                                                className="flex items-center my-3 gap-2"
+                                              >
+                                                {/* Drag Handle */}
+                                                <div
+                                                  {...provided.dragHandleProps}
+                                                  className="cursor-move text-gray-400"
+                                                >
+                                                  <RiDragMove2Line />
+                                                </div>
+
+                                                {/* Delete Child Button */}
+                                                <button
+                                                  onClick={() =>
+                                                    handleDeleteItem(
+                                                      index,
+                                                      true,
+                                                      childIndex
+                                                    )
+                                                  }
+                                                  className="bg-red-500 text-white rounded-full p-1"
+                                                >
+                                                  <FaMinusCircle size={14} />
+                                                </button>
+
+                                                {/* Child Prompt Input */}
+                                                <textarea
+                                                  type="text"
+                                                  value={child.prompt}
+                                                  onChange={(e) =>
+                                                    handleInputChange(
+                                                      index,
+                                                      "prompt",
+                                                      e.target.value,
+                                                      true,
+                                                      childIndex
+                                                    )
+                                                  }
+                                                  className="border border-gray-300 p-2 flex-1 rounded"
+                                                  placeholder="Enter Child Prompt"
+                                                />
+
+                                                {/* Child Column Input */}
+                                                <textarea
+                                                  type="text"
+                                                  value={child.column}
+                                                  onChange={(e) =>
+                                                    handleInputChange(
+                                                      index,
+                                                      "column",
+                                                      e.target.value,
+                                                      true,
+                                                      childIndex
+                                                    )
+                                                  }
+                                                  className="border border-gray-300 p-2 flex-1 rounded"
+                                                  placeholder="Enter Child Column"
+                                                />
+
+                                                {/* Child Data Type Dropdown */}
+                                                <DataTypeSelect
+                                                  value={child.dataType ?? ""}
+                                                  onChange={(val) =>
+                                                    handleInputChange(
+                                                      index,
+                                                      "dataType",
+                                                      val,
+                                                      true,
+                                                      childIndex
+                                                    )
+                                                  }
+                                                />
+
+                                                {/* Child Mandatory/Optional Radio Buttons */}
+                                                <div className="flex items-center space-x-2 flex-1">
+                                                  <label className="inline-flex items-center">
+                                                    <input
+                                                      type="radio"
+                                                      name={`child-mandatory-${index}-${childIndex}`}
+                                                      value="mandatory"
+                                                      checked={
+                                                        child.isMandatory ===
+                                                        true
+                                                      }
+                                                      onChange={() =>
+                                                        handleInputChange(
+                                                          index,
+                                                          "isMandatory",
+                                                          true,
+                                                          true,
+                                                          childIndex
+                                                        )
+                                                      }
+                                                      className="form-radio h-4 w-4 text-blue-600"
+                                                    />
+                                                    <span className="ml-1 text-sm text-gray-700">
+                                                      Mandatory
+                                                    </span>
+                                                  </label>
+
+                                                  <label className="inline-flex items-center">
+                                                    <input
+                                                      type="radio"
+                                                      name={`child-mandatory-${index}-${childIndex}`}
+                                                      value="optional"
+                                                      checked={
+                                                        child.isMandatory ===
+                                                        false
+                                                      }
+                                                      onChange={() =>
+                                                        handleInputChange(
+                                                          index,
+                                                          "isMandatory",
+                                                          false,
+                                                          true,
+                                                          childIndex
+                                                        )
+                                                      }
+                                                      className="form-radio h-4 w-4 text-blue-600"
+                                                    />
+                                                    <span className="ml-1 text-sm text-gray-700">
+                                                      Optional
+                                                    </span>
+                                                  </label>
+                                                </div>
+
+                                                {/* Child Prompt Order Input */}
+                                                <input
+                                                  type="number"
+                                                  value={
+                                                    child.promptOrder ||
+                                                    item.promptOrder +
+                                                      childIndex +
+                                                      1
+                                                  }
+                                                  onChange={(e) =>
+                                                    handleInputChange(
+                                                      index,
+                                                      "promptOrder",
+                                                      parseInt(e.target.value),
+                                                      true,
+                                                      childIndex
+                                                    )
+                                                  }
+                                                  className="border border-gray-300 p-2 w-20 rounded text-sm md:text-base"
+                                                  min={
+                                                    item.promptOrder +
+                                                    childIndex +
+                                                    1
+                                                  }
+                                                />
+                                              </div>
+                                            )}
+                                          </Draggable>
+                                        )
+                                      )}
+                                      {provided.placeholder}
                                     </div>
-                                  ))}
-                                </div>
-                              </td>
-                            </tr>
+                                  </td>
+                                </tr>
+                              )}
+                            </Droppable>
                           )}
 
                           {/* Ending line for each table */}
@@ -1651,6 +1724,8 @@ const PromptResultTable = () => {
               setTraceIdResponse={setTraceIdResponse}
               data={data}
               estimated_time={estimated_time}
+              selectedService={selectedService}
+              systemPrompt={systemPrompt}
             />
           );
         })}

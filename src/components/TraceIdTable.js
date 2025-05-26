@@ -12,6 +12,48 @@ import JsonModal from "./Modals/JsonModal";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import { GlobalStateContext } from "../Context/appContext";
 import { RxCross2 } from "react-icons/rx";
+import { Listbox } from "@headlessui/react";
+import { ChevronDownIcon } from "@heroicons/react/20/solid";
+
+const dataTypes = [
+  { value: "text", label: "text" },
+  { value: "number", label: "number" },
+  { value: "date", label: "date" },
+  { value: "array", label: "array" },
+  { value: "boolean", label: "boolean" },
+  { value: "object", label: "object" },
+  { value: "enum", label: "enum" },
+];
+
+const DataTypeSelect = ({ value, onChange }) => {
+  return (
+    <Listbox value={value} onChange={onChange}>
+      <div className="relative w-fit">
+        <Listbox.Button className="flex items-center gap-2 focus:outline-none">
+          <span className="inline-block border border-purple-400 bg-purple-50 text-purple-700 rounded-md px-3 py-1 text-sm transition">
+            {dataTypes.find((dt) => dt.value === value)?.label || "Select"}
+          </span>
+          <ChevronDownIcon className="h-5 w-5 text-gray-400" />
+        </Listbox.Button>
+        <Listbox.Options className="absolute z-10 mt-1 w-28 bg-white border border-gray-200 rounded-md shadow-lg">
+          {dataTypes.map((dt) => (
+            <Listbox.Option
+              key={dt.value}
+              value={dt.value}
+              className={({ active }) =>
+                `cursor-pointer select-none py-2 px-4 ${
+                  active ? "bg-purple-100 text-purple-700" : "text-gray-900"
+                }`
+              }
+            >
+              {dt.label}
+            </Listbox.Option>
+          ))}
+        </Listbox.Options>
+      </div>
+    </Listbox>
+  );
+};
 
 const TraceIdTable = ({
   index,
@@ -26,6 +68,8 @@ const TraceIdTable = ({
   setTraceIdResponse,
   data,
   estimated_time,
+  selectedService,
+  systemPrompt,
 }) => {
   // State Management
   console.log("response", traceIdResponse);
@@ -40,9 +84,11 @@ const TraceIdTable = ({
       showIcon: false,
       isTablePrompt: false,
       children: [],
+      dataType: "",
+      isRequired: null,
     },
   ]);
-  console.log("items", items);
+  console.log("respone items", items);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { secondaryFiles } = useContext(GlobalStateContext);
@@ -83,10 +129,15 @@ const TraceIdTable = ({
       const traceData = traceIdResponse.find(
         (response) => response.traceId === String(traceId)
       );
+      console.log("Trace Data:", traceData);
+      console.log("Query:", query);
+
       const responseArray =
         traceData?.data?.request_response?.result?.response || [];
+      console.log("Response Array:", responseArray);
 
       const processedItems = query.map((queryItem) => {
+        console.log("Processing Query Item:", queryItem);
         if (queryItem.Table) {
           // Find the table response by looking for an item with a 'table' property
           const tableResponse = responseArray.find((item) =>
@@ -94,10 +145,16 @@ const TraceIdTable = ({
           );
           const tableData = tableResponse?.table || [];
           const { queries: tableQueries } = queryItem.Table;
+          console.log("Table Queries:", tableQueries);
 
           const rowBasedQueries = [];
           tableData.forEach((row) => {
-            tableQueries.forEach((columnQuery) => {
+            tableQueries.forEach((columnQuery, index) => {
+              console.log("Column Query:", columnQuery);
+              const columnData = row.find(
+                (cell) => cell.alias === columnQuery.Alias
+              );
+
               rowBasedQueries.push({
                 prompt: columnQuery.Text,
                 column: columnQuery.Alias,
@@ -105,6 +162,11 @@ const TraceIdTable = ({
                 result:
                   row.find((cell) => cell.alias === columnQuery.Alias)?.text ||
                   "",
+                result: columnData?.text || "",
+                renderlineBelow: index === row.length - 1,
+                dataType: columnQuery.Type || "string",
+                isRequired: columnQuery.IsRequired || false,
+                promptOrder: index + 1,
               });
             });
           });
@@ -116,6 +178,9 @@ const TraceIdTable = ({
             children: rowBasedQueries,
             isTablePrompt: true,
             result: [],
+            dataType: queryItem.Table.query.Type || "array",
+            isRequired: queryItem.Table.query.IsRequired || false,
+            promptOrder: 1,
           };
         }
 
@@ -123,6 +188,7 @@ const TraceIdTable = ({
         const response = responseArray.find(
           (item) => item.alias === queryItem.Alias
         );
+        console.log("Non-table Query Item:", queryItem);
         return {
           prompt: queryItem.Text || "",
           column: queryItem.Alias || "",
@@ -130,10 +196,18 @@ const TraceIdTable = ({
           children: [],
           isTablePrompt: false,
           result: response?.text || "",
+          dataType: queryItem.Type || "string",
+          isRequired: queryItem.IsRequired || false,
+          promptOrder: 1,
         };
       });
 
-      setItems(processedItems);
+      // Sort items by promptOrder
+      const sortedItems = processedItems.sort(
+        (a, b) => a.promptOrder - b.promptOrder
+      );
+      console.log("Final Processed Items:", sortedItems);
+      setItems(sortedItems);
     } catch (error) {
       console.error("Error processing data:", error);
     }
@@ -183,6 +257,8 @@ const TraceIdTable = ({
                 showIcon: false,
                 isTablePrompt: false,
                 children: [],
+                dataType: "",
+                isRequired: null,
               },
             ]);
           }
@@ -265,113 +341,6 @@ const TraceIdTable = ({
 
   // Submit Handler
 
-  // const handleSubmit = async (executingIndex, fileName) => {
-  //   if (isProcessing) return; // Prevent multiple executions
-
-  //   if (!uploadedFiles?.length) {
-  //     toast.error("No files uploaded");
-  //     return;
-  //   }
-
-  //   // Validate that all prompts and columns are filled
-  //   const invalidItem = items.find(
-  //     (item) => !item.prompt.trim() || !item.column.trim()
-  //   );
-
-  //   if (invalidItem) {
-  //     toast.error("Please fill the prompt and column before executing.", {
-  //       className: "bg-red-100 text-red-600",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "🚨",
-  //     });
-  //     return;
-  //   }
-
-  //   setIsProcessing(true);
-  //   const newTraceIds = [];
-  //   try {
-  //     // eslint-disable-next-line eqeqeq
-  //     const fileExist = uploadedFiles.find((file) => file.name == fileName);
-
-  //     if (!fileExist) {
-  //       toast.error("File not found");
-  //       return;
-  //     }
-
-  //     const formData = new FormData();
-  //     const payload = {
-  //       Queries: items.map((item) => ({
-  //         ...(item.isTablePrompt
-  //           ? {
-  //               Table: {
-  //                 query: {
-  //                   Text: item.prompt,
-  //                   Alias: item.column,
-  //                 },
-  //                 queries: (item.children || []).map((child) => ({
-  //                   Text: child.prompt,
-  //                   Alias: child.column,
-  //                 })),
-  //               },
-  //             }
-  //           : {
-  //               Text: item.prompt,
-  //               Alias: item.column,
-  //             }),
-  //       })),
-  //     };
-
-  //     // Append the main file to FormData
-  //     formData.append("files", fileExist);
-
-  //     // Append secondary files as "example_files" to FormData
-  //     if (secondaryFiles?.length) {
-  //       secondaryFiles.forEach((file, index) => {
-  //         formData.append("exmaple_files", file); // You can adjust the key name if needed
-  //       });
-  //     }
-
-  //     // Append the payload as a JSON string
-  //     formData.append("query", JSON.stringify(payload));
-  //     formData.append("tags", JSON.stringify(["playground", "qna"]));
-
-  //     const response = await fetch(`${ENDPOINTS.QNA_ASYNC}`, {
-  //       method: "POST",
-  //       headers: {
-  //         Authorization: "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
-  //       },
-  //       body: formData,
-  //     });
-
-  //     if (response.status === 200) {
-  //       toast.success(`${fileName} is being processed, please wait`, {
-  //         className: "bg-green-100 text-green-600",
-  //         position: "top-right",
-  //         autoClose: 3000,
-  //         theme: "colored",
-  //         icon: "✅",
-  //       });
-  //     }
-
-  //     const result = await response.json();
-  //     if (result?.trace_id) {
-  //       newTraceIds.push(result.trace_id);
-  //     }
-
-  //     // Start checking trace status for the new trace IDs
-  //     newTraceIds.forEach((traceId) => {
-  //       checkTraceStatus(executingIndex, traceId);
-  //     });
-  //   } catch (error) {
-  //     console.error("Upload error:", error);
-  //     toast.error(error.message);
-  //   } finally {
-  //     setIsProcessing(false);
-  //   }
-  // };
-
   const handleSubmit = async (executingIndex, fileNameArray) => {
     if (isProcessing) return;
 
@@ -420,26 +389,52 @@ const TraceIdTable = ({
       }
 
       const formData = new FormData();
+
+      // Create system prompt object matching the curl example structure
+      const systemPromptObj = {
+        [selectedService === "vision_quest;minicmp2_6"
+          ? "vision_quest;minicmp2_6"
+          : "reducto"]: {
+          system_prompt: systemPrompt, // This is already a JSON object
+        },
+        options: "json string object",
+        advance_options: "json advance options",
+        experimental_options: "These are experimental options",
+        array_extract: "Json array extract",
+      };
+      // Create the payload with system prompt as the first query
       const payload = {
-        Queries: items.map((item) => ({
-          ...(item.isTablePrompt
-            ? {
-                Table: {
-                  query: {
-                    Text: item.prompt,
-                    Alias: item.column,
+        Queries: [
+          {
+            Text: JSON.stringify(systemPromptObj),
+            Alias: "metadata",
+          },
+          ...items.map((item) => ({
+            ...(item.isTablePrompt
+              ? {
+                  Table: {
+                    query: {
+                      Text: item.prompt,
+                      Alias: item.column,
+                      IsRequired: item.isRequired,
+                      Type: item.dataType || "string",
+                    },
+                    queries: (item.children || []).map((child) => ({
+                      Text: child.prompt,
+                      Alias: child.column,
+                      IsRequired: child.isRequired,
+                      Type: child.dataType || "string",
+                    })),
                   },
-                  queries: (item.children || []).map((child) => ({
-                    Text: child.prompt,
-                    Alias: child.column,
-                  })),
-                },
-              }
-            : {
-                Text: item.prompt,
-                Alias: item.column,
-              }),
-        })),
+                }
+              : {
+                  Text: item.prompt,
+                  Alias: item.column,
+                  IsRequired: item.isRequired,
+                  Type: item.dataType || "string",
+                }),
+          })),
+        ],
       };
 
       formData.append("files", fileExist);
@@ -452,6 +447,7 @@ const TraceIdTable = ({
 
       formData.append("query", JSON.stringify(payload));
       formData.append("tags", JSON.stringify(["playground", "qna"]));
+      formData.append("service_type", selectedService);
 
       const apiUrl = baseUrl?.trim()
         ? `${baseUrl.trim()}/v1/llm/qna/async`
@@ -583,6 +579,8 @@ const TraceIdTable = ({
         showIcon: false,
         isTablePrompt: false,
         children: [],
+        dataType: "",
+        isRequired: null,
       },
     ]);
     setTraceIdResponse((prevState) => {
@@ -629,12 +627,16 @@ const TraceIdTable = ({
     setIsModalOpen(false);
   };
 
-  const handleAddSubPrompt = (index) => {
+  const handleAddRow = () => {
     const updatedItems = [...items];
-    updatedItems[index].children.push({
+    updatedItems.push({
       prompt: "",
       column: "",
-      showIcon: false,
+      result: "",
+      children: [],
+      isTablePrompt: false,
+      dataType: "",
+      isRequired: null,
     });
     setItems(updatedItems);
   };
@@ -646,19 +648,21 @@ const TraceIdTable = ({
       column: "",
       showIcon: false,
       children: [],
-      isTablePrompt: true, // Mark it as a table prompt
+      isTablePrompt: true,
+      dataType: "array",
+      isRequired: null,
     });
     setItems(updatedItems);
   };
 
-  const handleAddRow = () => {
+  const handleAddSubPrompt = (index) => {
     const updatedItems = [...items];
-    updatedItems.push({
+    updatedItems[index].children.push({
       prompt: "",
       column: "",
-      result: "",
-      children: [],
-      isTablePrompt: false, // Mark it as a regular row, not a table prompt
+      showIcon: false,
+      dataType: "",
+      isRequired: null,
     });
     setItems(updatedItems);
   };
@@ -836,16 +840,12 @@ const TraceIdTable = ({
                       ref={provided.innerRef}
                     >
                       <thead>
-                        <tr>
-                          <th className="px-6 py-3 text-gray-600 w-1/3">
-                            Prompt
-                          </th>
-                          <th className="px-6 py-3 text-gray-600 w-1/3">
-                            Column
-                          </th>
-                          <th className="px-6 py-3 text-gray-600 w-1/3">
-                            Result
-                          </th>
+                        <tr className="bg-gray-200">
+                          <th className="p-2 md:p-4">Prompt</th>
+                          <th className="p-2 md:p-4">Column</th>
+                          <th className="p-2 md:p-4">Data Type</th>
+                          <th className="p-2 md:p-4">Required</th>
+                          <th className="p-2 md:p-4">Result</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -910,6 +910,61 @@ const TraceIdTable = ({
                                       />
                                     </td>
                                     <td className="px-6 py-3">
+                                      <DataTypeSelect
+                                        value={item.dataType || ""}
+                                        onChange={(val) =>
+                                          handleInputChange(
+                                            index,
+                                            "dataType",
+                                            val
+                                          )
+                                        }
+                                      />
+                                    </td>
+                                    <td className="px-6 py-3">
+                                      <div className="flex items-center space-x-2">
+                                        <label className="inline-flex items-center">
+                                          <input
+                                            type="radio"
+                                            name={`mandatory-${traceId}-${index}`}
+                                            value="mandatory"
+                                            checked={item.isRequired === true}
+                                            onChange={() =>
+                                              handleInputChange(
+                                                index,
+                                                "isRequired",
+                                                true
+                                              )
+                                            }
+                                            className="form-radio h-4 w-4 text-blue-600"
+                                          />
+                                          <span className="ml-1 text-sm text-gray-700">
+                                            Mandatory
+                                          </span>
+                                        </label>
+
+                                        <label className="inline-flex items-center">
+                                          <input
+                                            type="radio"
+                                            name={`mandatory-${traceId}-${index}`}
+                                            value="optional"
+                                            checked={item.isRequired === false}
+                                            onChange={() =>
+                                              handleInputChange(
+                                                index,
+                                                "isRequired",
+                                                false
+                                              )
+                                            }
+                                            className="form-radio h-4 w-4 text-blue-600"
+                                          />
+                                          <span className="ml-1 text-sm text-gray-700">
+                                            Optional
+                                          </span>
+                                        </label>
+                                      </div>
+                                    </td>
+                                    <td className="px-6 py-3">
                                       <textarea
                                         type="text"
                                         value={item.result || ""}
@@ -923,12 +978,12 @@ const TraceIdTable = ({
                                   {/* Add Sub Prompt Button for Table Prompts */}
                                   {item.isTablePrompt && (
                                     <tr>
-                                      <td colSpan="3" className="text-center">
+                                      <td colSpan="5" className="text-center">
                                         <button
                                           onClick={() =>
                                             handleAddSubPrompt(index)
                                           }
-                                          className="text-blue-500 hover:underline"
+                                          className="text-blue-500 hover:underline w-full"
                                         >
                                           + Add Sub Prompt
                                         </button>
@@ -944,7 +999,7 @@ const TraceIdTable = ({
                                     >
                                       {(provided) => (
                                         <tr>
-                                          <td colSpan="3">
+                                          <td colSpan="6">
                                             <div
                                               ref={provided.innerRef}
                                               {...provided.droppableProps}
@@ -1020,6 +1075,74 @@ const TraceIdTable = ({
                                                             placeholder="Enter Child Column"
                                                           />
 
+                                                          <DataTypeSelect
+                                                            value={
+                                                              child.dataType ||
+                                                              ""
+                                                            }
+                                                            onChange={(val) =>
+                                                              handleInputChange(
+                                                                index,
+                                                                "dataType",
+                                                                val,
+                                                                true,
+                                                                childIndex
+                                                              )
+                                                            }
+                                                          />
+
+                                                          <div className="flex items-center space-x-2">
+                                                            <label className="inline-flex items-center">
+                                                              <input
+                                                                type="radio"
+                                                                name={`child-mandatory-${traceId}-${index}-${childIndex}`}
+                                                                value="mandatory"
+                                                                checked={
+                                                                  child.isRequired ===
+                                                                  true
+                                                                }
+                                                                onChange={() =>
+                                                                  handleInputChange(
+                                                                    index,
+                                                                    "isRequired",
+                                                                    true,
+                                                                    true,
+                                                                    childIndex
+                                                                  )
+                                                                }
+                                                                className="form-radio h-4 w-4 text-blue-600"
+                                                              />
+                                                              <span className="ml-1 text-sm text-gray-700">
+                                                                Mandatory
+                                                              </span>
+                                                            </label>
+
+                                                            <label className="inline-flex items-center">
+                                                              <input
+                                                                type="radio"
+                                                                name={`child-mandatory-${traceId}-${index}-${childIndex}`}
+                                                                value="optional"
+                                                                checked={
+                                                                  child.isRequired ===
+                                                                  false
+                                                                }
+                                                                onChange={() =>
+                                                                  handleInputChange(
+                                                                    index,
+                                                                    "isRequired",
+                                                                    false,
+                                                                    true,
+                                                                    childIndex
+                                                                  )
+                                                                }
+                                                                className="form-radio h-4 w-4 text-blue-600"
+                                                              />
+                                                              <span className="ml-1 text-sm text-gray-700">
+                                                                Optional
+                                                              </span>
+                                                            </label>
+                                                          </div>
+
                                                           <textarea
                                                             type="text"
                                                             value={
@@ -1031,15 +1154,13 @@ const TraceIdTable = ({
                                                           />
                                                         </div>
 
-                                                        {/* Render line below child if `renderlineBelow` is true and not last child */}
-
                                                         {child.renderlineBelow &&
                                                           childIndex !==
                                                             item.children
                                                               .length -
                                                               1 && (
                                                             <div className="w-full flex justify-center items-center">
-                                                              <hr className="border-t-2 w-60 border-gray-400 my-2 " />
+                                                              <hr className="border-t-2 w-60 border-gray-400 my-2" />
                                                             </div>
                                                           )}
                                                       </div>
