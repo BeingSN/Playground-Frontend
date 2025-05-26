@@ -40,12 +40,12 @@ const PromptResultTable = () => {
     {
       prompt: "",
       column: "",
-      dataType: "", // New field for data type dropdown
-      isMandatory: null, // New field for mandatory/optional (true=mandatory, false=optional, null=unselected)
+      result: "",
       showIcon: false,
-      children: [],
       isTablePrompt: false,
-      promptOrder: 1, // Add promptOrder field
+      children: [],
+      dataType: "", // New field for data type dropdown
+      isRequired: null, // Updated field name (was isMandatory)
     },
   ]);
   console.log("items", items);
@@ -58,7 +58,9 @@ const PromptResultTable = () => {
   // Add new states
   const [systemPrompt, setSystemPrompt] = useState("");
 
-  const [selectedService, setSelectedService] = useState("");
+  const [selectedService, setSelectedService] = useState(
+    "vision_quest;minicmp2_6"
+  );
 
   const { secondaryFiles } = useContext(GlobalStateContext);
 
@@ -421,10 +423,14 @@ const PromptResultTable = () => {
                     query: {
                       Text: item.prompt,
                       Alias: item.column,
+                      IsRequired: item.isMandatory === true,
+                      Type: item.dataType || "string",
                     },
                     queries: item.children.map((child) => ({
                       Text: child.prompt,
                       Alias: child.column,
+                      IsRequired: child.isMandatory === true,
+                      Type: child.dataType || "string",
                     })),
                   },
                 };
@@ -432,6 +438,8 @@ const PromptResultTable = () => {
                 return {
                   Text: item.prompt,
                   Alias: item.column,
+                  IsRequired: item.isMandatory === true,
+                  Type: item.dataType || "string",
                 };
               }
             }),
@@ -446,6 +454,7 @@ const PromptResultTable = () => {
           // Append query payload
           formData.append("query", JSON.stringify(payload));
           formData.append("tags", JSON.stringify(["playground", "qna"]));
+          formData.append("--form service_type", selectedService);
 
           // Handle secondary files as binary data
           if (secondaryFiles && secondaryFiles.length > 0) {
@@ -1522,6 +1531,7 @@ const PromptResultTable = () => {
               setTraceIdResponse={setTraceIdResponse}
               data={data}
               estimated_time={estimated_time}
+              selectedService={selectedService}
             />
           );
         })}
