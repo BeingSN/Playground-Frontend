@@ -6,7 +6,6 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
   const [errors, setErrors] = useState({});
   const [showForm, setShowForm] = useState(true);
   const [invalidColumns, setInvalidColumns] = useState([]);
-  console.log("inside item", item);
 
   useEffect(() => {
     if (isOpen) {
