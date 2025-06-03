@@ -43,8 +43,8 @@ const PromptResultTable = () => {
       showIcon: false,
       isTablePrompt: false,
       children: [],
-      dataType: "", // New field for data type dropdown
-      isRequired: null, // Updated field name (was isMandatory)
+      dataType: "string",
+      isRequired: null,
     },
   ]);
   console.log("items", items);
@@ -219,7 +219,7 @@ const PromptResultTable = () => {
         children: [],
         isTablePrompt: false,
         promptOrder: 1,
-        dataType: "text",
+        dataType: "string",
         isMandatory: true,
       },
       {
@@ -230,7 +230,7 @@ const PromptResultTable = () => {
         children: [],
         isTablePrompt: false,
         promptOrder: 2,
-        dataType: "text",
+        dataType: "string",
         isMandatory: true,
       },
       {
@@ -240,7 +240,7 @@ const PromptResultTable = () => {
         children: [],
         isTablePrompt: false,
         promptOrder: 3,
-        dataType: "text",
+        dataType: "string",
         isMandatory: true,
       },
       {
@@ -250,7 +250,7 @@ const PromptResultTable = () => {
         children: [],
         isTablePrompt: false,
         promptOrder: 4,
-        dataType: "text",
+        dataType: "string",
         isMandatory: true,
       },
       {
@@ -260,7 +260,7 @@ const PromptResultTable = () => {
         children: [],
         isTablePrompt: false,
         promptOrder: 5,
-        dataType: "text",
+        dataType: "string",
         isMandatory: true,
       },
       {
@@ -273,7 +273,7 @@ const PromptResultTable = () => {
             column: "description",
             showIcon: false,
             promptOrder: 7,
-            dataType: "text",
+            dataType: "string",
             isMandatory: true,
           },
           {
@@ -281,7 +281,7 @@ const PromptResultTable = () => {
             column: "item_amount",
             showIcon: false,
             promptOrder: 8,
-            dataType: "text",
+            dataType: "string",
             isMandatory: true,
           },
           {
@@ -289,7 +289,7 @@ const PromptResultTable = () => {
             column: "unit_price",
             showIcon: false,
             promptOrder: 9,
-            dataType: "text",
+            dataType: "string",
             isMandatory: true,
           },
         ],
@@ -314,7 +314,7 @@ const PromptResultTable = () => {
     const newItem = {
       prompt: "",
       column: "",
-      dataType: "text",
+      dataType: "string",
       isMandatory: true,
       showIcon: false,
       children: [],
@@ -338,7 +338,7 @@ const PromptResultTable = () => {
     updatedItems[index].children.push({
       prompt: "",
       column: "",
-      dataType: "text",
+      dataType: "string",
       isMandatory: true,
       showIcon: false,
     });
@@ -1523,7 +1523,7 @@ const DataTypeSelect = ({ value, onChange, isTablePrompt }) => {
   const options = isTablePrompt
     ? [{ value: "array", label: "array" }]
     : dataTypes;
-  const defaultValue = isTablePrompt ? "array" : "text";
+  const defaultValue = isTablePrompt ? "array" : "string";
 
   return (
     <Listbox value={value || defaultValue} onChange={onChange}>
