@@ -16,14 +16,12 @@ import { Listbox } from "@headlessui/react";
 import { ChevronDownIcon } from "@heroicons/react/20/solid";
 
 const dataTypes = [
-  { value: "text", label: "text" },
   { value: "string", label: "string" },
   { value: "number", label: "number" },
+  { value: "boolean", label: "boolean" },
+  { value: "integer", label: "integer" },
   { value: "date-time", label: "date-time" },
   { value: "array", label: "array" },
-  { value: "integer", label: "integer" },
-  // { value: "object", label: "object" },
-  // { value: "enum", label: "enum" },
 ];
 
 const PromptResultTable = () => {
