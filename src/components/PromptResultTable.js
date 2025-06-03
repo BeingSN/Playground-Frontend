@@ -17,12 +17,13 @@ import { ChevronDownIcon } from "@heroicons/react/20/solid";
 
 const dataTypes = [
   { value: "text", label: "text" },
+  { value: "string", label: "string" },
   { value: "number", label: "number" },
-  { value: "date", label: "date" },
+  { value: "date-time", label: "date-time" },
   { value: "array", label: "array" },
-  { value: "boolean", label: "boolean" },
-  { value: "object", label: "object" },
-  { value: "enum", label: "enum" },
+  { value: "integer", label: "integer" },
+  // { value: "object", label: "object" },
+  // { value: "enum", label: "enum" },
 ];
 
 const PromptResultTable = () => {
@@ -220,6 +221,8 @@ const PromptResultTable = () => {
         children: [],
         isTablePrompt: false,
         promptOrder: 1,
+        dataType: "text",
+        isMandatory: true,
       },
       {
         prompt:
@@ -229,6 +232,8 @@ const PromptResultTable = () => {
         children: [],
         isTablePrompt: false,
         promptOrder: 2,
+        dataType: "text",
+        isMandatory: true,
       },
       {
         prompt: "Extract the 'invoice date'.",
@@ -237,6 +242,8 @@ const PromptResultTable = () => {
         children: [],
         isTablePrompt: false,
         promptOrder: 3,
+        dataType: "text",
+        isMandatory: true,
       },
       {
         prompt: "What is 'Bill To address'?",
@@ -245,6 +252,8 @@ const PromptResultTable = () => {
         children: [],
         isTablePrompt: false,
         promptOrder: 4,
+        dataType: "text",
+        isMandatory: true,
       },
       {
         prompt: "What is 'Total'?",
@@ -253,6 +262,8 @@ const PromptResultTable = () => {
         children: [],
         isTablePrompt: false,
         promptOrder: 5,
+        dataType: "text",
+        isMandatory: true,
       },
       {
         prompt: "Extract 'items' from items table.",
@@ -264,18 +275,24 @@ const PromptResultTable = () => {
             column: "description",
             showIcon: false,
             promptOrder: 7,
+            dataType: "text",
+            isMandatory: true,
           },
           {
             prompt: "What is 'item_amount'?",
             column: "item_amount",
             showIcon: false,
             promptOrder: 8,
+            dataType: "text",
+            isMandatory: true,
           },
           {
             prompt: "What is 'unit_price' of each item?",
             column: "unit_price",
             showIcon: false,
             promptOrder: 9,
+            dataType: "text",
+            isMandatory: true,
           },
         ],
         isTablePrompt: true,
@@ -285,19 +302,7 @@ const PromptResultTable = () => {
       },
     ];
 
-    // Normalize defaultItems to set dataType and isMandatory when isTablePrompt is true
-    const normalizedItems = defaultItems.map((item) => {
-      if (item.isTablePrompt) {
-        return {
-          ...item,
-          dataType: item.dataType || "array",
-          isMandatory: item.isMandatory ?? true,
-        };
-      }
-      return item;
-    });
-
-    setItems(normalizedItems);
+    setItems(defaultItems);
   }, []);
 
   const uploadedFiles = useSelector((state) => {
@@ -311,20 +316,18 @@ const PromptResultTable = () => {
     const newItem = {
       prompt: "",
       column: "",
-      dataType: "",
-      isMandatory: null,
+      dataType: "text",
+      isMandatory: true,
       showIcon: false,
       children: [],
       isTablePrompt: false,
-      promptOrder: items.length + 1, // Set the order based on current items length
+      promptOrder: items.length + 1,
     };
 
     const updatedItems = [...items];
     if (index === -1) {
-      // Add a new top-level row at the end
       updatedItems.push(newItem);
     } else {
-      // Add a new child row under an existing row
       updatedItems[index].children.push(newItem);
     }
 
@@ -337,8 +340,8 @@ const PromptResultTable = () => {
     updatedItems[index].children.push({
       prompt: "",
       column: "",
-      dataType: "",
-      isMandatory: null,
+      dataType: "text",
+      isMandatory: true,
       showIcon: false,
     });
     setItems(updatedItems);
@@ -416,24 +419,30 @@ const PromptResultTable = () => {
           }
 
           // Create system prompt object matching the curl example structure
-          const systemPromptObj = {
-            [selectedService === "vision_quest;minicmp2_6"
-              ? "vision_quest;minicmp2_6"
-              : "reducto"]: {
-              system_prompt: systemPrompt, // This is already a JSON object
-            },
-            options: "json string object",
-            advance_options: "json advance options",
-            experimental_options: "These are experimental options",
-            array_extract: "Json array extract",
-          };
+          const systemPromptObj = systemPrompt.trim()
+            ? {
+                [selectedService === "vision_quest;minicmp2_6"
+                  ? "vision_quest;minicmp2_6"
+                  : "reducto"]: {
+                  system_prompt: systemPrompt,
+                },
+                options: "json string object",
+                advance_options: "json advance options",
+                experimental_options: "These are experimental options",
+                array_extract: "Json array extract",
+              }
+            : null;
 
           const payload = {
             Queries: [
-              {
-                Text: JSON.stringify(systemPromptObj),
-                Alias: "metadata",
-              },
+              ...(systemPromptObj
+                ? [
+                    {
+                      Text: JSON.stringify(systemPromptObj),
+                      Alias: "metadata",
+                    },
+                  ]
+                : []),
               ...items.map((item) => {
                 if (item.isTablePrompt) {
                   return {
@@ -587,12 +596,12 @@ const PromptResultTable = () => {
     newItems.push({
       prompt: "",
       column: "",
-      dataType: "array", // Default to array for table prompts
-      isMandatory: null,
+      dataType: "array",
+      isMandatory: true,
       showIcon: false,
       children: [],
       isTablePrompt: true,
-      promptOrder: items.length + 1, // Set the order based on current items length
+      promptOrder: items.length + 1,
     });
     setItems(newItems);
   };
@@ -1173,48 +1182,27 @@ const PromptResultTable = () => {
                                         false
                                       )
                                     }
+                                    isTablePrompt={item.isTablePrompt}
                                   />
                                 </td>
 
                                 <td className="px-2 md:px-4 py-2 md:py-3">
-                                  <div className="flex items-center space-x-2 md:space-x-4">
+                                  <div className="flex items-center">
                                     <label className="inline-flex items-center">
                                       <input
-                                        type="radio"
-                                        name={`mandatory-${index}`}
-                                        value="mandatory"
+                                        type="checkbox"
                                         checked={item.isMandatory === true}
-                                        onChange={() =>
+                                        onChange={(e) =>
                                           handleInputChange(
                                             index,
                                             "isMandatory",
-                                            true
+                                            e.target.checked
                                           )
                                         }
-                                        className="form-radio h-4 w-4 text-blue-600"
+                                        className="form-checkbox h-4 w-4 text-blue-600"
                                       />
-                                      <span className="ml-1 md:ml-2 text-xs md:text-sm text-gray-700">
+                                      <span className="ml-2 text-sm text-gray-700">
                                         Mandatory
-                                      </span>
-                                    </label>
-
-                                    <label className="inline-flex items-center">
-                                      <input
-                                        type="radio"
-                                        name={`mandatory-${index}`}
-                                        value="optional"
-                                        checked={item.isMandatory === false}
-                                        onChange={() =>
-                                          handleInputChange(
-                                            index,
-                                            "isMandatory",
-                                            false
-                                          )
-                                        }
-                                        className="form-radio h-4 w-4 text-blue-600"
-                                      />
-                                      <span className="ml-1 md:ml-2 text-xs md:text-sm text-gray-700">
-                                        Optional
                                       </span>
                                     </label>
                                   </div>
@@ -1348,57 +1336,31 @@ const PromptResultTable = () => {
                                                       childIndex
                                                     )
                                                   }
+                                                  isTablePrompt={false}
                                                 />
 
-                                                {/* Child Mandatory/Optional Radio Buttons */}
+                                                {/* Child Mandatory/Optional Checkbox */}
                                                 <div className="flex items-center space-x-2 flex-1">
                                                   <label className="inline-flex items-center">
                                                     <input
-                                                      type="radio"
-                                                      name={`child-mandatory-${index}-${childIndex}`}
-                                                      value="mandatory"
+                                                      type="checkbox"
                                                       checked={
                                                         child.isMandatory ===
                                                         true
                                                       }
-                                                      onChange={() =>
+                                                      onChange={(e) =>
                                                         handleInputChange(
                                                           index,
                                                           "isMandatory",
-                                                          true,
+                                                          e.target.checked,
                                                           true,
                                                           childIndex
                                                         )
                                                       }
-                                                      className="form-radio h-4 w-4 text-blue-600"
+                                                      className="form-checkbox h-4 w-4 text-blue-600"
                                                     />
-                                                    <span className="ml-1 text-sm text-gray-700">
+                                                    <span className="ml-2 text-sm text-gray-700">
                                                       Mandatory
-                                                    </span>
-                                                  </label>
-
-                                                  <label className="inline-flex items-center">
-                                                    <input
-                                                      type="radio"
-                                                      name={`child-mandatory-${index}-${childIndex}`}
-                                                      value="optional"
-                                                      checked={
-                                                        child.isMandatory ===
-                                                        false
-                                                      }
-                                                      onChange={() =>
-                                                        handleInputChange(
-                                                          index,
-                                                          "isMandatory",
-                                                          false,
-                                                          true,
-                                                          childIndex
-                                                        )
-                                                      }
-                                                      className="form-radio h-4 w-4 text-blue-600"
-                                                    />
-                                                    <span className="ml-1 text-sm text-gray-700">
-                                                      Optional
                                                     </span>
                                                   </label>
                                                 </div>
@@ -1559,18 +1521,24 @@ const PromptResultTable = () => {
   );
 };
 
-const DataTypeSelect = ({ value, onChange }) => {
+const DataTypeSelect = ({ value, onChange, isTablePrompt }) => {
+  const options = isTablePrompt
+    ? [{ value: "array", label: "array" }]
+    : dataTypes;
+  const defaultValue = isTablePrompt ? "array" : "text";
+
   return (
-    <Listbox value={value} onChange={onChange}>
+    <Listbox value={value || defaultValue} onChange={onChange}>
       <div className="relative w-fit">
         <Listbox.Button className="flex items-center gap-2 focus:outline-none">
           <span className="inline-block border border-purple-400 bg-purple-50 text-purple-700 rounded-md px-3 py-1 text-sm transition">
-            {dataTypes.find((dt) => dt.value === value)?.label || "Select"}
+            {options.find((dt) => dt.value === (value || defaultValue))
+              ?.label || "Select"}
           </span>
           <ChevronDownIcon className="h-5 w-5 text-gray-400" />
         </Listbox.Button>
         <Listbox.Options className="absolute z-10 mt-1 w-28 bg-white border border-gray-200 rounded-md shadow-lg">
-          {dataTypes.map((dt) => (
+          {options.map((dt) => (
             <Listbox.Option
               key={dt.value}
               value={dt.value}

@@ -17,26 +17,31 @@ import { ChevronDownIcon } from "@heroicons/react/20/solid";
 
 const dataTypes = [
   { value: "text", label: "text" },
+  { value: "string", label: "string" },
   { value: "number", label: "number" },
-  { value: "date", label: "date" },
+  { value: "date-time", label: "date-time" },
   { value: "array", label: "array" },
-  { value: "boolean", label: "boolean" },
-  { value: "object", label: "object" },
-  { value: "enum", label: "enum" },
+  { value: "integer", label: "integer" },
 ];
 
-const DataTypeSelect = ({ value, onChange }) => {
+const DataTypeSelect = ({ value, onChange, isTablePrompt }) => {
+  const options = isTablePrompt
+    ? [{ value: "array", label: "array" }]
+    : dataTypes;
+  const defaultValue = isTablePrompt ? "array" : "text";
+
   return (
-    <Listbox value={value} onChange={onChange}>
+    <Listbox value={value || defaultValue} onChange={onChange}>
       <div className="relative w-fit">
         <Listbox.Button className="flex items-center gap-2 focus:outline-none">
           <span className="inline-block border border-purple-400 bg-purple-50 text-purple-700 rounded-md px-3 py-1 text-sm transition">
-            {dataTypes.find((dt) => dt.value === value)?.label || "Select"}
+            {options.find((dt) => dt.value === (value || defaultValue))
+              ?.label || "Select"}
           </span>
           <ChevronDownIcon className="h-5 w-5 text-gray-400" />
         </Listbox.Button>
         <Listbox.Options className="absolute z-10 mt-1 w-28 bg-white border border-gray-200 rounded-md shadow-lg">
-          {dataTypes.map((dt) => (
+          {options.map((dt) => (
             <Listbox.Option
               key={dt.value}
               value={dt.value}
@@ -137,7 +142,6 @@ const TraceIdTable = ({
       const processedItems = query.map((queryItem) => {
         console.log("Processing Query Item:", queryItem);
         if (queryItem.Table) {
-          // Find the table response by looking for an item with a 'table' property
           const tableResponse = responseArray.find((item) =>
             Array.isArray(item.table)
           );
@@ -159,8 +163,8 @@ const TraceIdTable = ({
                 showIcon: false,
                 result: columnData?.text || "",
                 renderlineBelow: index === row.length - 1,
-                dataType: columnQuery.Type || "string",
-                isRequired: columnQuery.IsRequired || false,
+                dataType: columnQuery.Type || "text",
+                isRequired: columnQuery.IsRequired === true,
                 promptOrder: index + 1,
               });
             });
@@ -173,8 +177,8 @@ const TraceIdTable = ({
             children: rowBasedQueries,
             isTablePrompt: true,
             result: [],
-            dataType: queryItem.Table.query.Type || "array",
-            isRequired: queryItem.Table.query.IsRequired || false,
+            dataType: "array",
+            isRequired: queryItem.Table.query.IsRequired === true,
             promptOrder: 1,
           };
         }
@@ -191,8 +195,8 @@ const TraceIdTable = ({
           children: [],
           isTablePrompt: false,
           result: response?.text || "",
-          dataType: queryItem.Type || "string",
-          isRequired: queryItem.IsRequired || false,
+          dataType: queryItem.Type || "text",
+          isRequired: queryItem.IsRequired === true,
           promptOrder: 1,
         };
       });
@@ -623,31 +627,33 @@ const TraceIdTable = ({
   };
 
   const handleAddRow = () => {
-    const updatedItems = [...items];
-    updatedItems.push({
+    const newItems = [...items];
+    newItems.push({
       prompt: "",
       column: "",
       result: "",
-      children: [],
+      showIcon: false,
       isTablePrompt: false,
-      dataType: "",
-      isRequired: null,
+      children: [],
+      dataType: "text",
+      isRequired: true,
     });
-    setItems(updatedItems);
+    setItems(newItems);
   };
 
   const handleAddTable = () => {
-    const updatedItems = [...items];
-    updatedItems.push({
+    const newItems = [...items];
+    newItems.push({
       prompt: "",
       column: "",
+      result: "",
       showIcon: false,
-      children: [],
       isTablePrompt: true,
+      children: [],
       dataType: "array",
-      isRequired: null,
+      isRequired: true,
     });
-    setItems(updatedItems);
+    setItems(newItems);
   };
 
   const handleAddSubPrompt = (index) => {
@@ -655,9 +661,10 @@ const TraceIdTable = ({
     updatedItems[index].children.push({
       prompt: "",
       column: "",
+      result: "",
       showIcon: false,
-      dataType: "",
-      isRequired: null,
+      dataType: "text",
+      isRequired: true,
     });
     setItems(updatedItems);
   };
@@ -906,7 +913,7 @@ const TraceIdTable = ({
                                     </td>
                                     <td className="px-6 py-3">
                                       <DataTypeSelect
-                                        value={item.dataType || ""}
+                                        value={item.dataType}
                                         onChange={(val) =>
                                           handleInputChange(
                                             index,
@@ -914,47 +921,26 @@ const TraceIdTable = ({
                                             val
                                           )
                                         }
+                                        isTablePrompt={item.isTablePrompt}
                                       />
                                     </td>
-                                    <td className="px-6 py-3">
-                                      <div className="flex items-center space-x-2">
+                                    <td className="px-2 md:px-4 py-2 md:py-3">
+                                      <div className="flex items-center">
                                         <label className="inline-flex items-center">
                                           <input
-                                            type="radio"
-                                            name={`mandatory-${traceId}-${index}`}
-                                            value="mandatory"
+                                            type="checkbox"
                                             checked={item.isRequired === true}
-                                            onChange={() =>
+                                            onChange={(e) =>
                                               handleInputChange(
                                                 index,
                                                 "isRequired",
-                                                true
+                                                e.target.checked
                                               )
                                             }
-                                            className="form-radio h-4 w-4 text-blue-600"
+                                            className="form-checkbox h-4 w-4 text-blue-600"
                                           />
-                                          <span className="ml-1 text-sm text-gray-700">
+                                          <span className="ml-2 text-sm text-gray-700">
                                             Mandatory
-                                          </span>
-                                        </label>
-
-                                        <label className="inline-flex items-center">
-                                          <input
-                                            type="radio"
-                                            name={`mandatory-${traceId}-${index}`}
-                                            value="optional"
-                                            checked={item.isRequired === false}
-                                            onChange={() =>
-                                              handleInputChange(
-                                                index,
-                                                "isRequired",
-                                                false
-                                              )
-                                            }
-                                            className="form-radio h-4 w-4 text-blue-600"
-                                          />
-                                          <span className="ml-1 text-sm text-gray-700">
-                                            Optional
                                           </span>
                                         </label>
                                       </div>
@@ -1084,56 +1070,33 @@ const TraceIdTable = ({
                                                                 childIndex
                                                               )
                                                             }
+                                                            isTablePrompt={
+                                                              false
+                                                            }
                                                           />
 
-                                                          <div className="flex items-center space-x-2">
+                                                          <div className="flex items-center space-x-2 flex-1">
                                                             <label className="inline-flex items-center">
                                                               <input
-                                                                type="radio"
-                                                                name={`child-mandatory-${traceId}-${index}-${childIndex}`}
-                                                                value="mandatory"
+                                                                type="checkbox"
                                                                 checked={
                                                                   child.isRequired ===
                                                                   true
                                                                 }
-                                                                onChange={() =>
+                                                                onChange={(e) =>
                                                                   handleInputChange(
                                                                     index,
                                                                     "isRequired",
-                                                                    true,
+                                                                    e.target
+                                                                      .checked,
                                                                     true,
                                                                     childIndex
                                                                   )
                                                                 }
-                                                                className="form-radio h-4 w-4 text-blue-600"
+                                                                className="form-checkbox h-4 w-4 text-blue-600"
                                                               />
-                                                              <span className="ml-1 text-sm text-gray-700">
+                                                              <span className="ml-2 text-sm text-gray-700">
                                                                 Mandatory
-                                                              </span>
-                                                            </label>
-
-                                                            <label className="inline-flex items-center">
-                                                              <input
-                                                                type="radio"
-                                                                name={`child-mandatory-${traceId}-${index}-${childIndex}`}
-                                                                value="optional"
-                                                                checked={
-                                                                  child.isRequired ===
-                                                                  false
-                                                                }
-                                                                onChange={() =>
-                                                                  handleInputChange(
-                                                                    index,
-                                                                    "isRequired",
-                                                                    false,
-                                                                    true,
-                                                                    childIndex
-                                                                  )
-                                                                }
-                                                                className="form-radio h-4 w-4 text-blue-600"
-                                                              />
-                                                              <span className="ml-1 text-sm text-gray-700">
-                                                                Optional
                                                               </span>
                                                             </label>
                                                           </div>
