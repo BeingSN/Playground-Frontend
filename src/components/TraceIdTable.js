@@ -390,24 +390,31 @@ const TraceIdTable = ({
       const formData = new FormData();
 
       // Create system prompt object matching the curl example structure
-      const systemPromptObj = {
-        [selectedService === "vision_quest;minicmp2_6"
-          ? "vision_quest;minicmp2_6"
-          : "reducto"]: {
-          system_prompt: systemPrompt, // This is already a JSON object
-        },
-        options: "json string object",
-        advance_options: "json advance options",
-        experimental_options: "These are experimental options",
-        array_extract: "Json array extract",
-      };
+      const systemPromptObj = systemPrompt?.trim()
+        ? {
+            [selectedService === "vision_quest;minicmp2_6"
+              ? "vision_quest;minicmp2_6"
+              : "reducto"]: {
+              system_prompt: systemPrompt,
+            },
+            options: "json string object",
+            advance_options: "json advance options",
+            experimental_options: "These are experimental options",
+            array_extract: "Json array extract",
+          }
+        : null;
+
       // Create the payload with system prompt as the first query
       const payload = {
         Queries: [
-          {
-            Text: JSON.stringify(systemPromptObj),
-            Alias: "metadata",
-          },
+          ...(systemPromptObj
+            ? [
+                {
+                  Text: JSON.stringify(systemPromptObj),
+                  Alias: "metadata",
+                },
+              ]
+            : []),
           ...items.map((item) => ({
             ...(item.isTablePrompt
               ? {
@@ -508,40 +515,81 @@ const TraceIdTable = ({
       });
       const formData = new FormData();
 
+      // Create system prompt object matching the curl example structure
+      const systemPromptObj = systemPrompt?.trim()
+        ? {
+            [selectedService === "vision_quest;minicmp2_6"
+              ? "vision_quest;minicmp2_6"
+              : "reducto"]: {
+              system_prompt: systemPrompt,
+            },
+            options: "json string object",
+            advance_options: "json advance options",
+            experimental_options: "These are experimental options",
+            array_extract: "Json array extract",
+          }
+        : null;
+
       const payload = {
-        Queries: items.map((item) => ({
-          ...(item.isTablePrompt
-            ? {
-                Table: {
-                  query: {
-                    Text: item.prompt,
-                    Alias: item.column,
-                  },
-                  queries: (item.children || []).map((child) => ({
-                    Text: child.prompt,
-                    Alias: child.column,
-                  })),
+        Queries: [
+          ...(systemPromptObj
+            ? [
+                {
+                  Text: JSON.stringify(systemPromptObj),
+                  Alias: "metadata",
                 },
-              }
-            : {
-                Text: item.prompt,
-                Alias: item.column,
-              }),
-        })),
+              ]
+            : []),
+          ...items.map((item) => ({
+            ...(item.isTablePrompt
+              ? {
+                  Table: {
+                    query: {
+                      Text: item.prompt,
+                      Alias: item.column,
+                      IsRequired: item.isRequired,
+                      Type: item.dataType || "string",
+                    },
+                    queries: (item.children || []).map((child) => ({
+                      Text: child.prompt,
+                      Alias: child.column,
+                      IsRequired: child.isRequired,
+                      Type: child.dataType || "string",
+                    })),
+                  },
+                }
+              : {
+                  Text: item.prompt,
+                  Alias: item.column,
+                  IsRequired: item.isRequired,
+                  Type: item.dataType || "string",
+                }),
+          })),
+        ],
       };
 
       formData.append("files", fileExist);
       formData.append("query", JSON.stringify(payload));
+      formData.append("tags", JSON.stringify(["playground", "qna"]));
+      formData.append("service_type", selectedService);
 
-      const response = await fetch(`${ENDPOINTS.QNA_ASYNC}`, {
+      const apiUrl = baseUrl?.trim()
+        ? `${baseUrl.trim()}/v1/llm/qna/async`
+        : ENDPOINTS.QNA_ASYNC;
+
+      const response = await fetch(apiUrl, {
         method: "POST",
         headers: {
-          Authorization: "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+          Authorization: `Bearer ${
+            apiKey?.trim()
+              ? apiKey.trim()
+              : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+          }`,
         },
         body: formData,
       });
 
-      if (response.stats === 200) {
+      if (response.status === 200) {
         toast.success(`${fileName} is being processed please wait`, {
           className: "bg-green-100 text-green-600",
           position: "top-right",
@@ -558,11 +606,11 @@ const TraceIdTable = ({
 
       // Start checking trace status for the new trace IDs
       newTraceIds.forEach((traceId) => {
-        checkTraceStatus(executingIndex, traceId); // Pass executingIndex here
+        checkTraceStatus(executingIndex, traceId);
       });
     } catch (error) {
       console.error("Upload error:", error);
-      toast.error(error.message);
+      toast.error(error.message || "An unexpected error occurred");
     } finally {
       setIsProcessing(false);
     }
