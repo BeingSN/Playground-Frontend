@@ -56,8 +56,8 @@ If a value is unavailable for any field, the corresponding key should have the v
 
   const [templateName, setTemplateName] = useState("");
   const [textToMatchInTemplate, setTextToMatchInTemplate] = useState("");
-  const [preCustomRules, setPreCustomRules] = React.useState("");
-  const [postCustomRules, setPostCustomRules] = React.useState("");
+  // const [preCustomRules, setPreCustomRules] = React.useState("");
+  // const [postCustomRules, setPostCustomRules] = React.useState("");
 
   const [isModalOpen, setIsModalOpen] = useState(false); // Track modal state
   const [dbTableFileNameColumn, setDbTableFileNameColumn] = useState("");
@@ -501,8 +501,8 @@ If a value is unavailable for any field, the corresponding key should have the v
       templateName,
       textToMatchInTemplate,
       template_prompt: inputValue,
-      preCustomRules, // Added new field
-      postCustomRules, // Added new field
+      // preCustomRules, // Added new field
+      // postCustomRules, // Added new field
     };
 
     try {
@@ -531,8 +531,8 @@ If a value is unavailable for any field, the corresponding key should have the v
       setTemplateName("");
       setTextToMatchInTemplate("");
       setInputValue("");
-      setPreCustomRules(""); // Reset new state
-      setPostCustomRules(""); // Reset new state
+      // setPreCustomRules(""); // Reset new state
+      // setPostCustomRules(""); // Reset new state
 
       setShowModal(false);
     } catch (err) {
@@ -827,7 +827,7 @@ If a value is unavailable for any field, the corresponding key should have the v
             />
 
             {/* New inputs for preCustomRules and postCustomRules */}
-            <textarea
+            {/* <textarea
               value={preCustomRules}
               onChange={(e) => setPreCustomRules(e.target.value)}
               className="w-full p-2 border border-gray-300 rounded-md mb-4"
@@ -840,7 +840,7 @@ If a value is unavailable for any field, the corresponding key should have the v
               className="w-full p-2 border border-gray-300 rounded-md mb-4"
               placeholder="Enter Post Custom Rules (optional)"
               rows={3}
-            />
+            /> */}
 
             <div className="flex justify-between">
               <button

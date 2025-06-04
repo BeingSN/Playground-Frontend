@@ -1006,6 +1006,132 @@ const PromptResultTable = () => {
   // handleCreateParsers
   // -------------------------------------------------------------
 
+  // const handleCreateParsers = async (itemState) => {
+
+  //   if (!parserId || !parserId.trim()) {
+  //     toast.error(
+  //       "Parser ID is missing. Please create/select a parser first.",
+  //       {
+  //         className: "bg-red-100 text-red-600",
+  //         position: "top-right",
+  //         autoClose: 3000,
+  //         theme: "colored",
+  //         icon: "🚨",
+  //       }
+  //     );
+  //     return;
+  //   }
+
+  //   if (!itemState || itemState.length === 0) {
+  //     toast.error("No prompts available. Please add at least one prompt.", {
+  //       className: "bg-red-100 text-red-600",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "🚨",
+  //     });
+  //     return;
+  //   }
+
+  //   const payload = {
+  //     prompts: itemState.map((item) => {
+  //       if (item.isTablePrompt) {
+  //         const combinedPrompt = [
+  //           item.prompt,
+  //           ...item.children.map((c) => c.prompt),
+  //         ].join(" | ");
+
+  //         const combinedDbColumn = [
+  //           item.column,
+  //           ...item.children.map((c) => c.column),
+  //         ].join(", ");
+
+  //         const valueTypeList = [
+  //           item.dataType || "text",
+  //           ...item.children.map((c) => c.dataType || "text"),
+  //         ].join(", ");
+
+  //         const mandatoryList = [
+  //           item.isMandatory ? "true" : "false",
+  //           ...item.children.map((c) => (c.isMandatory ? "true" : "false")),
+  //         ].join(", ");
+
+  //         const promptOrderList = [
+  //           item.promptOrder,
+  //           ...item.children.map((c) => c.promptOrder),
+  //         ].join(", ");
+
+  //         return {
+  //           prompt: combinedPrompt,
+  //           db_column: combinedDbColumn,
+  //           column_type: "table",
+  //           parser_id: parserId,
+  //           value_type: valueTypeList,
+  //           mandatory_value: mandatoryList,
+  //           prompt_order: promptOrderList,
+  //         };
+  //       }
+
+  //       return {
+  //         prompt: item.prompt,
+  //         db_column: item.column,
+  //         column_type: "common",
+  //         parser_id: parserId,
+  //         value_type: item.dataType || "text",
+  //         mandatory_value: item.isMandatory ? "true" : "false",
+  //         prompt_order: item.promptOrder,
+  //       };
+  //     }),
+  //   };
+
+  //   console.log("Item payload:", payload);
+
+  //   try {
+  //     setIsSubmitting(true);
+
+  //     const response = await fetch(
+  //       `${
+  //         window._env_?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
+  //         process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT
+  //       }/insert-prompts`,
+  //       {
+  //         method: "POST",
+  //         headers: { "Content-Type": "application/json" },
+  //         body: JSON.stringify(payload),
+  //       }
+  //     );
+
+  //     if (!response.ok) {
+  //       throw new Error("Failed to insert prompts");
+  //     }
+
+  //     const responseData = await response.json();
+  //     console.log("Prompts inserted successfully:", responseData);
+
+  //     toast.success("Prompts inserted successfully!", {
+  //       className: "bg-green-100 text-green-600",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "✅",
+  //     });
+
+  //     setItemState([]);
+  //     setparserIdModal(false);
+  //   } catch (err) {
+  //     console.error("Error inserting prompts:", err);
+  //     toast.error("Error inserting prompts. Please try again.", {
+  //       className: "bg-red-100 text-red-600",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "🚨",
+  //     });
+  //   } finally {
+  //     setIsSubmitting(false);
+  //   }
+  // };
+
   const handleCreateParsers = async (itemState) => {
     if (!parserId || !parserId.trim()) {
       toast.error(
@@ -1055,10 +1181,7 @@ const PromptResultTable = () => {
             ...item.children.map((c) => (c.isMandatory ? "true" : "false")),
           ].join(", ");
 
-          const promptOrderList = [
-            item.promptOrder,
-            ...item.children.map((c) => c.promptOrder),
-          ].join(", ");
+          const promptOrderList = item.promptOrder; // ✅ Only the parent promptOrder
 
           return {
             prompt: combinedPrompt,
@@ -1067,7 +1190,7 @@ const PromptResultTable = () => {
             parser_id: parserId,
             value_type: valueTypeList,
             mandatory_value: mandatoryList,
-            prompt_order: promptOrderList,
+            prompt_order: promptOrderList, // ✅ Only parent
           };
         }
 
