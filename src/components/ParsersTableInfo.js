@@ -266,6 +266,7 @@ const ParsersTableInfo = () => {
                     )}
                     <th className="py-2 px-4 border">Date Created</th>
                     <th className="py-2 px-4 border">Date Updated</th>
+                    <th className="py-2 px-4 border">Service Type</th>
                     <th className="py-2 px-4 border">Config</th>
                   </tr>
                 </thead>
@@ -311,6 +312,9 @@ const ParsersTableInfo = () => {
                           {config.date_updated
                             ? new Date(config.date_updated).toLocaleDateString()
                             : "N/A"}
+                        </td>
+                        <td className="py-2 px-4 border whitespace-normal break-words">
+                          {config.service_type ? config.service_type : "N/A"}
                         </td>
                         <td className="py-2 px-4 border">
                           <div className="text-xs bg-gray-50 p-2 rounded whitespace-normal break-words">
