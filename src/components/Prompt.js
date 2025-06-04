@@ -708,24 +708,35 @@ If a value is unavailable for any field, the corresponding key should have the v
       {Object.keys(traceIdsResponse).length > 0 && (
         <>
           <div></div>
+          {Object.values(traceIdsResponse).some(
+            (response) => response.status === "in_progress"
+          ) && (
+            <button
+              onClick={() => downloadExcel(traceIdsResponse)}
+              className="mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md bg-yellow-600"
+            >
+              Requests In Progress... Download Excel Anyway
+            </button>
+          )}
+          {!Object.values(traceIdsResponse).some(
+            (response) => response.status === "in_progress"
+          ) && (
+            <button
+              onClick={() => downloadExcel(traceIdsResponse)}
+              className="mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md bg-green-700 hover:bg-green-600"
+            >
+              Download Excel File
+            </button>
+          )}
           <button
-            onClick={() => downloadExcel(traceIdsResponse)}
-            className={`mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md ${
-              enableDownload
-                ? "bg-yellow-600"
-                : "bg-green-700 hover:bg-green-600"
-            }`}
-          >
-            {enableDownload
-              ? "Requests In Progress... Download Excel Anyway"
-              : "Download Excel File"}
-          </button>
-          {/* onclick of this button you need to trigger a SP and it will give you a ID  */}
-          <button
-            disabled={enableDownload}
+            disabled={Object.values(traceIdsResponse).some(
+              (response) => response.status === "in_progress"
+            )}
             onClick={() => setIsModalOpen(true)}
             className={`mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md ${
-              enableDownload
+              Object.values(traceIdsResponse).some(
+                (response) => response.status === "in_progress"
+              )
                 ? "bg-blue-500 cursor-not-allowed"
                 : "bg-blue-700 hover:bg-blue-600"
             }`}
@@ -733,10 +744,14 @@ If a value is unavailable for any field, the corresponding key should have the v
             Create Parser
           </button>
           <button
-            disabled={enableDownload}
+            disabled={Object.values(traceIdsResponse).some(
+              (response) => response.status === "in_progress"
+            )}
             onClick={handleModalOpen}
             className={`mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md ${
-              enableDownload
+              Object.values(traceIdsResponse).some(
+                (response) => response.status === "in_progress"
+              )
                 ? "bg-yellow-500 cursor-not-allowed"
                 : "bg-yellow-700 hover:bg-yellow-600"
             }`}
