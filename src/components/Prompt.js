@@ -648,7 +648,7 @@ If a value is unavailable for any field, the corresponding key should have the v
 
   const services = [
     { id: "vision_quest;minicmp2_6", name: "VISION QUEST;MINICMP2_6" },
-    { id: "azure;docs-agent", name: "AZURE;DOCX-AGENT" },
+    { id: "azure;docx-agent", name: "AZURE;DOCX-AGENT" },
     {
       id: "gcp;gemini-2.5-flash-preview-05-20",
       name: "GCP;GEMINI-2.5-FLASH-PREVIEW-05-20",
