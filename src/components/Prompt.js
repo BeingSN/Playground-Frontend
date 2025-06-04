@@ -81,6 +81,7 @@ If a value is unavailable for any field, the corresponding key should have the v
   const prevTraceIdsStateRef = useRef(null);
   const [hasToastShown, setHasToastShown] = useState(false);
   const [enableDownload, setEnableDownload] = useState(true);
+  console.log(enableDownload);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const uploadedFiles = useSelector((state) => {
