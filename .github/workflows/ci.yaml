@@ -24,7 +24,7 @@ on:
       tag:
         description: "Docker image tag (e.g., version, commit SHA, etc.)"
         required: true
-        default: "latest"
+        default: "qa"
 
 jobs:
   build-and-push:
@@ -39,7 +39,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v2
         with:
-          node-version: "16" # Use a Node.js version that matches your project
+          node-version: "16"
 
       - name: Install dependencies
         run: npm install --legacy-peer-deps
@@ -58,18 +58,26 @@ jobs:
 
       - name: Prepare environment variables
         run: |
-          echo "IMAGE_TAG=${{ github.event.inputs.tag }}${{ github.event.inputs.target && '-' || '' }}${{ github.event.inputs.target }}" >> $GITHUB_ENV
+          echo "IMAGE_TAG=${{ github.event.inputs.tag }}" >> $GITHUB_ENV
 
       - name: Build and tag Docker image
         run: |
-          docker build --build-arg REACT_APP_FIREBASE_API_KEY="${{ env.REACT_APP_FIREBASE_API_KEY }}" --build-arg REACT_APP_FIREBASE_AUTH_DOMAIN="${{ env.REACT_APP_FIREBASE_AUTH_DOMAIN }}" --build-arg REACT_APP_FIREBASE_PROJECT_ID="${{ env.REACT_APP_FIREBASE_PROJECT_ID }}" --build-arg REACT_APP_FIREBASE_STORAGE_BUCKET="${{ env.REACT_APP_FIREBASE_STORAGE_BUCKET }}" --build-arg REACT_APP_FIREBASE_MESSAGING_SENDER_ID="${{ env.REACT_APP_FIREBASE_MESSAGING_SENDER_ID }}" --build-arg REACT_APP_API_ENDPOINT="${{ env.REACT_APP_API_ENDPOINT }}" --build-arg REACT_APP_API_PARSER_AUTOMATION_ENDPOINT="${{ env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT }}" --tag gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:latest .
+          docker build \
+            --build-arg REACT_APP_FIREBASE_API_KEY="${{ env.REACT_APP_FIREBASE_API_KEY }}" \
+            --build-arg REACT_APP_FIREBASE_AUTH_DOMAIN="${{ env.REACT_APP_FIREBASE_AUTH_DOMAIN }}" \
+            --build-arg REACT_APP_FIREBASE_PROJECT_ID="${{ env.REACT_APP_FIREBASE_PROJECT_ID }}" \
+            --build-arg REACT_APP_FIREBASE_STORAGE_BUCKET="${{ env.REACT_APP_FIREBASE_STORAGE_BUCKET }}" \
+            --build-arg REACT_APP_FIREBASE_MESSAGING_SENDER_ID="${{ env.REACT_APP_FIREBASE_MESSAGING_SENDER_ID }}" \
+            --build-arg REACT_APP_API_ENDPOINT="${{ env.REACT_APP_API_ENDPOINT }}" \
+            --build-arg REACT_APP_API_PARSER_AUTOMATION_ENDPOINT="${{ env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT }}" \
+            --tag gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:qa .
 
       - name: Push Docker image
         run: |
-          docker push gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:$IMAGE_TAG
+          docker push gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:qa
 
-      - name: Tag and push 'latest' image
-        if: ${{ github.event.inputs.tag != 'latest' }}
+      - name: Tag and push 'qa' image
+        if: ${{ github.event.inputs.tag != 'qa' }}
         run: |
-          docker tag gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:$IMAGE_TAG gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:latest
-          docker push gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:latest
+          docker tag gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:${{ github.event.inputs.tag }} gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:qa
+          docker push gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:qa
