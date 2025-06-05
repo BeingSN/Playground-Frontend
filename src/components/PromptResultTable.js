@@ -777,6 +777,7 @@ const PromptResultTable = () => {
         .filter((query) => query.length > 0);
 
       const parsedItems = [];
+      let order = 1;
 
       for (const query of queries) {
         // Extract the values part
@@ -799,24 +800,26 @@ const PromptResultTable = () => {
           const mainPrompt = promptParts[0];
           const mainColumn = columnParts[0];
 
+          // Assign promptOrder to parent and increment for each child
+          let parentOrder = order++;
           const children = columnParts.slice(1).map((col, idx) => ({
             prompt: handleQuotes(promptParts[idx + 1] || ""),
             column: col,
             dataType: "",
-            isMandatory: null,
+            isMandatory: true,
             showIcon: false,
-            promptOrder: idx + 1, // Add promptOrder field
+            promptOrder: order++, // Unique order for each child
           }));
 
           parsedItems.push({
             prompt: mainPrompt,
             column: mainColumn,
             dataType: "array",
-            isMandatory: null,
+            isMandatory: true,
             showIcon: false,
             children,
             isTablePrompt: true,
-            promptOrder: 1, // Add promptOrder field
+            promptOrder: parentOrder, // Unique order for parent
           });
         } else {
           // Handle regular entries
@@ -824,11 +827,11 @@ const PromptResultTable = () => {
             prompt,
             column: dbColumn,
             dataType: "",
-            isMandatory: null,
+            isMandatory: true,
             showIcon: false,
             children: [],
             isTablePrompt: false,
-            promptOrder: 1, // Add promptOrder field
+            promptOrder: order++, // Unique order for each prompt
           });
         }
       }
