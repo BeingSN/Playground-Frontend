@@ -806,7 +806,7 @@ const PromptResultTable = () => {
           const children = columnParts.slice(1).map((col, idx) => ({
             prompt: handleQuotes(promptParts[idx + 1] || ""),
             column: col,
-            dataType: "",
+            dataType: "string",
             isMandatory: true,
             showIcon: false,
             promptOrder: order++, // Unique order for each child
@@ -827,7 +827,7 @@ const PromptResultTable = () => {
           parsedItems.push({
             prompt,
             column: dbColumn,
-            dataType: "",
+            dataType: "string",
             isMandatory: true,
             showIcon: false,
             children: [],
