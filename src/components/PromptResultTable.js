@@ -802,6 +802,7 @@ const PromptResultTable = () => {
 
           // Assign promptOrder to parent and increment for each child
           let parentOrder = order++;
+          // eslint-disable-next-line no-loop-func
           const children = columnParts.slice(1).map((col, idx) => ({
             prompt: handleQuotes(promptParts[idx + 1] || ""),
             column: col,
@@ -1135,6 +1136,151 @@ const PromptResultTable = () => {
   //   }
   // };
 
+  // const handleCreateParsers = async (itemState) => {
+  //   if (!parserId || !parserId.trim()) {
+  //     toast.error(
+  //       "Parser ID is missing. Please create/select a parser first.",
+  //       {
+  //         className: "bg-red-100 text-red-600",
+  //         position: "top-right",
+  //         autoClose: 3000,
+  //         theme: "colored",
+  //         icon: "🚨",
+  //       }
+  //     );
+  //     return;
+  //   }
+
+  //   if (!itemState || itemState.length === 0) {
+  //     toast.error("No prompts available. Please add at least one prompt.", {
+  //       className: "bg-red-100 text-red-600",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "🚨",
+  //     });
+  //     return;
+  //   }
+
+  //   // Merge system prompt into metadata JSON if needed
+  //   const mergedItems = itemState.map((item) => {
+  //     if (
+  //       item.column === "metadata" &&
+  //       item.prompt &&
+  //       item.prompt.trim().startsWith("{") &&
+  //       systemPrompt.trim()
+  //     ) {
+  //       try {
+  //         const metadataJson = JSON.parse(item.prompt);
+  //         metadataJson.system_prompt = systemPrompt; // If multiple, join with '\n'
+  //         return {
+  //           ...item,
+  //           prompt: JSON.stringify(metadataJson),
+  //         };
+  //       } catch (e) {
+  //         // If JSON parsing fails, fallback to original item
+  //         return item;
+  //       }
+  //     }
+  //     return item;
+  //   });
+
+  //   const payload = {
+  //     prompts: mergedItems.map((item) => {
+  //       if (item.isTablePrompt) {
+  //         const combinedPrompt = [
+  //           item.prompt,
+  //           ...item.children.map((c) => c.prompt),
+  //         ].join(" | ");
+
+  //         const combinedDbColumn = [
+  //           item.column,
+  //           ...item.children.map((c) => c.column),
+  //         ].join(", ");
+
+  //         const valueTypeList = [
+  //           item.dataType || "text",
+  //           ...item.children.map((c) => c.dataType || "text"),
+  //         ].join(", ");
+
+  //         const mandatoryList = [
+  //           item.isMandatory ? "true" : "false",
+  //           ...item.children.map((c) => (c.isMandatory ? "true" : "false")),
+  //         ].join(", ");
+
+  //         const promptOrderList = item.promptOrder; // ✅ Only the parent promptOrder
+
+  //         return {
+  //           prompt: combinedPrompt,
+  //           db_column: combinedDbColumn,
+  //           column_type: "table",
+  //           parser_id: parserId,
+  //           value_type: valueTypeList,
+  //           mandatory_value: mandatoryList,
+  //           prompt_order: promptOrderList, // ✅ Only parent
+  //         };
+  //       }
+
+  //       return {
+  //         prompt: item.prompt,
+  //         db_column: item.column,
+  //         column_type: "common",
+  //         parser_id: parserId,
+  //         value_type: item.dataType || "text",
+  //         mandatory_value: item.isMandatory ? "true" : "false",
+  //         prompt_order: item.promptOrder,
+  //       };
+  //     }),
+  //   };
+
+  //   console.log("Item payload:", payload);
+
+  //   try {
+  //     setIsSubmitting(true);
+
+  //     const response = await fetch(
+  //       `${
+  //         window._env_?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
+  //         process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT
+  //       }/insert-prompts`,
+  //       {
+  //         method: "POST",
+  //         headers: { "Content-Type": "application/json" },
+  //         body: JSON.stringify(payload),
+  //       }
+  //     );
+
+  //     if (!response.ok) {
+  //       throw new Error("Failed to insert prompts");
+  //     }
+
+  //     const responseData = await response.json();
+  //     console.log("Prompts inserted successfully:", responseData);
+
+  //     toast.success("Prompts inserted successfully!", {
+  //       className: "bg-green-100 text-green-600",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "✅",
+  //     });
+
+  //     setItemState([]);
+  //     setparserIdModal(false);
+  //   } catch (err) {
+  //     console.error("Error inserting prompts:", err);
+  //     toast.error("Error inserting prompts. Please try again.", {
+  //       className: "bg-red-100 text-red-600",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "🚨",
+  //     });
+  //   } finally {
+  //     setIsSubmitting(false);
+  //   }
+  // };
+
   const handleCreateParsers = async (itemState) => {
     if (!parserId || !parserId.trim()) {
       toast.error(
@@ -1161,8 +1307,41 @@ const PromptResultTable = () => {
       return;
     }
 
+    // Merge system prompt into metadata JSON if needed
+    const mergedItems = itemState.map((item) => {
+      if (
+        item.column === "metadata" &&
+        item.prompt &&
+        item.prompt.trim().startsWith("{") &&
+        systemPrompt &&
+        systemPrompt.trim()
+      ) {
+        try {
+          const metadataJson = JSON.parse(item.prompt);
+
+          // Split system prompt by newlines first, then handle any existing pipes
+          const prompts = systemPrompt
+            .replace(/\|/g, "\n") // Convert existing pipes to newlines first
+            .split("\n") // Then split by newlines
+            .map((prompt) => prompt.trim())
+            .filter((prompt) => prompt); // Remove empty parts
+
+          metadataJson.system_prompt = prompts.join(" | ");
+
+          return {
+            ...item,
+            prompt: JSON.stringify(metadataJson),
+          };
+        } catch (e) {
+          // If JSON parsing fails, fallback to original item
+          return item;
+        }
+      }
+      return item;
+    });
+
     const payload = {
-      prompts: itemState.map((item) => {
+      prompts: mergedItems.map((item) => {
         if (item.isTablePrompt) {
           const combinedPrompt = [
             item.prompt,
@@ -1184,7 +1363,7 @@ const PromptResultTable = () => {
             ...item.children.map((c) => (c.isMandatory ? "true" : "false")),
           ].join(", ");
 
-          const promptOrderList = item.promptOrder; // ✅ Only the parent promptOrder
+          const promptOrderList = item.promptOrder;
 
           return {
             prompt: combinedPrompt,
@@ -1193,7 +1372,7 @@ const PromptResultTable = () => {
             parser_id: parserId,
             value_type: valueTypeList,
             mandatory_value: mandatoryList,
-            prompt_order: promptOrderList, // ✅ Only parent
+            prompt_order: promptOrderList,
           };
         }
 
@@ -1256,7 +1435,7 @@ const PromptResultTable = () => {
       setIsSubmitting(false);
     }
   };
-
+  // -------------------------------------------------------------
   const [parserIdModal, setparserIdModal] = useState(false);
 
   return (
@@ -1780,6 +1959,7 @@ const PromptResultTable = () => {
                     isOpen={isModalOpen}
                     closeModal={closeModal}
                     item={items}
+                    systemPrompt={systemPrompt}
                   />
                 )}
               </div>

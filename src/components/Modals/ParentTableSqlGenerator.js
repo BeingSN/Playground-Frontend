@@ -1,6 +1,11 @@
 import React, { useEffect, useState } from "react";
 
-const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
+const ParentTableSqlGenerator = ({
+  isOpen,
+  closeModal,
+  item,
+  systemPrompt,
+}) => {
   const [formData, setFormData] = useState({ parser_id: "" });
   const [generatedQuery, setGeneratedQuery] = useState("");
   const [errors, setErrors] = useState({});
@@ -60,11 +65,38 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
       return;
     }
 
+    // Merge system prompt into metadata JSON if needed
+    const mergedSystemPrompt = systemPrompt || "";
+    console.log("systemPrompt in generateSqlQuery:", mergedSystemPrompt);
+
+    const mergedItems = item.map((queryItem) => {
+      if (
+        queryItem.column === "metadata" &&
+        queryItem.prompt &&
+        queryItem.prompt.trim().startsWith("{") &&
+        mergedSystemPrompt.trim()
+      ) {
+        try {
+          const metadataJson = JSON.parse(queryItem.prompt);
+          metadataJson.system_prompt = mergedSystemPrompt;
+          return {
+            ...queryItem,
+            prompt: JSON.stringify(metadataJson),
+          };
+        } catch (e) {
+          return queryItem;
+        }
+      }
+      return queryItem;
+    });
+
+    console.log("mergedItems after system prompt merge:", mergedItems);
+
     const seenColumns = new Set();
     const duplicateColumns = new Set();
     const emptyColumns = [];
 
-    item.forEach((queryItem) => {
+    mergedItems.forEach((queryItem) => {
       if (!queryItem.column || queryItem.column.trim() === "") {
         emptyColumns.push(queryItem.column);
       }
@@ -120,14 +152,18 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
     //   const sanitizedPrompt = escapeQuotes(queryItem.prompt);
     //   const sanitizedColumn = sanitizeColumnName(queryItem.column);
     //   const columnType = queryItem.isTablePrompt ? "table" : "common";
-    //   const promptOrder = queryItem.promptOrder || 1; // Get prompt order, default to 1 if not set
+    //   const promptOrder = queryItem.promptOrder || 1;
+
+    //   // Get system prompt from formData or queryItem
+    //   const systemPrompt = escapeQuotes(
+    //     formData.systemPrompt || queryItem.systemPrompt || ""
+    //   );
 
     //   if (
     //     queryItem.isTablePrompt &&
     //     queryItem.children &&
     //     queryItem.children.length > 0
     //   ) {
-    //     // Add parent dataType and mandatory at start
     //     const parentValueType = escapeQuotes(queryItem.dataType || "string");
     //     const parentMandatoryValue = queryItem.isMandatory ? "true" : "false";
 
@@ -137,7 +173,6 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
     //     const childColumns = queryItem.children
     //       .map((child) => sanitizeColumnName(child.column))
     //       .join(", ");
-
     //     const childValueTypes = queryItem.children
     //       .map((child) => escapeQuotes(child.dataType || "string"))
     //       .join(",");
@@ -145,15 +180,9 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
     //       .map((child) => (child.isMandatory ? "true" : "false"))
     //       .join(",");
 
-    //     // Get all child prompt orders (including the first child)
-    //     const childPromptOrders = queryItem.children
-    //       .map((child) => child.promptOrder || promptOrder + 1)
-    //       .join(",");
+    //     // ✅ Only use parent's promptOrder
+    //     const combinedPromptOrders = `${promptOrder}`;
 
-    //     // Combine parent and children for prompt_order
-    //     const combinedPromptOrders = [promptOrder, childPromptOrders].join(",");
-
-    //     // Combine parent and children for value_type and mandatory_value
     //     const combinedValueTypes = [parentValueType, childValueTypes]
     //       .filter(Boolean)
     //       .join(",");
@@ -164,10 +193,15 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
     //       .filter(Boolean)
     //       .join(",");
 
+    //     // Combine system prompt with user prompts
+    //     const fullPrompt = systemPrompt
+    //       ? `${systemPrompt} | ${sanitizedPrompt} | ${childPrompts}`
+    //       : `${sanitizedPrompt} | ${childPrompts}`;
+
     //     const tableQuery = `INSERT INTO llm_parser_prompt (
     //       id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order
     //     ) VALUES (
-    //       NULL, '${sanitizedPrompt} | ${childPrompts}', '${sanitizedColumn}, ${childColumns}', '${columnType}', '${escapeQuotes(
+    //       NULL, '${fullPrompt}', '${sanitizedColumn}, ${childColumns}', '${columnType}', '${escapeQuotes(
     //       formData.parser_id
     //     )}', NOW(), NOW(), '${combinedValueTypes}', '${combinedMandatoryValues}', '${combinedPromptOrders}'
     //     );`;
@@ -178,10 +212,15 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
     //     const valueType = escapeQuotes(queryItem.dataType || "string");
     //     const mandatoryValue = queryItem.isMandatory ? "true" : "false";
 
+    //     // Combine system prompt with user prompt
+    //     const fullPrompt = systemPrompt
+    //       ? `${systemPrompt} | ${sanitizedPrompt}`
+    //       : sanitizedPrompt;
+
     //     const query = `INSERT INTO llm_parser_prompt (
     //       id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order
     //     ) VALUES (
-    //       NULL, '${sanitizedPrompt}', '${sanitizedColumn}', '${columnType}', '${escapeQuotes(
+    //       NULL, '${fullPrompt}', '${sanitizedColumn}', '${columnType}', '${escapeQuotes(
     //       formData.parser_id
     //     )}', NOW(), NOW(), '${valueType}', '${mandatoryValue}', ${promptOrder}
     //     );`;
@@ -191,10 +230,48 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
     // };
 
     const generateQueryForItem = (queryItem) => {
-      const sanitizedPrompt = escapeQuotes(queryItem.prompt);
+      let sanitizedPrompt = escapeQuotes(queryItem.prompt);
       const sanitizedColumn = sanitizeColumnName(queryItem.column);
       const columnType = queryItem.isTablePrompt ? "table" : "common";
       const promptOrder = queryItem.promptOrder || 1;
+
+      // Handle metadata column with JSON that contains system_prompt
+      if (
+        queryItem.column === "metadata" &&
+        queryItem.prompt &&
+        queryItem.prompt.trim().startsWith("{")
+      ) {
+        try {
+          const metadataJson = JSON.parse(queryItem.prompt);
+          if (metadataJson.system_prompt) {
+            // Process system_prompt inside metadata JSON
+            // Split by newlines first, then handle any existing pipes
+            const prompts = metadataJson.system_prompt
+              .replace(/\|/g, "\n") // Convert existing pipes to newlines first
+              .split("\n") // Then split by newlines
+              .map((prompt) => prompt.trim())
+              .filter((prompt) => prompt); // Remove empty parts
+
+            metadataJson.system_prompt = prompts.join(" | ");
+            sanitizedPrompt = escapeQuotes(JSON.stringify(metadataJson));
+          }
+        } catch (e) {
+          // If JSON parsing fails, keep original prompt
+        }
+      }
+
+      // Get system prompt from formData or queryItem and handle pipes
+      let systemPrompt = formData.systemPrompt || queryItem.systemPrompt || "";
+      if (systemPrompt) {
+        // Split system prompt by newlines first, then handle any existing pipes
+        const prompts = systemPrompt
+          .replace(/\|/g, "\n") // Convert existing pipes to newlines first
+          .split("\n") // Then split by newlines
+          .map((prompt) => prompt.trim())
+          .filter((prompt) => prompt); // Remove empty parts
+
+        systemPrompt = escapeQuotes(prompts.join(" | "));
+      }
 
       if (
         queryItem.isTablePrompt &&
@@ -230,10 +307,15 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
           .filter(Boolean)
           .join(",");
 
+        // Combine system prompt with user prompts
+        const fullPrompt = systemPrompt
+          ? `${systemPrompt} | ${sanitizedPrompt} | ${childPrompts}`
+          : `${sanitizedPrompt} | ${childPrompts}`;
+
         const tableQuery = `INSERT INTO llm_parser_prompt (
           id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order
         ) VALUES (
-          NULL, '${sanitizedPrompt} | ${childPrompts}', '${sanitizedColumn}, ${childColumns}', '${columnType}', '${escapeQuotes(
+          NULL, '${fullPrompt}', '${sanitizedColumn}, ${childColumns}', '${columnType}', '${escapeQuotes(
           formData.parser_id
         )}', NOW(), NOW(), '${combinedValueTypes}', '${combinedMandatoryValues}', '${combinedPromptOrders}'
         );`;
@@ -244,10 +326,16 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
         const valueType = escapeQuotes(queryItem.dataType || "string");
         const mandatoryValue = queryItem.isMandatory ? "true" : "false";
 
+        // Combine system prompt with user prompt (only if not metadata column)
+        const fullPrompt =
+          systemPrompt && queryItem.column !== "metadata"
+            ? `${systemPrompt} | ${sanitizedPrompt}`
+            : sanitizedPrompt;
+
         const query = `INSERT INTO llm_parser_prompt (
           id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order
         ) VALUES (
-          NULL, '${sanitizedPrompt}', '${sanitizedColumn}', '${columnType}', '${escapeQuotes(
+          NULL, '${fullPrompt}', '${sanitizedColumn}', '${columnType}', '${escapeQuotes(
           formData.parser_id
         )}', NOW(), NOW(), '${valueType}', '${mandatoryValue}', ${promptOrder}
         );`;
@@ -256,7 +344,7 @@ const ParentTableSqlGenerator = ({ isOpen, closeModal, item }) => {
       }
     };
 
-    item.forEach((queryItem) => {
+    mergedItems.forEach((queryItem) => {
       generateQueryForItem(queryItem);
     });
 
