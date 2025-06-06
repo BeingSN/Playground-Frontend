@@ -220,6 +220,138 @@ const ParsersTableInfo = () => {
   );
 
   // Render method for Parser Configurations
+  // const renderParserConfigTable = () => {
+  //   const hasParserType = data.parser_config?.some(
+  //     (config) => config.parser_type
+  //   );
+
+  //   return (
+  //     <div className="overflow-x-auto w-full">
+  //       <div className="flex justify-between items-center">
+  //         <h2 className="text-xl font-bold">Parser Configurations</h2>
+
+  //         <div className="mb-4 flex justify-end">
+  //           <div className="relative w-64">
+  //             <input
+  //               type="text"
+  //               placeholder={`Search ${activeTab.replace(/_/g, " ")}`}
+  //               value={searchQuery}
+  //               onChange={handleSearchChange}
+  //               className="border border-gray-300 rounded-md px-3 py-2 w-full focus:outline-none"
+  //             />
+  //             {searchQuery && (
+  //               <button
+  //                 type="button"
+  //                 onClick={() => setSearchQuery("")}
+  //                 className="absolute top-1/2 right-3 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+  //               >
+  //                 &#10005;
+  //               </button>
+  //             )}
+  //           </div>
+  //         </div>
+  //       </div>
+  //       {data.parser_config && data.parser_config.length > 0 ? (
+  //         <>
+  //           <div className="overflow-x-auto max-h-96 border rounded-lg shadow-md">
+  //             <table className="table-auto bg-white border border-gray-300 w-full">
+  //               <thead className="sticky top-0 bg-gray-300 text-sm">
+  //                 <tr>
+  //                   <th className="py-2 px-4 border">ID</th>
+  //                   <th className="py-2 px-4 border">Name</th>
+  //                   <th className="py-2 px-2 border">Org ID</th>
+  //                   <th className="py-2 px-4 border">Status</th>
+  //                   {hasParserType && (
+  //                     <th className="py-2 px-4 border">Parser Type</th>
+  //                   )}
+  //                   <th className="py-2 px-4 border">Date Created</th>
+  //                   <th className="py-2 px-4 border">Date Updated</th>
+  //                   <th className="py-2 px-4 border">Service Type</th>
+  //                   <th className="py-2 px-4 border">Config</th>
+  //                 </tr>
+  //               </thead>
+  //               <tbody className="text-sm">
+  //                 {data.parser_config.map((config) => {
+  //                   let parsedConfig;
+
+  //                   try {
+  //                     parsedConfig =
+  //                       typeof config.config === "string"
+  //                         ? JSON.parse(config.config)
+  //                         : config.config;
+  //                   } catch (error) {
+  //                     console.error("Error parsing JSON:", error);
+  //                     parsedConfig = { error: "Invalid JSON" };
+  //                   }
+
+  //                   return (
+  //                     <tr key={config.id} className="hover:bg-gray-50">
+  //                       <td className="py-2 px-4 border text-center whitespace-normal break-words">
+  //                         {config.id}
+  //                       </td>
+  //                       <td className="py-2 px-4 border whitespace-normal break-words">
+  //                         {config.name}
+  //                       </td>
+  //                       <td className="py-2 px-2 border whitespace-normal break-words">
+  //                         {config.org_id}
+  //                       </td>
+  //                       <td className="py-2 px-4 border whitespace-normal break-words">
+  //                         {config.status}
+  //                       </td>
+  //                       {hasParserType && (
+  //                         <td className="py-2 px-4 border whitespace-normal break-words">
+  //                           {config.parser_type}
+  //                         </td>
+  //                       )}
+  //                       <td className="py-2 px-4 border whitespace-normal break-words">
+  //                         {config.date_created
+  //                           ? new Date(config.date_created).toLocaleDateString()
+  //                           : "N/A"}
+  //                       </td>
+  //                       <td className="py-2 px-4 border whitespace-normal break-words">
+  //                         {config.date_updated
+  //                           ? new Date(config.date_updated).toLocaleDateString()
+  //                           : "N/A"}
+  //                       </td>
+  //                       <td className="py-2 px-4 border whitespace-normal break-words">
+  //                         {config.service_type ? config.service_type : "N/A"}
+  //                       </td>
+  //                       <td className="py-2 px-4 border">
+  //                         <div className="text-xs bg-gray-50 p-2 rounded whitespace-normal break-words">
+  //                           {parsedConfig && typeof parsedConfig === "object"
+  //                             ? Object.entries(parsedConfig).map(
+  //                                 ([key, value]) => (
+  //                                   <div
+  //                                     key={key}
+  //                                     className="flex border-b py-1 whitespace-normal break-words"
+  //                                   >
+  //                                     <span className="font-semibold mr-2">
+  //                                       {key}:
+  //                                     </span>
+  //                                     <span className="ml-2">
+  //                                       {String(value)}
+  //                                     </span>
+  //                                   </div>
+  //                                 )
+  //                               )
+  //                             : "Invalid JSON"}
+  //                         </div>
+  //                       </td>
+  //                     </tr>
+  //                   );
+  //                 })}
+  //               </tbody>
+  //             </table>
+  //           </div>
+  //           {renderPagination()}
+  //         </>
+  //       ) : (
+  //         <p className="text-gray-500">No parser configurations available.</p>
+  //       )}
+  //     </div>
+  //   );
+  // };
+
   const renderParserConfigTable = () => {
     const hasParserType = data.parser_config?.some(
       (config) => config.parser_type
@@ -254,20 +386,31 @@ const ParsersTableInfo = () => {
         {data.parser_config && data.parser_config.length > 0 ? (
           <>
             <div className="overflow-x-auto max-h-96 border rounded-lg shadow-md">
-              <table className="table-auto bg-white border border-gray-300 w-full">
+              <table
+                className="bg-white border border-gray-300 w-full"
+                style={{ minWidth: "1200px" }}
+              >
                 <thead className="sticky top-0 bg-gray-300 text-sm">
                   <tr>
-                    <th className="py-2 px-4 border">ID</th>
-                    <th className="py-2 px-4 border">Name</th>
-                    <th className="py-2 px-2 border">Org ID</th>
-                    <th className="py-2 px-4 border">Status</th>
+                    <th className="py-2 px-4 border min-w-[80px]">ID</th>
+                    <th className="py-2 px-4 border min-w-[120px]">Name</th>
+                    <th className="py-2 px-2 border min-w-[80px]">Org ID</th>
+                    <th className="py-2 px-4 border min-w-[80px]">Status</th>
                     {hasParserType && (
-                      <th className="py-2 px-4 border">Parser Type</th>
+                      <th className="py-2 px-4 border min-w-[100px]">
+                        Parser Type
+                      </th>
                     )}
-                    <th className="py-2 px-4 border">Date Created</th>
-                    <th className="py-2 px-4 border">Date Updated</th>
-                    <th className="py-2 px-4 border">Service Type</th>
-                    <th className="py-2 px-4 border">Config</th>
+                    <th className="py-2 px-4 border min-w-[120px]">
+                      Date Created
+                    </th>
+                    <th className="py-2 px-4 border min-w-[120px]">
+                      Date Updated
+                    </th>
+                    <th className="py-2 px-4 border min-w-[100px]">
+                      Service Type
+                    </th>
+                    <th className="py-2 px-4 border min-w-[300px]">Config</th>
                   </tr>
                 </thead>
                 <tbody className="text-sm">
@@ -286,51 +429,51 @@ const ParsersTableInfo = () => {
 
                     return (
                       <tr key={config.id} className="hover:bg-gray-50">
-                        <td className="py-2 px-4 border text-center whitespace-normal break-words">
+                        <td className="py-2 px-4 border text-center break-all min-w-[80px]">
                           {config.id}
                         </td>
-                        <td className="py-2 px-4 border whitespace-normal break-words">
+                        <td className="py-2 px-4 border break-words min-w-[120px]">
                           {config.name}
                         </td>
-                        <td className="py-2 px-2 border whitespace-normal break-words">
+                        <td className="py-2 px-2 border break-all min-w-[80px]">
                           {config.org_id}
                         </td>
-                        <td className="py-2 px-4 border whitespace-normal break-words">
+                        <td className="py-2 px-4 border break-words min-w-[80px]">
                           {config.status}
                         </td>
                         {hasParserType && (
-                          <td className="py-2 px-4 border whitespace-normal break-words">
+                          <td className="py-2 px-4 border break-words min-w-[100px]">
                             {config.parser_type}
                           </td>
                         )}
-                        <td className="py-2 px-4 border whitespace-normal break-words">
+                        <td className="py-2 px-4 border break-words min-w-[120px]">
                           {config.date_created
                             ? new Date(config.date_created).toLocaleDateString()
                             : "N/A"}
                         </td>
-                        <td className="py-2 px-4 border whitespace-normal break-words">
+                        <td className="py-2 px-4 border break-words min-w-[120px]">
                           {config.date_updated
                             ? new Date(config.date_updated).toLocaleDateString()
                             : "N/A"}
                         </td>
-                        <td className="py-2 px-4 border whitespace-normal break-words">
+                        <td className="py-2 px-4 border break-words min-w-[100px]">
                           {config.service_type ? config.service_type : "N/A"}
                         </td>
-                        <td className="py-2 px-4 border">
-                          <div className="text-xs bg-gray-50 p-2 rounded whitespace-normal break-words">
+                        <td className="py-2 px-4 border min-w-[300px]">
+                          <div className="text-xs bg-gray-50 p-2 rounded">
                             {parsedConfig && typeof parsedConfig === "object"
                               ? Object.entries(parsedConfig).map(
                                   ([key, value]) => (
                                     <div
                                       key={key}
-                                      className="flex border-b py-1 whitespace-normal break-words"
+                                      className="border-b py-1 last:border-b-0"
                                     >
-                                      <span className="font-semibold mr-2">
+                                      <div className="font-semibold text-gray-700 mb-1">
                                         {key}:
-                                      </span>
-                                      <span className="ml-2">
+                                      </div>
+                                      <div className="text-gray-600 text-xs leading-relaxed whitespace-nowrap">
                                         {String(value)}
-                                      </span>
+                                      </div>
                                     </div>
                                   )
                                 )

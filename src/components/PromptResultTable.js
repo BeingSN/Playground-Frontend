@@ -768,6 +768,83 @@ const PromptResultTable = () => {
     return result.trim();
   };
 
+  // const parseSQLFile = (fileContent) => {
+  //   try {
+  //     // Split into individual queries and clean them
+  //     const queries = fileContent
+  //       .split(";")
+  //       .map((query) => query.trim())
+  //       .filter((query) => query.length > 0);
+
+  //     const parsedItems = [];
+  //     let order = 1;
+
+  //     for (const query of queries) {
+  //       // Extract the values part
+  //       const valuesMatch = query.match(/VALUES\s*\((.*)\)/is);
+  //       if (!valuesMatch) continue;
+
+  //       const valuesContent = valuesMatch[1];
+  //       const values = extractSQLValues(valuesContent);
+
+  //       // Values order: id, prompt, db_column, column_type, parser_id, date_created, date_updated
+  //       const prompt = handleQuotes(values[1]);
+  //       const dbColumn = handleQuotes(values[2]);
+  //       const columnType = handleQuotes(values[3]);
+
+  //       if (columnType.toLowerCase() === "table") {
+  //         // Handle table type entries
+  //         const columnParts = dbColumn.split(",").map((col) => col.trim());
+  //         const promptParts = prompt.split("|").map((p) => p.trim());
+
+  //         const mainPrompt = promptParts[0];
+  //         const mainColumn = columnParts[0];
+
+  //         // Assign promptOrder to parent and increment for each child
+  //         let parentOrder = order++;
+  //         // eslint-disable-next-line no-loop-func
+  //         const children = columnParts.slice(1).map((col, idx) => ({
+  //           prompt: handleQuotes(promptParts[idx + 1] || ""),
+  //           column: col,
+  //           dataType: "string",
+  //           isMandatory: true,
+  //           showIcon: false,
+  //           promptOrder: order++, // Unique order for each child
+  //         }));
+
+  //         parsedItems.push({
+  //           prompt: mainPrompt,
+  //           column: mainColumn,
+  //           dataType: "array",
+  //           isMandatory: true,
+  //           showIcon: false,
+  //           children,
+  //           isTablePrompt: true,
+  //           promptOrder: parentOrder, // Unique order for parent
+  //         });
+  //       } else {
+  //         // Handle regular entries
+  //         parsedItems.push({
+  //           prompt,
+  //           column: dbColumn,
+  //           dataType: "string",
+  //           isMandatory: true,
+  //           showIcon: false,
+  //           children: [],
+  //           isTablePrompt: false,
+  //           promptOrder: order++, // Unique order for each prompt
+  //         });
+  //       }
+  //     }
+
+  //     setItems(parsedItems);
+  //     toast.success("SQL file parsed successfully!");
+  //   } catch (error) {
+  //     console.error("Error parsing SQL file:", error);
+  //     toast.error(`Error parsing SQL file: ${error.message}`);
+  //   }
+  // };
+
   const parseSQLFile = (fileContent) => {
     try {
       // Split into individual queries and clean them
@@ -787,10 +864,27 @@ const PromptResultTable = () => {
         const valuesContent = valuesMatch[1];
         const values = extractSQLValues(valuesContent);
 
-        // Values order: id, prompt, db_column, column_type, parser_id, date_created, date_updated
+        // Values order: id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order
         const prompt = handleQuotes(values[1]);
         const dbColumn = handleQuotes(values[2]);
         const columnType = handleQuotes(values[3]);
+
+        // Extract value_type from index 7
+        const valueType = values[7] ? handleQuotes(values[7]) : null;
+
+        // Map numeric value types to actual data types (add more mappings as needed)
+        const dataTypeMap = {
+          113: "string",
+          114: "number",
+          115: "date",
+          116: "boolean",
+          // Add other mappings as needed
+        };
+
+        const getDataType = (valueTypeId, isTable = false) => {
+          if (!valueTypeId) return isTable ? "array" : "string";
+          return dataTypeMap[valueTypeId] || (isTable ? "array" : "string");
+        };
 
         if (columnType.toLowerCase() === "table") {
           // Handle table type entries
@@ -802,11 +896,17 @@ const PromptResultTable = () => {
 
           // Assign promptOrder to parent and increment for each child
           let parentOrder = order++;
+
+          // Split value types for table children
+          const childValueTypes = valueType
+            ? valueType.split(",").map((vt) => vt.trim())
+            : [];
+
           // eslint-disable-next-line no-loop-func
           const children = columnParts.slice(1).map((col, idx) => ({
             prompt: handleQuotes(promptParts[idx + 1] || ""),
             column: col,
-            dataType: "string",
+            dataType: getDataType(childValueTypes[idx + 1]), // Use child's value type
             isMandatory: true,
             showIcon: false,
             promptOrder: order++, // Unique order for each child
@@ -815,7 +915,7 @@ const PromptResultTable = () => {
           parsedItems.push({
             prompt: mainPrompt,
             column: mainColumn,
-            dataType: "array",
+            dataType: getDataType(childValueTypes[0], true), // Use parent's value type, default to array
             isMandatory: true,
             showIcon: false,
             children,
@@ -827,7 +927,7 @@ const PromptResultTable = () => {
           parsedItems.push({
             prompt,
             column: dbColumn,
-            dataType: "string",
+            dataType: getDataType(valueType), // Use value_type or default to "string"
             isMandatory: true,
             showIcon: false,
             children: [],
@@ -844,7 +944,6 @@ const PromptResultTable = () => {
       toast.error(`Error parsing SQL file: ${error.message}`);
     }
   };
-
   const handleDelete = (fileName) => {
     // Using functional update for setFiles to ensure the state is updated correctly
     setFiles((prevFiles) => prevFiles.filter((file) => file.name !== fileName)); // Remove the file from the
