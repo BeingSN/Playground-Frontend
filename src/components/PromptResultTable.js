@@ -78,6 +78,8 @@ const PromptResultTable = () => {
   const { selectedService, setSelectedService } =
     useContext(GlobalStateContext);
 
+  console.log("service", selectedService);
+
   const { secondaryFiles } = useContext(GlobalStateContext);
 
   console.log(authToken);
@@ -227,10 +229,21 @@ const PromptResultTable = () => {
   }, [traceIdsState, baseUrl, apiKey, setTraceIdResponse, setTraceIds]);
 
   useEffect(() => {
+    const needsSingleQuotes = selectedService === "vision_quest;minicmp2_6";
+
+    const formatPrompt = (text) => {
+      if (needsSingleQuotes) {
+        return text; // Keep single quotes as they are for vision_quest;minicmp2_6
+      } else {
+        return text.replace(/'/g, ""); // Remove all single quotes for other services
+      }
+    };
+
     const defaultItems = [
       {
-        prompt:
-          "Extract the vendor name from the invoice. It is typically located at the top of the document, near the logo.",
+        prompt: formatPrompt(
+          "Extract the vendor name from the invoice. It is typically located at the top of the document, near the logo."
+        ),
         column: "vendor_name",
         showIcon: false,
         children: [],
@@ -240,8 +253,9 @@ const PromptResultTable = () => {
         isMandatory: true,
       },
       {
-        prompt:
-          "Extract the invoice number from the invoice. Look for the number immediately following or near labels such as 'Invoice #,' or 'Invoice'.",
+        prompt: formatPrompt(
+          "Extract the invoice number from the invoice. Look for the number immediately following or near labels such as 'Invoice #,' or 'Invoice'."
+        ),
         column: "invoice_number",
         showIcon: false,
         children: [],
@@ -251,7 +265,7 @@ const PromptResultTable = () => {
         isMandatory: true,
       },
       {
-        prompt: "Extract the 'invoice date'.",
+        prompt: formatPrompt("Extract the 'invoice date'."),
         column: "invoice_date",
         showIcon: false,
         children: [],
@@ -261,7 +275,7 @@ const PromptResultTable = () => {
         isMandatory: true,
       },
       {
-        prompt: "What is 'Bill To address'?",
+        prompt: formatPrompt("What is 'Bill To address'?"),
         column: "bill_to_address",
         showIcon: false,
         children: [],
@@ -271,7 +285,7 @@ const PromptResultTable = () => {
         isMandatory: true,
       },
       {
-        prompt: "What is 'Total'?",
+        prompt: formatPrompt("What is 'Total'?"),
         column: "amount",
         showIcon: false,
         children: [],
@@ -281,12 +295,12 @@ const PromptResultTable = () => {
         isMandatory: true,
       },
       {
-        prompt: "Extract 'items' from items table.",
+        prompt: formatPrompt("Extract 'items' from items table."),
         column: "items_table",
         showIcon: false,
         children: [
           {
-            prompt: "What is 'description'?",
+            prompt: formatPrompt("What is 'description'?"),
             column: "description",
             showIcon: false,
             promptOrder: 7,
@@ -294,7 +308,7 @@ const PromptResultTable = () => {
             isMandatory: true,
           },
           {
-            prompt: "What is 'item_amount'?",
+            prompt: formatPrompt("What is 'item_amount'?"),
             column: "item_amount",
             showIcon: false,
             promptOrder: 8,
@@ -302,7 +316,7 @@ const PromptResultTable = () => {
             isMandatory: true,
           },
           {
-            prompt: "What is 'unit_price' of each item?",
+            prompt: formatPrompt("What is 'unit_price' of each item?"),
             column: "unit_price",
             showIcon: false,
             promptOrder: 9,
@@ -318,7 +332,7 @@ const PromptResultTable = () => {
     ];
 
     setItems(defaultItems);
-  }, []);
+  }, [selectedService]); // Added selectedService to dependency array
 
   const uploadedFiles = useSelector((state) => {
     return state?.file?.files;
