@@ -268,7 +268,7 @@ const ParentTableSqlGenerator = ({
       const sanitizedColumn = sanitizeColumnName(queryItem.column);
       const columnType = queryItem.isTablePrompt ? "table" : "common";
       const promptOrder = queryItem.promptOrder || 1;
-      const nameValue = escapeQuotes(queryItem.name || "");
+      const parentNameValue = escapeQuotes(queryItem.name || "");
 
       // Handle metadata column with JSON that contains system_prompt
       if (
@@ -324,6 +324,9 @@ const ParentTableSqlGenerator = ({
         const childMandatoryValues = queryItem.children
           .map((child) => (child.isMandatory ? "true" : "false"))
           .join(",");
+        const childNames = queryItem.children
+          .map((child) => escapeQuotes(child.name || ""))
+          .join(", ");
 
         const combinedPromptOrders = `${promptOrder}`;
         const combinedValueTypes = [parentValueType, childValueTypes]
@@ -340,12 +343,16 @@ const ParentTableSqlGenerator = ({
           ? `${systemPrompt} | ${sanitizedPrompt} | ${childPrompts}`
           : `${sanitizedPrompt} | ${childPrompts}`;
 
+        const fullName = [parentNameValue, childNames]
+          .filter(Boolean)
+          .join(", ");
+
         const tableQuery = `INSERT INTO llm_parser_prompt (
           id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order, name
         ) VALUES (
           NULL, '${fullPrompt}', '${sanitizedColumn}, ${childColumns}', '${columnType}', '${escapeQuotes(
           formData.parser_id
-        )}', NOW(), NOW(), '${combinedValueTypes}', '${combinedMandatoryValues}', '${combinedPromptOrders}', '${nameValue}'
+        )}', NOW(), NOW(), '${combinedValueTypes}', '${combinedMandatoryValues}', '${combinedPromptOrders}', '${fullName}'
         );`;
 
         sqlQueries.push(tableQuery);
@@ -364,7 +371,7 @@ const ParentTableSqlGenerator = ({
         ) VALUES (
           NULL, '${fullPrompt}', '${sanitizedColumn}', '${columnType}', '${escapeQuotes(
           formData.parser_id
-        )}', NOW(), NOW(), '${valueType}', '${mandatoryValue}', ${promptOrder}, '${nameValue}'
+        )}', NOW(), NOW(), '${valueType}', '${mandatoryValue}', ${promptOrder}, '${parentNameValue}'
         );`;
 
         sqlQueries.push(query);
