@@ -31,6 +31,7 @@ const PromptResultTable = () => {
   //   {
   //     prompt: "",
   //     column: "",
+  //     name: "",
   //     showIcon: false,
   //     children: [],
   //     isTablePrompt: false, // Flag to mark this as a table prompt
@@ -245,6 +246,7 @@ const PromptResultTable = () => {
           "Extract the vendor name from the invoice. It is typically located at the top of the document, near the logo."
         ),
         column: "vendor_name",
+        name: "vendor_name",
         showIcon: false,
         children: [],
         isTablePrompt: false,
@@ -257,6 +259,7 @@ const PromptResultTable = () => {
           "Extract the invoice number from the invoice. Look for the number immediately following or near labels such as 'Invoice #,' or 'Invoice'."
         ),
         column: "invoice_number",
+        name: "invoice_number",
         showIcon: false,
         children: [],
         isTablePrompt: false,
@@ -267,6 +270,7 @@ const PromptResultTable = () => {
       {
         prompt: formatPrompt("Extract the 'invoice date'."),
         column: "invoice_date",
+        name: "invoice_date",
         showIcon: false,
         children: [],
         isTablePrompt: false,
@@ -277,6 +281,7 @@ const PromptResultTable = () => {
       {
         prompt: formatPrompt("What is 'Bill To address'?"),
         column: "bill_to_address",
+        name: "bill_to_address",
         showIcon: false,
         children: [],
         isTablePrompt: false,
@@ -287,6 +292,7 @@ const PromptResultTable = () => {
       {
         prompt: formatPrompt("What is 'Total'?"),
         column: "amount",
+        name: "amount",
         showIcon: false,
         children: [],
         isTablePrompt: false,
@@ -297,11 +303,13 @@ const PromptResultTable = () => {
       {
         prompt: formatPrompt("Extract 'items' from items table."),
         column: "items_table",
+        name: "items_table",
         showIcon: false,
         children: [
           {
             prompt: formatPrompt("What is 'description'?"),
             column: "description",
+            name: "description",
             showIcon: false,
             promptOrder: 7,
             dataType: "string",
@@ -310,6 +318,7 @@ const PromptResultTable = () => {
           {
             prompt: formatPrompt("What is 'item_amount'?"),
             column: "item_amount",
+            name: "item_amount",
             showIcon: false,
             promptOrder: 8,
             dataType: "string",
@@ -318,6 +327,7 @@ const PromptResultTable = () => {
           {
             prompt: formatPrompt("What is 'unit_price' of each item?"),
             column: "unit_price",
+            name: "unit_price",
             showIcon: false,
             promptOrder: 9,
             dataType: "string",
@@ -409,6 +419,185 @@ const PromptResultTable = () => {
     setItems(updatedItems);
   };
 
+  // const handleSubmit = async () => {
+  //   const traceIdsList = [];
+
+  //   // Validation for items
+  //   for (const item of items) {
+  //     if (!item.prompt || !item.column) {
+  //       toast.error("Please fill the prompt and column before executing.", {
+  //         className: "bg-red-100 text-red-600",
+  //         position: "top-right",
+  //         autoClose: 3000,
+  //         theme: "colored",
+  //         icon: "🚨",
+  //       });
+  //       return;
+  //     }
+  //   }
+
+  //   // Validation for uploaded files
+  //   if (!uploadedFiles || uploadedFiles.length === 0) {
+  //     toast.error("Please upload at least one file before executing.", {
+  //       className: "bg-red-100 text-red-600",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "🚨",
+  //     });
+  //     return;
+  //   }
+
+  //   try {
+  //     setLoading(true);
+  //     const limit = pLimit(5); // Limit to 5 concurrent requests
+
+  //     const uploadPromises = uploadedFiles.map((file) =>
+  //       limit(async () => {
+  //         if (!(file instanceof File)) {
+  //           console.error("The file object is not a valid File instance");
+  //           return;
+  //         }
+
+  //         // Create system prompt object matching the curl example structure
+  //         const systemPromptObj = systemPrompt.trim()
+  //           ? {
+  //               [selectedService === "vision_quest;minicmp2_6"
+  //                 ? "vision_quest;minicmp2_6"
+  //                 : "reducto"]: {
+  //                 system_prompt: systemPrompt,
+  //               },
+  //               options: "json string object",
+  //               advance_options: "json advance options",
+  //               experimental_options: "These are experimental options",
+  //               array_extract: "Json array extract",
+  //             }
+  //           : null;
+
+  //         const payload = {
+  //           Queries: [
+  //             ...(systemPromptObj
+  //               ? [
+  //                   {
+  //                     Text: JSON.stringify(systemPromptObj),
+  //                     Alias: "metadata",
+  //                   },
+  //                 ]
+  //               : []),
+  //             ...items.map((item) => {
+  //               if (item.isTablePrompt) {
+  //                 return {
+  //                   Table: {
+  //                     query: {
+  //                       Text: item.prompt,
+  //                       Alias: item.column,
+  //                       IsRequired: item.isMandatory === true,
+  //                       Type: item.dataType || "string",
+  //                     },
+  //                     queries: item.children.map((child) => ({
+  //                       Text: child.prompt,
+  //                       Alias: child.column,
+  //                       IsRequired: child.isMandatory === true,
+  //                       Type: child.dataType || "string",
+  //                     })),
+  //                   },
+  //                 };
+  //               } else {
+  //                 return {
+  //                   Text: item.prompt,
+  //                   Alias: item.column,
+  //                   IsRequired: item.isMandatory === true,
+  //                   Type: item.dataType || "string",
+  //                 };
+  //               }
+  //             }),
+  //           ],
+  //         };
+
+  //         // Create FormData for file and payload
+  //         const formData = new FormData();
+
+  //         // Append primary file
+  //         formData.append("files", file);
+
+  //         // Append query payload
+  //         formData.append("query", JSON.stringify(payload));
+  //         formData.append("tags", JSON.stringify(["playground", "qna"]));
+  //         formData.append("service_type", selectedService);
+
+  //         // Handle secondary files as binary data
+  //         if (secondaryFiles && secondaryFiles.length > 0) {
+  //           secondaryFiles.forEach((secondaryFile) => {
+  //             if (secondaryFile instanceof File) {
+  //               formData.append("example_files", secondaryFile);
+  //             }
+  //           });
+  //         }
+
+  //         // Log the content of FormData for debugging
+  //         for (let pair of formData.entries()) {
+  //           console.log(
+  //             `${pair[0]}: ${
+  //               pair[1] instanceof File ? "File: " + pair[1].name : pair[1]
+  //             }`
+  //           );
+  //         }
+
+  //         // Determine the correct API URL
+  //         const apiUrl =
+  //           baseUrl?.trim() && baseUrl !== "" // If user typed something
+  //             ? `${baseUrl.trim()}/v1/llm/qna/async` // Append "/llm/qna/async" if URL is typed
+  //             : ENDPOINTS.QNA_ASYNC; // Default to the endpoint from your configuration if not typed
+
+  //         // Make API call with the selected URL
+  //         try {
+  //           const response = await axios.post(apiUrl, formData, {
+  //             headers: {
+  //               Authorization: `Bearer ${
+  //                 apiKey?.trim()
+  //                   ? apiKey.trim()
+  //                   : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+  //               }`,
+  //               "Content-Type": "multipart/form-data",
+  //             },
+  //           });
+
+  //           const result = response.data;
+  //           if (result && result.trace_id) {
+  //             traceIdsList.push(result.trace_id);
+  //           }
+  //           console.log(`Success for file ${file.name}:`, result);
+  //         } catch (error) {
+  //           console.log("error", error.response.data.error);
+  //           console.error(`Error for file ${file.name}:`, error.message);
+  //           toast.error(`${error.response.data.error}`, {
+  //             className: "bg-red-100 text-red-600",
+  //             position: "top-right",
+  //             autoClose: 3000,
+  //             theme: "colored",
+  //             icon: "🚨",
+  //           });
+  //         }
+  //       })
+  //     );
+
+  //     await Promise.allSettled(uploadPromises);
+  //     setTraceIds((prevState) => [...prevState, ...traceIdsList]);
+  //     console.log("All trace IDs:", traceIdsList);
+  //   } catch (error) {
+  //     console.error("Unexpected error:", error);
+  //     toast.error("An unexpected error occurred. Please try again.", {
+  //       className: "bg-red-100 text-red-600",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "🚨",
+  //     });
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
+
   const handleSubmit = async () => {
     const traceIdsList = [];
 
@@ -449,7 +638,6 @@ const PromptResultTable = () => {
             return;
           }
 
-          // Create system prompt object matching the curl example structure
           const systemPromptObj = systemPrompt.trim()
             ? {
                 [selectedService === "vision_quest;minicmp2_6"
@@ -475,47 +663,40 @@ const PromptResultTable = () => {
                   ]
                 : []),
               ...items.map((item) => {
+                const commonQueryProps = {
+                  Text: item.prompt,
+                  Alias: item.column,
+                  IsRequired: item.isMandatory === true,
+                  Type: item.dataType || "string",
+                  key: item.name, // ✅ Add `key` field
+                };
+
                 if (item.isTablePrompt) {
                   return {
                     Table: {
-                      query: {
-                        Text: item.prompt,
-                        Alias: item.column,
-                        IsRequired: item.isMandatory === true,
-                        Type: item.dataType || "string",
-                      },
+                      query: commonQueryProps,
                       queries: item.children.map((child) => ({
                         Text: child.prompt,
                         Alias: child.column,
                         IsRequired: child.isMandatory === true,
                         Type: child.dataType || "string",
+                        key: child.name, // ✅ Add `key` for children
                       })),
                     },
                   };
                 } else {
-                  return {
-                    Text: item.prompt,
-                    Alias: item.column,
-                    IsRequired: item.isMandatory === true,
-                    Type: item.dataType || "string",
-                  };
+                  return commonQueryProps;
                 }
               }),
             ],
           };
 
-          // Create FormData for file and payload
           const formData = new FormData();
-
-          // Append primary file
           formData.append("files", file);
-
-          // Append query payload
           formData.append("query", JSON.stringify(payload));
           formData.append("tags", JSON.stringify(["playground", "qna"]));
           formData.append("service_type", selectedService);
 
-          // Handle secondary files as binary data
           if (secondaryFiles && secondaryFiles.length > 0) {
             secondaryFiles.forEach((secondaryFile) => {
               if (secondaryFile instanceof File) {
@@ -524,7 +705,6 @@ const PromptResultTable = () => {
             });
           }
 
-          // Log the content of FormData for debugging
           for (let pair of formData.entries()) {
             console.log(
               `${pair[0]}: ${
@@ -533,13 +713,11 @@ const PromptResultTable = () => {
             );
           }
 
-          // Determine the correct API URL
           const apiUrl =
-            baseUrl?.trim() && baseUrl !== "" // If user typed something
-              ? `${baseUrl.trim()}/v1/llm/qna/async` // Append "/llm/qna/async" if URL is typed
-              : ENDPOINTS.QNA_ASYNC; // Default to the endpoint from your configuration if not typed
+            baseUrl?.trim() && baseUrl !== ""
+              ? `${baseUrl.trim()}/v1/llm/qna/async`
+              : ENDPOINTS.QNA_ASYNC;
 
-          // Make API call with the selected URL
           try {
             const response = await axios.post(apiUrl, formData, {
               headers: {
@@ -1123,277 +1301,6 @@ const PromptResultTable = () => {
   // handleCreateParsers
   // -------------------------------------------------------------
 
-  // const handleCreateParsers = async (itemState) => {
-
-  //   if (!parserId || !parserId.trim()) {
-  //     toast.error(
-  //       "Parser ID is missing. Please create/select a parser first.",
-  //       {
-  //         className: "bg-red-100 text-red-600",
-  //         position: "top-right",
-  //         autoClose: 3000,
-  //         theme: "colored",
-  //         icon: "🚨",
-  //       }
-  //     );
-  //     return;
-  //   }
-
-  //   if (!itemState || itemState.length === 0) {
-  //     toast.error("No prompts available. Please add at least one prompt.", {
-  //       className: "bg-red-100 text-red-600",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "🚨",
-  //     });
-  //     return;
-  //   }
-
-  //   const payload = {
-  //     prompts: itemState.map((item) => {
-  //       if (item.isTablePrompt) {
-  //         const combinedPrompt = [
-  //           item.prompt,
-  //           ...item.children.map((c) => c.prompt),
-  //         ].join(" | ");
-
-  //         const combinedDbColumn = [
-  //           item.column,
-  //           ...item.children.map((c) => c.column),
-  //         ].join(", ");
-
-  //         const valueTypeList = [
-  //           item.dataType || "text",
-  //           ...item.children.map((c) => c.dataType || "text"),
-  //         ].join(", ");
-
-  //         const mandatoryList = [
-  //           item.isMandatory ? "true" : "false",
-  //           ...item.children.map((c) => (c.isMandatory ? "true" : "false")),
-  //         ].join(", ");
-
-  //         const promptOrderList = [
-  //           item.promptOrder,
-  //           ...item.children.map((c) => c.promptOrder),
-  //         ].join(", ");
-
-  //         return {
-  //           prompt: combinedPrompt,
-  //           db_column: combinedDbColumn,
-  //           column_type: "table",
-  //           parser_id: parserId,
-  //           value_type: valueTypeList,
-  //           mandatory_value: mandatoryList,
-  //           prompt_order: promptOrderList,
-  //         };
-  //       }
-
-  //       return {
-  //         prompt: item.prompt,
-  //         db_column: item.column,
-  //         column_type: "common",
-  //         parser_id: parserId,
-  //         value_type: item.dataType || "text",
-  //         mandatory_value: item.isMandatory ? "true" : "false",
-  //         prompt_order: item.promptOrder,
-  //       };
-  //     }),
-  //   };
-
-  //   console.log("Item payload:", payload);
-
-  //   try {
-  //     setIsSubmitting(true);
-
-  //     const response = await fetch(
-  //       `${
-  //         window._env_?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
-  //         process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT
-  //       }/insert-prompts`,
-  //       {
-  //         method: "POST",
-  //         headers: { "Content-Type": "application/json" },
-  //         body: JSON.stringify(payload),
-  //       }
-  //     );
-
-  //     if (!response.ok) {
-  //       throw new Error("Failed to insert prompts");
-  //     }
-
-  //     const responseData = await response.json();
-  //     console.log("Prompts inserted successfully:", responseData);
-
-  //     toast.success("Prompts inserted successfully!", {
-  //       className: "bg-green-100 text-green-600",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "✅",
-  //     });
-
-  //     setItemState([]);
-  //     setparserIdModal(false);
-  //   } catch (err) {
-  //     console.error("Error inserting prompts:", err);
-  //     toast.error("Error inserting prompts. Please try again.", {
-  //       className: "bg-red-100 text-red-600",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "🚨",
-  //     });
-  //   } finally {
-  //     setIsSubmitting(false);
-  //   }
-  // };
-
-  // const handleCreateParsers = async (itemState) => {
-  //   if (!parserId || !parserId.trim()) {
-  //     toast.error(
-  //       "Parser ID is missing. Please create/select a parser first.",
-  //       {
-  //         className: "bg-red-100 text-red-600",
-  //         position: "top-right",
-  //         autoClose: 3000,
-  //         theme: "colored",
-  //         icon: "🚨",
-  //       }
-  //     );
-  //     return;
-  //   }
-
-  //   if (!itemState || itemState.length === 0) {
-  //     toast.error("No prompts available. Please add at least one prompt.", {
-  //       className: "bg-red-100 text-red-600",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "🚨",
-  //     });
-  //     return;
-  //   }
-
-  //   // Merge system prompt into metadata JSON if needed
-  //   const mergedItems = itemState.map((item) => {
-  //     if (
-  //       item.column === "metadata" &&
-  //       item.prompt &&
-  //       item.prompt.trim().startsWith("{") &&
-  //       systemPrompt.trim()
-  //     ) {
-  //       try {
-  //         const metadataJson = JSON.parse(item.prompt);
-  //         metadataJson.system_prompt = systemPrompt; // If multiple, join with '\n'
-  //         return {
-  //           ...item,
-  //           prompt: JSON.stringify(metadataJson),
-  //         };
-  //       } catch (e) {
-  //         // If JSON parsing fails, fallback to original item
-  //         return item;
-  //       }
-  //     }
-  //     return item;
-  //   });
-
-  //   const payload = {
-  //     prompts: mergedItems.map((item) => {
-  //       if (item.isTablePrompt) {
-  //         const combinedPrompt = [
-  //           item.prompt,
-  //           ...item.children.map((c) => c.prompt),
-  //         ].join(" | ");
-
-  //         const combinedDbColumn = [
-  //           item.column,
-  //           ...item.children.map((c) => c.column),
-  //         ].join(", ");
-
-  //         const valueTypeList = [
-  //           item.dataType || "text",
-  //           ...item.children.map((c) => c.dataType || "text"),
-  //         ].join(", ");
-
-  //         const mandatoryList = [
-  //           item.isMandatory ? "true" : "false",
-  //           ...item.children.map((c) => (c.isMandatory ? "true" : "false")),
-  //         ].join(", ");
-
-  //         const promptOrderList = item.promptOrder; // ✅ Only the parent promptOrder
-
-  //         return {
-  //           prompt: combinedPrompt,
-  //           db_column: combinedDbColumn,
-  //           column_type: "table",
-  //           parser_id: parserId,
-  //           value_type: valueTypeList,
-  //           mandatory_value: mandatoryList,
-  //           prompt_order: promptOrderList, // ✅ Only parent
-  //         };
-  //       }
-
-  //       return {
-  //         prompt: item.prompt,
-  //         db_column: item.column,
-  //         column_type: "common",
-  //         parser_id: parserId,
-  //         value_type: item.dataType || "text",
-  //         mandatory_value: item.isMandatory ? "true" : "false",
-  //         prompt_order: item.promptOrder,
-  //       };
-  //     }),
-  //   };
-
-  //   console.log("Item payload:", payload);
-
-  //   try {
-  //     setIsSubmitting(true);
-
-  //     const response = await fetch(
-  //       `${
-  //         window._env_?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
-  //         process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT
-  //       }/insert-prompts`,
-  //       {
-  //         method: "POST",
-  //         headers: { "Content-Type": "application/json" },
-  //         body: JSON.stringify(payload),
-  //       }
-  //     );
-
-  //     if (!response.ok) {
-  //       throw new Error("Failed to insert prompts");
-  //     }
-
-  //     const responseData = await response.json();
-  //     console.log("Prompts inserted successfully:", responseData);
-
-  //     toast.success("Prompts inserted successfully!", {
-  //       className: "bg-green-100 text-green-600",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "✅",
-  //     });
-
-  //     setItemState([]);
-  //     setparserIdModal(false);
-  //   } catch (err) {
-  //     console.error("Error inserting prompts:", err);
-  //     toast.error("Error inserting prompts. Please try again.", {
-  //       className: "bg-red-100 text-red-600",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "🚨",
-  //     });
-  //   } finally {
-  //     setIsSubmitting(false);
-  //   }
-  // };
-
   const handleCreateParsers = async (itemState) => {
     if (!parserId || !parserId.trim()) {
       toast.error(
@@ -1420,7 +1327,6 @@ const PromptResultTable = () => {
       return;
     }
 
-    // Merge system prompt into metadata JSON if needed
     const mergedItems = itemState.map((item) => {
       if (
         item.column === "metadata" &&
@@ -1431,13 +1337,11 @@ const PromptResultTable = () => {
       ) {
         try {
           const metadataJson = JSON.parse(item.prompt);
-
-          // Split system prompt by newlines first, then handle any existing pipes
           const prompts = systemPrompt
-            .replace(/\|/g, "\n") // Convert existing pipes to newlines first
-            .split("\n") // Then split by newlines
+            .replace(/\|/g, "\n")
+            .split("\n")
             .map((prompt) => prompt.trim())
-            .filter((prompt) => prompt); // Remove empty parts
+            .filter((prompt) => prompt);
 
           metadataJson.system_prompt = prompts.join(" | ");
 
@@ -1446,7 +1350,6 @@ const PromptResultTable = () => {
             prompt: JSON.stringify(metadataJson),
           };
         } catch (e) {
-          // If JSON parsing fails, fallback to original item
           return item;
         }
       }
@@ -1476,7 +1379,10 @@ const PromptResultTable = () => {
             ...item.children.map((c) => (c.isMandatory ? "true" : "false")),
           ].join(", ");
 
-          const promptOrderList = item.promptOrder;
+          const nameList = [
+            item.name,
+            ...item.children.map((c) => c.name),
+          ].join(", ");
 
           return {
             prompt: combinedPrompt,
@@ -1485,7 +1391,8 @@ const PromptResultTable = () => {
             parser_id: parserId,
             value_type: valueTypeList,
             mandatory_value: mandatoryList,
-            prompt_order: promptOrderList,
+            name: nameList, // ✅ Add combined name for table prompt
+            prompt_order: item.promptOrder,
           };
         }
 
@@ -1496,6 +1403,7 @@ const PromptResultTable = () => {
           parser_id: parserId,
           value_type: item.dataType || "text",
           mandatory_value: item.isMandatory ? "true" : "false",
+          name: item.name, // ✅ Add name for non-table prompt
           prompt_order: item.promptOrder,
         };
       }),
@@ -1548,6 +1456,7 @@ const PromptResultTable = () => {
       setIsSubmitting(false);
     }
   };
+
   // -------------------------------------------------------------
   const [parserIdModal, setparserIdModal] = useState(false);
 
@@ -1659,7 +1568,8 @@ const PromptResultTable = () => {
                       <tr className="bg-gray-200">
                         <th className="w-10 hidden md:table-cell"></th>
                         <th className="p-2 md:p-4">Prompt</th>
-                        <th className="p-2 md:p-4">Column</th>
+                        <th className="p-2 md:p-4">Db Column</th>
+                        <th className="p-2 md:p-4">Name</th>
                         <th className="p-2 md:p-4">Data Type</th>
                         <th className="p-2 md:p-4">Required</th>
                         <th className="p-2 md:p-4">Prompt Order</th>
@@ -1672,7 +1582,7 @@ const PromptResultTable = () => {
                             (index === 0 ||
                               !items[index - 1]?.isTablePrompt) && (
                               <tr>
-                                <td colSpan="5">
+                                <td colSpan="7">
                                   <hr className="border-t-4 border-gray-500 w-1/2 mx-auto my-6 rounded" />
                                 </td>
                               </tr>
@@ -1741,8 +1651,28 @@ const PromptResultTable = () => {
                                     className="border border-gray-300 p-2 w-full rounded text-sm md:text-base"
                                     placeholder={
                                       item.isTablePrompt
-                                        ? "Enter Table Column"
-                                        : "Enter Column"
+                                        ? "Enter Table Name"
+                                        : "Enter Name"
+                                    }
+                                  />
+                                </td>
+
+                                <td className="px-2 md:px-4 py-2 md:py-3">
+                                  <textarea
+                                    type="text"
+                                    value={item.name}
+                                    onChange={(e) =>
+                                      handleInputChange(
+                                        index,
+                                        "name",
+                                        e.target.value
+                                      )
+                                    }
+                                    className="border border-gray-300 p-2 w-full rounded text-sm md:text-base"
+                                    placeholder={
+                                      item.isTablePrompt
+                                        ? "Enter Table column"
+                                        : "Enter column"
                                     }
                                   />
                                 </td>
@@ -1891,6 +1821,21 @@ const PromptResultTable = () => {
                                                     handleInputChange(
                                                       index,
                                                       "column",
+                                                      e.target.value,
+                                                      true,
+                                                      childIndex
+                                                    )
+                                                  }
+                                                  className="border border-gray-300 p-2 flex-1 rounded"
+                                                  placeholder="Enter Child Column"
+                                                />
+                                                <textarea
+                                                  type="text"
+                                                  value={child.name}
+                                                  onChange={(e) =>
+                                                    handleInputChange(
+                                                      index,
+                                                      "name",
                                                       e.target.value,
                                                       true,
                                                       childIndex

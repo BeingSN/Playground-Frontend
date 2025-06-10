@@ -149,15 +149,48 @@ const ParentTableSqlGenerator = ({
     let sqlQueries = [];
 
     // const generateQueryForItem = (queryItem) => {
-    //   const sanitizedPrompt = escapeQuotes(queryItem.prompt);
+    //   let sanitizedPrompt = escapeQuotes(queryItem.prompt);
     //   const sanitizedColumn = sanitizeColumnName(queryItem.column);
     //   const columnType = queryItem.isTablePrompt ? "table" : "common";
     //   const promptOrder = queryItem.promptOrder || 1;
 
-    //   // Get system prompt from formData or queryItem
-    //   const systemPrompt = escapeQuotes(
-    //     formData.systemPrompt || queryItem.systemPrompt || ""
-    //   );
+    //   // Handle metadata column with JSON that contains system_prompt
+    //   if (
+    //     queryItem.column === "metadata" &&
+    //     queryItem.prompt &&
+    //     queryItem.prompt.trim().startsWith("{")
+    //   ) {
+    //     try {
+    //       const metadataJson = JSON.parse(queryItem.prompt);
+    //       if (metadataJson.system_prompt) {
+    //         // Process system_prompt inside metadata JSON
+    //         // Split by newlines first, then handle any existing pipes
+    //         const prompts = metadataJson.system_prompt
+    //           .replace(/\|/g, "\n") // Convert existing pipes to newlines first
+    //           .split("\n") // Then split by newlines
+    //           .map((prompt) => prompt.trim())
+    //           .filter((prompt) => prompt); // Remove empty parts
+
+    //         metadataJson.system_prompt = prompts.join(" | ");
+    //         sanitizedPrompt = escapeQuotes(JSON.stringify(metadataJson));
+    //       }
+    //     } catch (e) {
+    //       // If JSON parsing fails, keep original prompt
+    //     }
+    //   }
+
+    //   // Get system prompt from formData or queryItem and handle pipes
+    //   let systemPrompt = formData.systemPrompt || queryItem.systemPrompt || "";
+    //   if (systemPrompt) {
+    //     // Split system prompt by newlines first, then handle any existing pipes
+    //     const prompts = systemPrompt
+    //       .replace(/\|/g, "\n") // Convert existing pipes to newlines first
+    //       .split("\n") // Then split by newlines
+    //       .map((prompt) => prompt.trim())
+    //       .filter((prompt) => prompt); // Remove empty parts
+
+    //     systemPrompt = escapeQuotes(prompts.join(" | "));
+    //   }
 
     //   if (
     //     queryItem.isTablePrompt &&
@@ -212,10 +245,11 @@ const ParentTableSqlGenerator = ({
     //     const valueType = escapeQuotes(queryItem.dataType || "string");
     //     const mandatoryValue = queryItem.isMandatory ? "true" : "false";
 
-    //     // Combine system prompt with user prompt
-    //     const fullPrompt = systemPrompt
-    //       ? `${systemPrompt} | ${sanitizedPrompt}`
-    //       : sanitizedPrompt;
+    //     // Combine system prompt with user prompt (only if not metadata column)
+    //     const fullPrompt =
+    //       systemPrompt && queryItem.column !== "metadata"
+    //         ? `${systemPrompt} | ${sanitizedPrompt}`
+    //         : sanitizedPrompt;
 
     //     const query = `INSERT INTO llm_parser_prompt (
     //       id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order
@@ -234,6 +268,7 @@ const ParentTableSqlGenerator = ({
       const sanitizedColumn = sanitizeColumnName(queryItem.column);
       const columnType = queryItem.isTablePrompt ? "table" : "common";
       const promptOrder = queryItem.promptOrder || 1;
+      const nameValue = escapeQuotes(queryItem.name || "");
 
       // Handle metadata column with JSON that contains system_prompt
       if (
@@ -244,31 +279,27 @@ const ParentTableSqlGenerator = ({
         try {
           const metadataJson = JSON.parse(queryItem.prompt);
           if (metadataJson.system_prompt) {
-            // Process system_prompt inside metadata JSON
-            // Split by newlines first, then handle any existing pipes
             const prompts = metadataJson.system_prompt
-              .replace(/\|/g, "\n") // Convert existing pipes to newlines first
-              .split("\n") // Then split by newlines
+              .replace(/\|/g, "\n")
+              .split("\n")
               .map((prompt) => prompt.trim())
-              .filter((prompt) => prompt); // Remove empty parts
+              .filter((prompt) => prompt);
 
             metadataJson.system_prompt = prompts.join(" | ");
             sanitizedPrompt = escapeQuotes(JSON.stringify(metadataJson));
           }
         } catch (e) {
-          // If JSON parsing fails, keep original prompt
+          // keep original prompt if JSON parse fails
         }
       }
 
-      // Get system prompt from formData or queryItem and handle pipes
       let systemPrompt = formData.systemPrompt || queryItem.systemPrompt || "";
       if (systemPrompt) {
-        // Split system prompt by newlines first, then handle any existing pipes
         const prompts = systemPrompt
-          .replace(/\|/g, "\n") // Convert existing pipes to newlines first
-          .split("\n") // Then split by newlines
+          .replace(/\|/g, "\n")
+          .split("\n")
           .map((prompt) => prompt.trim())
-          .filter((prompt) => prompt); // Remove empty parts
+          .filter((prompt) => prompt);
 
         systemPrompt = escapeQuotes(prompts.join(" | "));
       }
@@ -294,9 +325,7 @@ const ParentTableSqlGenerator = ({
           .map((child) => (child.isMandatory ? "true" : "false"))
           .join(",");
 
-        // ✅ Only use parent's promptOrder
         const combinedPromptOrders = `${promptOrder}`;
-
         const combinedValueTypes = [parentValueType, childValueTypes]
           .filter(Boolean)
           .join(",");
@@ -307,17 +336,16 @@ const ParentTableSqlGenerator = ({
           .filter(Boolean)
           .join(",");
 
-        // Combine system prompt with user prompts
         const fullPrompt = systemPrompt
           ? `${systemPrompt} | ${sanitizedPrompt} | ${childPrompts}`
           : `${sanitizedPrompt} | ${childPrompts}`;
 
         const tableQuery = `INSERT INTO llm_parser_prompt (
-          id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order
+          id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order, name
         ) VALUES (
           NULL, '${fullPrompt}', '${sanitizedColumn}, ${childColumns}', '${columnType}', '${escapeQuotes(
           formData.parser_id
-        )}', NOW(), NOW(), '${combinedValueTypes}', '${combinedMandatoryValues}', '${combinedPromptOrders}'
+        )}', NOW(), NOW(), '${combinedValueTypes}', '${combinedMandatoryValues}', '${combinedPromptOrders}', '${nameValue}'
         );`;
 
         sqlQueries.push(tableQuery);
@@ -326,18 +354,17 @@ const ParentTableSqlGenerator = ({
         const valueType = escapeQuotes(queryItem.dataType || "string");
         const mandatoryValue = queryItem.isMandatory ? "true" : "false";
 
-        // Combine system prompt with user prompt (only if not metadata column)
         const fullPrompt =
           systemPrompt && queryItem.column !== "metadata"
             ? `${systemPrompt} | ${sanitizedPrompt}`
             : sanitizedPrompt;
 
         const query = `INSERT INTO llm_parser_prompt (
-          id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order
+          id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order, name
         ) VALUES (
           NULL, '${fullPrompt}', '${sanitizedColumn}', '${columnType}', '${escapeQuotes(
           formData.parser_id
-        )}', NOW(), NOW(), '${valueType}', '${mandatoryValue}', ${promptOrder}
+        )}', NOW(), NOW(), '${valueType}', '${mandatoryValue}', ${promptOrder}, '${nameValue}'
         );`;
 
         sqlQueries.push(query);
