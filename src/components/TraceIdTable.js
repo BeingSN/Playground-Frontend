@@ -363,6 +363,163 @@ const TraceIdTable = ({
 
   // Submit Handler
 
+  // const handleSubmit = async (executingIndex, fileNameArray) => {
+  //   if (isProcessing) return;
+
+  //   if (!uploadedFiles?.length) {
+  //     toast.error("No files uploaded");
+  //     return;
+  //   }
+
+  //   // Get first filename if it's an array
+  //   const actualFileName =
+  //     Array.isArray(fileNameArray) && fileNameArray.length > 0
+  //       ? fileNameArray[0].trim()
+  //       : "";
+
+  //   if (!actualFileName) {
+  //     toast.error("Invalid file name");
+  //     return;
+  //   }
+
+  //   const invalidItem = items.find(
+  //     (item) => !item.prompt.trim() || !item.column.trim()
+  //   );
+
+  //   if (invalidItem) {
+  //     toast.error("Please fill the prompt and column before executing.", {
+  //       className: "bg-red-100 text-red-600",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "🚨",
+  //     });
+  //     return;
+  //   }
+
+  //   setIsProcessing(true);
+  //   const newTraceIds = [];
+
+  //   try {
+  //     const fileExist = uploadedFiles.find(
+  //       (file) => file.name.toLowerCase() === actualFileName.toLowerCase()
+  //     );
+
+  //     if (!fileExist) {
+  //       toast.error("File not found");
+  //       return;
+  //     }
+
+  //     const formData = new FormData();
+
+  //     // Create system prompt object matching the curl example structure
+  //     const systemPromptObj = systemPrompt?.trim()
+  //       ? {
+  //           [selectedService === "vision_quest;minicmp2_6"
+  //             ? "vision_quest;minicmp2_6"
+  //             : "reducto"]: {
+  //             system_prompt: systemPrompt,
+  //           },
+  //           options: "json string object",
+  //           advance_options: "json advance options",
+  //           experimental_options: "These are experimental options",
+  //           array_extract: "Json array extract",
+  //         }
+  //       : null;
+
+  //     // Create the payload with system prompt as the first query
+  //     const payload = {
+  //       Queries: [
+  //         ...(systemPromptObj
+  //           ? [
+  //               {
+  //                 Text: JSON.stringify(systemPromptObj),
+  //                 Alias: "metadata",
+  //               },
+  //             ]
+  //           : []),
+  //         ...items.map((item) => ({
+  //           ...(item.isTablePrompt
+  //             ? {
+  //                 Table: {
+  //                   query: {
+  //                     Text: item.prompt,
+  //                     Alias: item.column,
+  //                     IsRequired: item.isRequired,
+  //                     Type: item.dataType || "string",
+  //                   },
+  //                   queries: (item.children || []).map((child) => ({
+  //                     Text: child.prompt,
+  //                     Alias: child.column,
+  //                     IsRequired: child.isRequired,
+  //                     Type: child.dataType || "string",
+  //                   })),
+  //                 },
+  //               }
+  //             : {
+  //                 Text: item.prompt,
+  //                 Alias: item.column,
+  //                 IsRequired: item.isRequired,
+  //                 Type: item.dataType || "string",
+  //               }),
+  //         })),
+  //       ],
+  //     };
+
+  //     formData.append("files", fileExist);
+
+  //     if (secondaryFiles?.length) {
+  //       secondaryFiles.forEach((file) => {
+  //         formData.append("example_files", file);
+  //       });
+  //     }
+
+  //     formData.append("query", JSON.stringify(payload));
+  //     formData.append("tags", JSON.stringify(["playground", "qna"]));
+  //     formData.append("service_type", selectedService);
+
+  //     const apiUrl = baseUrl?.trim()
+  //       ? `${baseUrl.trim()}/v1/llm/qna/async`
+  //       : ENDPOINTS.QNA_ASYNC;
+
+  //     const response = await fetch(apiUrl, {
+  //       method: "POST",
+  //       headers: {
+  //         Authorization: `Bearer ${
+  //           apiKey?.trim()
+  //             ? apiKey.trim()
+  //             : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+  //         }`,
+  //       },
+  //       body: formData,
+  //     });
+
+  //     if (response.status === 200) {
+  //       toast.success(`${actualFileName} is being processed, please wait`, {
+  //         className: "bg-green-100 text-green-600",
+  //         position: "top-right",
+  //         autoClose: 3000,
+  //         theme: "colored",
+  //         icon: "✅",
+  //       });
+  //     }
+
+  //     const result = await response.json();
+  //     if (result?.trace_id) {
+  //       newTraceIds.push(result.trace_id);
+  //     }
+
+  //     newTraceIds.forEach((traceId) => {
+  //       checkTraceStatus(executingIndex, traceId);
+  //     });
+  //   } catch (error) {
+  //     console.error("Upload error:", error);
+  //     toast.error(error.message || "An unexpected error occurred");
+  //   } finally {
+  //     setIsProcessing(false);
+  //   }
+  // };
+
   const handleSubmit = async (executingIndex, fileNameArray) => {
     if (isProcessing) return;
 
@@ -371,7 +528,6 @@ const TraceIdTable = ({
       return;
     }
 
-    // Get first filename if it's an array
     const actualFileName =
       Array.isArray(fileNameArray) && fileNameArray.length > 0
         ? fileNameArray[0].trim()
@@ -412,7 +568,6 @@ const TraceIdTable = ({
 
       const formData = new FormData();
 
-      // Create system prompt object matching the curl example structure
       const systemPromptObj = systemPrompt?.trim()
         ? {
             [selectedService === "vision_quest;minicmp2_6"
@@ -427,7 +582,6 @@ const TraceIdTable = ({
           }
         : null;
 
-      // Create the payload with system prompt as the first query
       const payload = {
         Queries: [
           ...(systemPromptObj
@@ -447,12 +601,14 @@ const TraceIdTable = ({
                       Alias: item.column,
                       IsRequired: item.isRequired,
                       Type: item.dataType || "string",
+                      key: item.name, // Add item.name as key
                     },
                     queries: (item.children || []).map((child) => ({
                       Text: child.prompt,
                       Alias: child.column,
                       IsRequired: child.isRequired,
                       Type: child.dataType || "string",
+                      key: child.name, // Add child.name as key
                     })),
                   },
                 }
@@ -461,6 +617,7 @@ const TraceIdTable = ({
                   Alias: item.column,
                   IsRequired: item.isRequired,
                   Type: item.dataType || "string",
+                  key: item.name, // Add item.name as key
                 }),
           })),
         ],
@@ -922,8 +1079,8 @@ const TraceIdTable = ({
                     >
                       <thead>
                         <tr className="bg-gray-200">
-                          <th className="p-2 md:p-4">Prompt</th>
                           <th className="p-2 md:p-4">Name</th>
+                          <th className="p-2 md:p-4">Prompt</th>
                           <th className="p-2 md:p-4">Db Column</th>
                           <th className="p-2 md:p-4">Data Type</th>
                           <th className="p-2 md:p-4">Required</th>
@@ -946,6 +1103,26 @@ const TraceIdTable = ({
                                     {...provided.dragHandleProps}
                                     className="hover:bg-gray-100"
                                   >
+                                    <td className="px-6 py-3">
+                                      <textarea
+                                        type="text"
+                                        value={item.name}
+                                        onChange={(e) =>
+                                          handleInputChange(
+                                            index,
+                                            "name",
+                                            e.target.value
+                                          )
+                                        }
+                                        className="border border-gray-300 p-2 w-full rounded"
+                                        placeholder={`${
+                                          item.isTablePrompt
+                                            ? "Enter Table Name "
+                                            : "Enter Name"
+                                        }`}
+                                      />
+                                    </td>
+
                                     <td className="px-6 py-3 flex items-center text-gray-800">
                                       <RiDragMove2Line className="cursor-move mr-3" />
                                       <button
@@ -972,25 +1149,7 @@ const TraceIdTable = ({
                                         }`}
                                       />
                                     </td>
-                                    <td className="px-6 py-3">
-                                      <textarea
-                                        type="text"
-                                        value={item.name}
-                                        onChange={(e) =>
-                                          handleInputChange(
-                                            index,
-                                            "name",
-                                            e.target.value
-                                          )
-                                        }
-                                        className="border border-gray-300 p-2 w-full rounded"
-                                        placeholder={`${
-                                          item.isTablePrompt
-                                            ? "Enter Table Name "
-                                            : "Enter Name"
-                                        }`}
-                                      />
-                                    </td>
+
                                     <td className="px-6 py-3">
                                       <textarea
                                         type="text"
@@ -1125,22 +1284,6 @@ const TraceIdTable = ({
 
                                                           <textarea
                                                             type="text"
-                                                            value={child.prompt}
-                                                            onChange={(e) =>
-                                                              handleInputChange(
-                                                                index,
-                                                                "prompt",
-                                                                e.target.value,
-                                                                true,
-                                                                childIndex
-                                                              )
-                                                            }
-                                                            className="border border-gray-300 p-2 flex-1 rounded"
-                                                            placeholder="Enter Child Prompt"
-                                                          />
-
-                                                          <textarea
-                                                            type="text"
                                                             value={child.name}
                                                             onChange={(e) =>
                                                               handleInputChange(
@@ -1153,6 +1296,22 @@ const TraceIdTable = ({
                                                             }
                                                             className="border border-gray-300 p-2 flex-1 rounded"
                                                             placeholder="Enter Child Column"
+                                                          />
+
+                                                          <textarea
+                                                            type="text"
+                                                            value={child.prompt}
+                                                            onChange={(e) =>
+                                                              handleInputChange(
+                                                                index,
+                                                                "prompt",
+                                                                e.target.value,
+                                                                true,
+                                                                childIndex
+                                                              )
+                                                            }
+                                                            className="border border-gray-300 p-2 flex-1 rounded"
+                                                            placeholder="Enter Child Prompt"
                                                           />
 
                                                           <textarea

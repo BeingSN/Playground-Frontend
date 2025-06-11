@@ -1496,8 +1496,8 @@ const PromptResultTable = () => {
                     <thead>
                       <tr className="bg-gray-200">
                         <th className="w-10 hidden md:table-cell"></th>
-                        <th className="p-2 md:p-4">Prompt</th>
                         <th className="p-2 md:p-4">Name</th>
+                        <th className="p-2 md:p-4">Prompt</th>
                         <th className="p-2 md:p-4">Db Column</th>
                         <th className="p-2 md:p-4">Data Type</th>
                         <th className="p-2 md:p-4">Required</th>
@@ -1540,6 +1540,26 @@ const PromptResultTable = () => {
                                   </div>
                                 </td>
 
+                                <td className="px-2 md:px-4 py-2 md:py-3">
+                                  <textarea
+                                    type="text"
+                                    value={item.name}
+                                    onChange={(e) =>
+                                      handleInputChange(
+                                        index,
+                                        "name",
+                                        e.target.value
+                                      )
+                                    }
+                                    className="border border-gray-300 p-2 w-full rounded text-sm md:text-base"
+                                    placeholder={
+                                      item.isTablePrompt
+                                        ? "Enter Table name"
+                                        : "Enter Name"
+                                    }
+                                  />
+                                </td>
+
                                 <td className="px-2 md:px-4 py-2 md:py-3 flex items-center text-gray-800">
                                   <button
                                     onClick={() => handleDeleteItem(index)}
@@ -1562,26 +1582,6 @@ const PromptResultTable = () => {
                                       item.isTablePrompt
                                         ? "Enter Table Prompt"
                                         : "Enter Prompt"
-                                    }
-                                  />
-                                </td>
-
-                                <td className="px-2 md:px-4 py-2 md:py-3">
-                                  <textarea
-                                    type="text"
-                                    value={item.name}
-                                    onChange={(e) =>
-                                      handleInputChange(
-                                        index,
-                                        "name",
-                                        e.target.value
-                                      )
-                                    }
-                                    className="border border-gray-300 p-2 w-full rounded text-sm md:text-base"
-                                    placeholder={
-                                      item.isTablePrompt
-                                        ? "Enter Table name"
-                                        : "Enter Name"
                                     }
                                   />
                                 </td>
@@ -1729,22 +1729,6 @@ const PromptResultTable = () => {
                                                 {/* Child Prompt Input */}
                                                 <textarea
                                                   type="text"
-                                                  value={child.prompt}
-                                                  onChange={(e) =>
-                                                    handleInputChange(
-                                                      index,
-                                                      "prompt",
-                                                      e.target.value,
-                                                      true,
-                                                      childIndex
-                                                    )
-                                                  }
-                                                  className="border border-gray-300 p-2 flex-1 rounded"
-                                                  placeholder="Enter Child Prompt"
-                                                />
-
-                                                <textarea
-                                                  type="text"
                                                   value={child.name}
                                                   onChange={(e) =>
                                                     handleInputChange(
@@ -1757,6 +1741,22 @@ const PromptResultTable = () => {
                                                   }
                                                   className="border border-gray-300 p-2 flex-1 rounded"
                                                   placeholder="Enter Child Column"
+                                                />
+
+                                                <textarea
+                                                  type="text"
+                                                  value={child.prompt}
+                                                  onChange={(e) =>
+                                                    handleInputChange(
+                                                      index,
+                                                      "prompt",
+                                                      e.target.value,
+                                                      true,
+                                                      childIndex
+                                                    )
+                                                  }
+                                                  className="border border-gray-300 p-2 flex-1 rounded"
+                                                  placeholder="Enter Child Prompt"
                                                 />
 
                                                 {/* Child Column Input */}
