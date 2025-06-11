@@ -40,7 +40,17 @@ const DataTypeSelect = ({ value, onChange, isTablePrompt }) => {
           </span>
           <ChevronDownIcon className="h-5 w-5 text-gray-400" />
         </Listbox.Button>
-        <Listbox.Options className="absolute z-10 mt-1 w-28 bg-white border border-gray-200 rounded-md shadow-lg">
+        <Listbox.Options 
+          className="absolute z-10 w-28 bg-white border border-gray-200 rounded-md shadow-lg"
+          style={{
+            top: '100%',
+            left: 0,
+            transform: 'translateY(4px)',
+            marginTop: 0,
+            maxHeight: '200px',
+            overflowY: 'auto'
+          }}
+        >
           {options.map((dt) => (
             <Listbox.Option
               key={dt.value}
