@@ -14,6 +14,7 @@ import { GlobalStateContext } from "../Context/appContext";
 import { RxCross2 } from "react-icons/rx";
 import { Listbox } from "@headlessui/react";
 import { ChevronDownIcon } from "@heroicons/react/20/solid";
+import { generateUUID } from "../helpers";
 
 const dataTypes = [
   { value: "string", label: "string" },
@@ -102,7 +103,7 @@ const TraceIdTable = ({
       children: [],
       dataType: "",
       isRequired: null,
-      id: crypto.randomUUID(),
+      id: generateUUID(),
     },
   ]);
   console.log("respone items", items);
@@ -182,7 +183,7 @@ const TraceIdTable = ({
                 dataType: columnQuery.Type || "text",
                 isRequired: columnQuery.IsRequired === true,
                 promptOrder: index + 1,
-                id: crypto.randomUUID(),
+                id: generateUUID(),
               });
             });
           });
@@ -198,7 +199,7 @@ const TraceIdTable = ({
             dataType: "array",
             isRequired: queryItem.Table.query.IsRequired === true,
             promptOrder: 1,
-            id: crypto.randomUUID(),
+            id: generateUUID(),
           };
         }
 
@@ -710,7 +711,7 @@ const TraceIdTable = ({
       children: [],
       dataType: "text",
       isRequired: true,
-      id: crypto.randomUUID(),
+      id: generateUUID(),
     });
     setItems(newItems);
   };
@@ -727,7 +728,7 @@ const TraceIdTable = ({
       children: [],
       dataType: "array",
       isRequired: true,
-      id: crypto.randomUUID(),
+      id: generateUUID(),
     });
     setItems(newItems);
   };
@@ -742,7 +743,7 @@ const TraceIdTable = ({
       showIcon: false,
       dataType: "text",
       isRequired: true,
-      id: crypto.randomUUID(),
+      id: generateUUID(),
     });
     setItems(updatedItems);
   };

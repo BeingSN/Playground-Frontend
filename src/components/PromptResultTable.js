@@ -15,6 +15,7 @@ import * as XLSX from "xlsx";
 import { Listbox } from "@headlessui/react";
 import { ChevronDownIcon } from "@heroicons/react/20/solid";
 import ParserPopUp from "../components/Modals/ParserPopUp";
+import { generateUUID } from "../helpers";
 
 const dataTypes = [
   { value: "string", label: "string" },
@@ -37,6 +38,7 @@ const PromptResultTable = () => {
   //     isTablePrompt: false, // Flag to mark this as a table prompt
   //   },
   // ]);
+
   const [items, setItems] = useState([
     {
       prompt: "",
@@ -50,7 +52,7 @@ const PromptResultTable = () => {
       promptOrder: 1, // Add promptOrder field
       isRequired: null, // Updated field name (was isMandatory)
       dataType: "string",
-      id: crypto.randomUUID(),
+      id: generateUUID(),
     },
   ]);
   console.log("items", items);
@@ -254,7 +256,7 @@ const PromptResultTable = () => {
         promptOrder: 1,
         dataType: "string",
         isMandatory: true,
-        id: crypto.randomUUID(),
+        id: generateUUID(),
       },
       {
         prompt: formatPrompt(
@@ -268,7 +270,7 @@ const PromptResultTable = () => {
         promptOrder: 2,
         dataType: "string",
         isMandatory: true,
-        id: crypto.randomUUID(),
+        id: generateUUID(),
       },
       {
         prompt: formatPrompt("Extract the 'invoice date'."),
@@ -280,7 +282,7 @@ const PromptResultTable = () => {
         promptOrder: 3,
         dataType: "string",
         isMandatory: true,
-        id: crypto.randomUUID(),
+        id: generateUUID(),
       },
       {
         prompt: formatPrompt("What is 'Bill To address'?"),
@@ -292,7 +294,7 @@ const PromptResultTable = () => {
         promptOrder: 4,
         dataType: "string",
         isMandatory: true,
-        id: crypto.randomUUID(),
+        id: generateUUID(),
       },
       {
         prompt: formatPrompt("What is 'Total'?"),
@@ -304,7 +306,7 @@ const PromptResultTable = () => {
         promptOrder: 5,
         dataType: "string",
         isMandatory: true,
-        id: crypto.randomUUID(),
+        id: generateUUID(),
       },
       {
         prompt: formatPrompt("Extract 'items' from items table."),
@@ -320,7 +322,7 @@ const PromptResultTable = () => {
             promptOrder: 7,
             dataType: "string",
             isMandatory: true,
-            id: crypto.randomUUID(),
+            id: generateUUID(),
           },
           {
             prompt: formatPrompt("What is 'item_amount'?"),
@@ -330,7 +332,7 @@ const PromptResultTable = () => {
             promptOrder: 8,
             dataType: "string",
             isMandatory: true,
-            id: crypto.randomUUID(),
+            id: generateUUID(),
           },
           {
             prompt: formatPrompt("What is 'unit_price' of each item?"),
@@ -340,14 +342,14 @@ const PromptResultTable = () => {
             promptOrder: 9,
             dataType: "string",
             isMandatory: true,
-            id: crypto.randomUUID(),
+            id: generateUUID(),
           },
         ],
         isTablePrompt: true,
         promptOrder: 6,
         dataType: "array",
         isMandatory: true,
-        id: crypto.randomUUID(),
+        id: generateUUID(),
       },
     ];
 
@@ -396,7 +398,7 @@ const PromptResultTable = () => {
       isMandatory: true,
       showIcon: false,
       promptOrder: items.length + 1, // Add promptOrder field
-      id: crypto.randomUUID(),
+      id: generateUUID(),
     });
     setItems(updatedItems);
   };
@@ -827,7 +829,7 @@ const PromptResultTable = () => {
       children: [],
       isTablePrompt: true,
       promptOrder: items.length + 1,
-      id: crypto.randomUUID(),
+      id: generateUUID(),
     });
     setItems(newItems);
   };
@@ -1037,7 +1039,7 @@ const PromptResultTable = () => {
             promptOrder: parentOrder,
             dataType: "array",
             isMandatory: true,
-            id: crypto.randomUUID(),
+            id: generateUUID(),
           });
         } else {
           // Handle regular entries
@@ -1051,7 +1053,7 @@ const PromptResultTable = () => {
             promptOrder: order++,
             dataType: "string",
             isMandatory: true,
-            id: crypto.randomUUID(),
+            id: generateUUID(),
           });
         }
       }
@@ -2011,15 +2013,15 @@ const DataTypeSelect = ({ value, onChange, isTablePrompt }) => {
           </span>
           <ChevronDownIcon className="h-5 w-5 text-gray-400" />
         </Listbox.Button>
-        <Listbox.Options 
+        <Listbox.Options
           className="absolute z-10 w-28 bg-white border border-gray-200 rounded-md shadow-lg"
           style={{
-            top: '100%',
+            top: "100%",
             left: 0,
-            transform: 'translateY(4px)',
+            transform: "translateY(4px)",
             marginTop: 0,
-            maxHeight: '200px',
-            overflowY: 'auto'
+            maxHeight: "200px",
+            overflowY: "auto",
           }}
         >
           {options.map((dt) => (
