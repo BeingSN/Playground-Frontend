@@ -960,83 +960,6 @@ const PromptResultTable = () => {
     return result.trim();
   };
 
-  // const parseSQLFile = (fileContent) => {
-  //   try {
-  //     // Split into individual queries and clean them
-  //     const queries = fileContent
-  //       .split(";")
-  //       .map((query) => query.trim())
-  //       .filter((query) => query.length > 0);
-
-  //     const parsedItems = [];
-  //     let order = 1;
-
-  //     for (const query of queries) {
-  //       // Extract the values part
-  //       const valuesMatch = query.match(/VALUES\s*\((.*)\)/is);
-  //       if (!valuesMatch) continue;
-
-  //       const valuesContent = valuesMatch[1];
-  //       const values = extractSQLValues(valuesContent);
-
-  //       // Values order: id, prompt, db_column, column_type, parser_id, date_created, date_updated
-  //       const prompt = handleQuotes(values[1]);
-  //       const dbColumn = handleQuotes(values[2]);
-  //       const columnType = handleQuotes(values[3]);
-
-  //       if (columnType.toLowerCase() === "table") {
-  //         // Handle table type entries
-  //         const columnParts = dbColumn.split(",").map((col) => col.trim());
-  //         const promptParts = prompt.split("|").map((p) => p.trim());
-
-  //         const mainPrompt = promptParts[0];
-  //         const mainColumn = columnParts[0];
-
-  //         // Assign promptOrder to parent and increment for each child
-  //         let parentOrder = order++;
-  //         // eslint-disable-next-line no-loop-func
-  //         const children = columnParts.slice(1).map((col, idx) => ({
-  //           prompt: handleQuotes(promptParts[idx + 1] || ""),
-  //           column: col,
-  //           dataType: "string",
-  //           isMandatory: true,
-  //           showIcon: false,
-  //           promptOrder: order++, // Unique order for each child
-  //         }));
-
-  //         parsedItems.push({
-  //           prompt: mainPrompt,
-  //           column: mainColumn,
-  //           dataType: "array",
-  //           isMandatory: true,
-  //           showIcon: false,
-  //           children,
-  //           isTablePrompt: true,
-  //           promptOrder: parentOrder, // Unique order for parent
-  //         });
-  //       } else {
-  //         // Handle regular entries
-  //         parsedItems.push({
-  //           prompt,
-  //           column: dbColumn,
-  //           dataType: "string",
-  //           isMandatory: true,
-  //           showIcon: false,
-  //           children: [],
-  //           isTablePrompt: false,
-  //           promptOrder: order++, // Unique order for each prompt
-  //         });
-  //       }
-  //     }
-
-  //     setItems(parsedItems);
-  //     toast.success("SQL file parsed successfully!");
-  //   } catch (error) {
-  //     console.error("Error parsing SQL file:", error);
-  //     toast.error(`Error parsing SQL file: ${error.message}`);
-  //   }
-  // };
-
   const parseSQLFile = (fileContent) => {
     try {
       // Split into individual queries and clean them
@@ -1056,27 +979,13 @@ const PromptResultTable = () => {
         const valuesContent = valuesMatch[1];
         const values = extractSQLValues(valuesContent);
 
-        // Values order: id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order
+        // Values order: id, prompt, db_column, column_type, parser_id, date_created, date_updated
         const prompt = handleQuotes(values[1]);
         const dbColumn = handleQuotes(values[2]);
         const columnType = handleQuotes(values[3]);
 
-        // Extract value_type from index 7
-        const valueType = values[7] ? handleQuotes(values[7]) : null;
-
-        // Map numeric value types to actual data types (add more mappings as needed)
-        const dataTypeMap = {
-          113: "string",
-          114: "number",
-          115: "date",
-          116: "boolean",
-          // Add other mappings as needed
-        };
-
-        const getDataType = (valueTypeId, isTable = false) => {
-          if (!valueTypeId) return isTable ? "array" : "string";
-          return dataTypeMap[valueTypeId] || (isTable ? "array" : "string");
-        };
+        // Since SQL doesn't have a separate name field, always use db_column as name
+        // const defaultName = dbColumn;
 
         if (columnType.toLowerCase() === "table") {
           // Handle table type entries
@@ -1088,43 +997,41 @@ const PromptResultTable = () => {
 
           // Assign promptOrder to parent and increment for each child
           let parentOrder = order++;
-
-          // Split value types for table children
-          const childValueTypes = valueType
-            ? valueType.split(",").map((vt) => vt.trim())
-            : [];
-
-          // eslint-disable-next-line no-loop-func
+          // eslint-disable-next-line
           const children = columnParts.slice(1).map((col, idx) => ({
             prompt: handleQuotes(promptParts[idx + 1] || ""),
             column: col,
-            dataType: getDataType(childValueTypes[idx + 1]), // Use child's value type
-            isMandatory: true,
+            name: col, // Default to column name for children
             showIcon: false,
-            promptOrder: order++, // Unique order for each child
+            promptOrder: order++,
+            dataType: "string",
+            isMandatory: true,
+            // Note: children don't have 'children', 'isTablePrompt' properties
           }));
 
           parsedItems.push({
             prompt: mainPrompt,
             column: mainColumn,
-            dataType: getDataType(childValueTypes[0], true), // Use parent's value type, default to array
-            isMandatory: true,
+            name: mainColumn, // Always use column as name for consistency
             showIcon: false,
             children,
             isTablePrompt: true,
-            promptOrder: parentOrder, // Unique order for parent
+            promptOrder: parentOrder,
+            dataType: "array",
+            isMandatory: true,
           });
         } else {
           // Handle regular entries
           parsedItems.push({
             prompt,
             column: dbColumn,
-            dataType: getDataType(valueType), // Use value_type or default to "string"
-            isMandatory: true,
+            name: dbColumn, // Always use column as name for consistency
             showIcon: false,
             children: [],
             isTablePrompt: false,
-            promptOrder: order++, // Unique order for each prompt
+            promptOrder: order++,
+            dataType: "string",
+            isMandatory: true,
           });
         }
       }
@@ -1568,8 +1475,8 @@ const PromptResultTable = () => {
                       <tr className="bg-gray-200">
                         <th className="w-10 hidden md:table-cell"></th>
                         <th className="p-2 md:p-4">Prompt</th>
-                        <th className="p-2 md:p-4">Db Column</th>
                         <th className="p-2 md:p-4">Name</th>
+                        <th className="p-2 md:p-4">Db Column</th>
                         <th className="p-2 md:p-4">Data Type</th>
                         <th className="p-2 md:p-4">Required</th>
                         <th className="p-2 md:p-4">Prompt Order</th>
@@ -1640,26 +1547,6 @@ const PromptResultTable = () => {
                                 <td className="px-2 md:px-4 py-2 md:py-3">
                                   <textarea
                                     type="text"
-                                    value={item.column}
-                                    onChange={(e) =>
-                                      handleInputChange(
-                                        index,
-                                        "column",
-                                        e.target.value
-                                      )
-                                    }
-                                    className="border border-gray-300 p-2 w-full rounded text-sm md:text-base"
-                                    placeholder={
-                                      item.isTablePrompt
-                                        ? "Enter Table Name"
-                                        : "Enter Name"
-                                    }
-                                  />
-                                </td>
-
-                                <td className="px-2 md:px-4 py-2 md:py-3">
-                                  <textarea
-                                    type="text"
                                     value={item.name}
                                     onChange={(e) =>
                                       handleInputChange(
@@ -1673,6 +1560,26 @@ const PromptResultTable = () => {
                                       item.isTablePrompt
                                         ? "Enter Table column"
                                         : "Enter column"
+                                    }
+                                  />
+                                </td>
+
+                                <td className="px-2 md:px-4 py-2 md:py-3">
+                                  <textarea
+                                    type="text"
+                                    value={item.column}
+                                    onChange={(e) =>
+                                      handleInputChange(
+                                        index,
+                                        "column",
+                                        e.target.value
+                                      )
+                                    }
+                                    className="border border-gray-300 p-2 w-full rounded text-sm md:text-base"
+                                    placeholder={
+                                      item.isTablePrompt
+                                        ? "Enter Table Name"
+                                        : "Enter Name"
                                     }
                                   />
                                 </td>
@@ -1813,14 +1720,13 @@ const PromptResultTable = () => {
                                                   placeholder="Enter Child Prompt"
                                                 />
 
-                                                {/* Child Column Input */}
                                                 <textarea
                                                   type="text"
-                                                  value={child.column}
+                                                  value={child.name}
                                                   onChange={(e) =>
                                                     handleInputChange(
                                                       index,
-                                                      "column",
+                                                      "name",
                                                       e.target.value,
                                                       true,
                                                       childIndex
@@ -1829,13 +1735,15 @@ const PromptResultTable = () => {
                                                   className="border border-gray-300 p-2 flex-1 rounded"
                                                   placeholder="Enter Child Column"
                                                 />
+
+                                                {/* Child Column Input */}
                                                 <textarea
                                                   type="text"
-                                                  value={child.name}
+                                                  value={child.column}
                                                   onChange={(e) =>
                                                     handleInputChange(
                                                       index,
-                                                      "name",
+                                                      "column",
                                                       e.target.value,
                                                       true,
                                                       childIndex

@@ -648,10 +648,14 @@ const ParsersTableInfo = () => {
               className="bg-white border border-gray-300 w-full"
               style={{ minWidth: "1100px" }}
             >
-              <thead className="sticky top-0 bg-gray-200 text-sm">
+              {/* Table Headers */}
+              <thead className="bg-gray-100 text-sm font-medium">
                 <tr>
-                  <th className="py-2 px-4 border min-w-[80px]">ID</th>
+                  <th className="py-2 px-4 border text-center min-w-[80px]">
+                    ID
+                  </th>
                   <th className="py-2 px-4 border min-w-[300px]">Prompt</th>
+                  <th className="py-2 px-4 border min-w-[150px]">Name</th>
                   <th className="py-2 px-4 border min-w-[120px]">DB Column</th>
                   <th className="py-2 px-4 border min-w-[120px]">
                     Column Type
@@ -663,7 +667,8 @@ const ParsersTableInfo = () => {
                   <th className="py-2 px-4 border min-w-[120px]">
                     Date Updated
                   </th>
-                  {/* Dynamic columns rendering */}
+
+                  {/* Dynamic Headers */}
                   {data.llm_parser_prompt[0] &&
                     Object.keys(data.llm_parser_prompt[0])
                       .filter(
@@ -671,6 +676,7 @@ const ParsersTableInfo = () => {
                           ![
                             "id",
                             "prompt",
+                            "name",
                             "db_column",
                             "column_type",
                             "parser_id",
@@ -690,6 +696,7 @@ const ParsersTableInfo = () => {
                       ))}
                 </tr>
               </thead>
+
               <tbody className="text-sm">
                 {data.llm_parser_prompt.map((prompt) => (
                   <tr key={prompt.id} className="hover:bg-gray-50">
@@ -703,6 +710,16 @@ const ParsersTableInfo = () => {
                         </pre>
                       </div>
                     </td>
+
+                    {/* Name column - positioned before DB Column */}
+                    <td className="py-2 px-4 border break-words min-w-[150px]">
+                      <div className="break-words overflow-wrap-anywhere">
+                        <span className="break-all">
+                          {String(prompt.name || "N/A")}
+                        </span>
+                      </div>
+                    </td>
+
                     <td className="py-2 px-4 border break-words min-w-[120px]">
                       {prompt.db_column}
                     </td>
@@ -722,6 +739,7 @@ const ParsersTableInfo = () => {
                         ? new Date(prompt.date_updated).toLocaleDateString()
                         : "N/A"}
                     </td>
+
                     {/* Dynamic Columns */}
                     {Object.keys(prompt)
                       .filter(
@@ -729,6 +747,7 @@ const ParsersTableInfo = () => {
                           ![
                             "id",
                             "prompt",
+                            "name",
                             "db_column",
                             "column_type",
                             "parser_id",

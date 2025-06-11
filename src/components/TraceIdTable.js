@@ -85,6 +85,7 @@ const TraceIdTable = ({
     {
       prompt: "",
       column: "",
+      name: "",
       result: "",
       showIcon: false,
       isTablePrompt: false,
@@ -160,6 +161,7 @@ const TraceIdTable = ({
               rowBasedQueries.push({
                 prompt: columnQuery.Text,
                 column: columnQuery.Alias,
+                name: columnQuery.key,
                 showIcon: false,
                 result:
                   row.find((cell) => cell.alias === columnQuery.Alias)?.text ||
@@ -176,6 +178,7 @@ const TraceIdTable = ({
           return {
             prompt: queryItem.Table.query.Text || "",
             column: queryItem.Table.query.Alias || "items_table",
+            name: queryItem.Table.query.key || "",
             showIcon: false,
             children: rowBasedQueries,
             isTablePrompt: true,
@@ -194,6 +197,7 @@ const TraceIdTable = ({
         return {
           prompt: queryItem.Text || "",
           column: queryItem.Alias || "",
+          name: queryItem.key || "",
           showIcon: false,
           children: [],
           isTablePrompt: false,
@@ -255,6 +259,7 @@ const TraceIdTable = ({
               {
                 prompt: "",
                 column: "",
+                name: "",
                 result: "",
                 showIcon: false,
                 isTablePrompt: false,
@@ -895,7 +900,8 @@ const TraceIdTable = ({
                       <thead>
                         <tr className="bg-gray-200">
                           <th className="p-2 md:p-4">Prompt</th>
-                          <th className="p-2 md:p-4">Column</th>
+                          <th className="p-2 md:p-4">Name</th>
+                          <th className="p-2 md:p-4">Db Column</th>
                           <th className="p-2 md:p-4">Data Type</th>
                           <th className="p-2 md:p-4">Required</th>
                           <th className="p-2 md:p-4">Result</th>
@@ -940,6 +946,25 @@ const TraceIdTable = ({
                                           item.isTablePrompt
                                             ? "Enter Table Prompt"
                                             : "Enter Prompt"
+                                        }`}
+                                      />
+                                    </td>
+                                    <td className="px-6 py-3">
+                                      <textarea
+                                        type="text"
+                                        value={item.name}
+                                        onChange={(e) =>
+                                          handleInputChange(
+                                            index,
+                                            "name",
+                                            e.target.value
+                                          )
+                                        }
+                                        className="border border-gray-300 p-2 w-full rounded"
+                                        placeholder={`${
+                                          item.isTablePrompt
+                                            ? "Enter Table Column "
+                                            : "Enter Column"
                                         }`}
                                       />
                                     </td>
