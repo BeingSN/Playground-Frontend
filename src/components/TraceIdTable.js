@@ -92,6 +92,7 @@ const TraceIdTable = ({
       children: [],
       dataType: "",
       isRequired: null,
+      id: crypto.randomUUID(),
     },
   ]);
   console.log("respone items", items);
@@ -171,6 +172,7 @@ const TraceIdTable = ({
                 dataType: columnQuery.Type || "text",
                 isRequired: columnQuery.IsRequired === true,
                 promptOrder: index + 1,
+                id: crypto.randomUUID(),
               });
             });
           });
@@ -186,6 +188,7 @@ const TraceIdTable = ({
             dataType: "array",
             isRequired: queryItem.Table.query.IsRequired === true,
             promptOrder: 1,
+            id: crypto.randomUUID(),
           };
         }
 
@@ -266,6 +269,7 @@ const TraceIdTable = ({
                 children: [],
                 dataType: "",
                 isRequired: null,
+                id: "",
               },
             ]);
           }
@@ -630,12 +634,14 @@ const TraceIdTable = ({
       {
         prompt: "",
         column: "",
+        name: "",
         result: "",
         showIcon: false,
         isTablePrompt: false,
         children: [],
         dataType: "",
         isRequired: null,
+        id: "",
       },
     ]);
     setTraceIdResponse((prevState) => {
@@ -687,12 +693,14 @@ const TraceIdTable = ({
     newItems.push({
       prompt: "",
       column: "",
+      name: "",
       result: "",
       showIcon: false,
       isTablePrompt: false,
       children: [],
       dataType: "text",
       isRequired: true,
+      id: crypto.randomUUID(),
     });
     setItems(newItems);
   };
@@ -702,12 +710,14 @@ const TraceIdTable = ({
     newItems.push({
       prompt: "",
       column: "",
+      name: "",
       result: "",
       showIcon: false,
       isTablePrompt: true,
       children: [],
       dataType: "array",
       isRequired: true,
+      id: crypto.randomUUID(),
     });
     setItems(newItems);
   };
@@ -717,10 +727,12 @@ const TraceIdTable = ({
     updatedItems[index].children.push({
       prompt: "",
       column: "",
+      name: "",
       result: "",
       showIcon: false,
       dataType: "text",
       isRequired: true,
+      id: crypto.randomUUID(),
     });
     setItems(updatedItems);
   };
@@ -911,7 +923,7 @@ const TraceIdTable = ({
                         {items.map((item, index) => {
                           return (
                             <Draggable
-                              key={index}
+                              key={item.id}
                               draggableId={String(index)}
                               index={index}
                             >
@@ -963,8 +975,8 @@ const TraceIdTable = ({
                                         className="border border-gray-300 p-2 w-full rounded"
                                         placeholder={`${
                                           item.isTablePrompt
-                                            ? "Enter Table Column "
-                                            : "Enter Column"
+                                            ? "Enter Table Name "
+                                            : "Enter Name"
                                         }`}
                                       />
                                     </td>

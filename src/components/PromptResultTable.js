@@ -50,6 +50,7 @@ const PromptResultTable = () => {
       promptOrder: 1, // Add promptOrder field
       isRequired: null, // Updated field name (was isMandatory)
       dataType: "string",
+      id: crypto.randomUUID(),
     },
   ]);
   console.log("items", items);
@@ -253,6 +254,7 @@ const PromptResultTable = () => {
         promptOrder: 1,
         dataType: "string",
         isMandatory: true,
+        id: crypto.randomUUID(),
       },
       {
         prompt: formatPrompt(
@@ -266,6 +268,7 @@ const PromptResultTable = () => {
         promptOrder: 2,
         dataType: "string",
         isMandatory: true,
+        id: crypto.randomUUID(),
       },
       {
         prompt: formatPrompt("Extract the 'invoice date'."),
@@ -277,6 +280,7 @@ const PromptResultTable = () => {
         promptOrder: 3,
         dataType: "string",
         isMandatory: true,
+        id: crypto.randomUUID(),
       },
       {
         prompt: formatPrompt("What is 'Bill To address'?"),
@@ -288,6 +292,7 @@ const PromptResultTable = () => {
         promptOrder: 4,
         dataType: "string",
         isMandatory: true,
+        id: crypto.randomUUID(),
       },
       {
         prompt: formatPrompt("What is 'Total'?"),
@@ -299,6 +304,7 @@ const PromptResultTable = () => {
         promptOrder: 5,
         dataType: "string",
         isMandatory: true,
+        id: crypto.randomUUID(),
       },
       {
         prompt: formatPrompt("Extract 'items' from items table."),
@@ -314,6 +320,7 @@ const PromptResultTable = () => {
             promptOrder: 7,
             dataType: "string",
             isMandatory: true,
+            id: crypto.randomUUID(),
           },
           {
             prompt: formatPrompt("What is 'item_amount'?"),
@@ -323,6 +330,7 @@ const PromptResultTable = () => {
             promptOrder: 8,
             dataType: "string",
             isMandatory: true,
+            id: crypto.randomUUID(),
           },
           {
             prompt: formatPrompt("What is 'unit_price' of each item?"),
@@ -332,12 +340,14 @@ const PromptResultTable = () => {
             promptOrder: 9,
             dataType: "string",
             isMandatory: true,
+            id: crypto.randomUUID(),
           },
         ],
         isTablePrompt: true,
         promptOrder: 6,
         dataType: "array",
         isMandatory: true,
+        id: crypto.randomUUID(),
       },
     ];
 
@@ -355,6 +365,7 @@ const PromptResultTable = () => {
     const newItem = {
       prompt: "",
       column: "",
+      name: "",
       dataType: "string",
       isMandatory: true,
       showIcon: false,
@@ -380,10 +391,12 @@ const PromptResultTable = () => {
     updatedItems[index].children.push({
       prompt: "",
       column: "",
+      name: "",
       dataType: "string",
       isMandatory: true,
       showIcon: false,
       promptOrder: items.length + 1, // Add promptOrder field
+      id: crypto.randomUUID(),
     });
     setItems(updatedItems);
   };
@@ -792,10 +805,12 @@ const PromptResultTable = () => {
       {
         prompt: "",
         column: "",
+        name: "",
         result: "",
         showIcon: false,
         isTablePrompt: false,
         children: [],
+        id: "",
       },
     ]);
   };
@@ -805,12 +820,14 @@ const PromptResultTable = () => {
     newItems.push({
       prompt: "",
       column: "",
+      name: "",
       dataType: "array",
       isMandatory: true,
       showIcon: false,
       children: [],
       isTablePrompt: true,
       promptOrder: items.length + 1,
+      id: crypto.randomUUID(),
     });
     setItems(newItems);
   };
@@ -1006,6 +1023,7 @@ const PromptResultTable = () => {
             promptOrder: order++,
             dataType: "string",
             isMandatory: true,
+
             // Note: children don't have 'children', 'isTablePrompt' properties
           }));
 
@@ -1019,6 +1037,7 @@ const PromptResultTable = () => {
             promptOrder: parentOrder,
             dataType: "array",
             isMandatory: true,
+            id: crypto.randomUUID(),
           });
         } else {
           // Handle regular entries
@@ -1032,6 +1051,7 @@ const PromptResultTable = () => {
             promptOrder: order++,
             dataType: "string",
             isMandatory: true,
+            id: crypto.randomUUID(),
           });
         }
       }
@@ -1484,7 +1504,7 @@ const PromptResultTable = () => {
                     </thead>
                     <tbody>
                       {items.map((item, index) => (
-                        <React.Fragment key={index}>
+                        <React.Fragment key={item.id}>
                           {item.isTablePrompt &&
                             (index === 0 ||
                               !items[index - 1]?.isTablePrompt) && (
@@ -1558,8 +1578,8 @@ const PromptResultTable = () => {
                                     className="border border-gray-300 p-2 w-full rounded text-sm md:text-base"
                                     placeholder={
                                       item.isTablePrompt
-                                        ? "Enter Table column"
-                                        : "Enter column"
+                                        ? "Enter Table name"
+                                        : "Enter Name"
                                     }
                                   />
                                 </td>
@@ -1578,8 +1598,8 @@ const PromptResultTable = () => {
                                     className="border border-gray-300 p-2 w-full rounded text-sm md:text-base"
                                     placeholder={
                                       item.isTablePrompt
-                                        ? "Enter Table Name"
-                                        : "Enter Name"
+                                        ? "Enter Table Column"
+                                        : "Enter Column"
                                     }
                                   />
                                 </td>
