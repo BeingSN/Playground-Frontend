@@ -363,28 +363,47 @@ const PromptResultTable = () => {
   console.log("primary", uploadedFiles);
 
   // Function to handle adding a new item (row) to the table
+
   const handleAddItem = (index) => {
-    const newItem = {
+    const newItems = [...items];
+
+    const promptOrders = newItems.flatMap((item) => {
+      const orders = [];
+
+      if (typeof item.promptOrder === "number") {
+        orders.push(item.promptOrder);
+      }
+
+      if (Array.isArray(item.children)) {
+        item.children.forEach((child) => {
+          if (typeof child.promptOrder === "number") {
+            orders.push(child.promptOrder);
+          }
+        });
+      }
+
+      return orders;
+    });
+
+    const maxPromptOrder =
+      promptOrders.length > 0 ? Math.max(...promptOrders) : 0;
+    const nextPromptOrder = maxPromptOrder + 1;
+
+    newItems.push({
       prompt: "",
       column: "",
       name: "",
-      dataType: "string",
-      isMandatory: true,
+      result: "",
       showIcon: false,
-      children: [],
       isTablePrompt: false,
-      promptOrder: items.length + 1, // Add promptOrder field
-      // promptOrder: items.length + 1,
-    };
+      children: [],
+      dataType: "text",
+      isRequired: true,
+      id: generateUUID(),
+      promptOrder: nextPromptOrder,
+    });
 
-    const updatedItems = [...items];
-    if (index === -1) {
-      updatedItems.push(newItem);
-    } else {
-      updatedItems[index].children.push(newItem);
-    }
-
-    setItems(updatedItems);
+    setItems(newItems);
   };
 
   // Function to handle adding a sub-prompt to a table prompt

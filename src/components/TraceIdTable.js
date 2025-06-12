@@ -858,6 +858,7 @@ const TraceIdTable = ({
 
   const handleAddRow = () => {
     const newItems = [...items];
+
     newItems.push({
       prompt: "",
       column: "",
@@ -1067,24 +1068,24 @@ const TraceIdTable = ({
        */}
       <DragDropContext onDragEnd={onDragEnd}>
         {status === "fulfilled" && (
-          <div className="p-4 rounded-md shadow-md w-full">
+          <div className="p-4 rounded-md shadow-md w-full max-w-[1200px] mx-auto">
             <div className="rounded-md shadow-lg">
               <Droppable droppableId="table" type="list">
                 {(provided) => (
-                  <div className="w-full overflow-x-auto lg:overflow-visible">
+                  <div className="w-full overflow-x-auto relative">
                     <table
-                      className="text-left border-separate border-spacing-y-3 w-full"
+                      className="text-left border-separate border-spacing-y-3 w-full table-fixed mx-auto"
                       {...provided.droppableProps}
                       ref={provided.innerRef}
                     >
                       <thead>
                         <tr className="bg-gray-200">
-                          <th className="p-2 md:p-4">Name</th>
-                          <th className="p-2 md:p-4">Prompt</th>
-                          <th className="p-2 md:p-4">Db Column</th>
-                          <th className="p-2 md:p-4">Data Type</th>
-                          <th className="p-2 md:p-4">Required</th>
-                          <th className="p-2 md:p-4">Result</th>
+                          <th className="p-2 md:p-4 w-[15%]">Name</th>
+                          <th className="p-2 md:p-4 w-[25%]">Prompt</th>
+                          <th className="p-2 md:p-4 w-[20%]">Db Column</th>
+                          <th className="p-2 md:p-4 w-[15%]">Data Type</th>
+                          <th className="p-2 md:p-4 w-[10%]">Required</th>
+                          <th className="p-2 md:p-4 w-[15%]">Result</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1103,7 +1104,7 @@ const TraceIdTable = ({
                                     {...provided.dragHandleProps}
                                     className="hover:bg-gray-100"
                                   >
-                                    <td className="px-6 py-3">
+                                    <td className="px-4 py-3 w-[15%]">
                                       <textarea
                                         type="text"
                                         value={item.name}
@@ -1114,7 +1115,7 @@ const TraceIdTable = ({
                                             e.target.value
                                           )
                                         }
-                                        className="border border-gray-300 p-2 w-full rounded"
+                                        className="border border-gray-300 p-2 w-full rounded resize-none"
                                         placeholder={`${
                                           item.isTablePrompt
                                             ? "Enter Table Name "
@@ -1123,7 +1124,7 @@ const TraceIdTable = ({
                                       />
                                     </td>
 
-                                    <td className="px-6 py-3 flex items-center text-gray-800">
+                                    <td className="px-4 py-3 w-[25%] flex items-center text-gray-800">
                                       <RiDragMove2Line className="cursor-move mr-3" />
                                       <button
                                         onClick={() => handleDeleteItem(index)}
@@ -1141,7 +1142,7 @@ const TraceIdTable = ({
                                             e.target.value
                                           )
                                         }
-                                        className="border border-gray-300 p-2 w-full rounded"
+                                        className="border border-gray-300 p-2 w-full rounded resize-none"
                                         placeholder={`${
                                           item.isTablePrompt
                                             ? "Enter Table Prompt"
@@ -1150,7 +1151,7 @@ const TraceIdTable = ({
                                       />
                                     </td>
 
-                                    <td className="px-6 py-3">
+                                    <td className="px-4 py-3 w-[20%]">
                                       <textarea
                                         type="text"
                                         value={item.column}
@@ -1161,7 +1162,7 @@ const TraceIdTable = ({
                                             e.target.value
                                           )
                                         }
-                                        className="border border-gray-300 p-2 w-full rounded"
+                                        className="border border-gray-300 p-2 w-full rounded resize-none"
                                         placeholder={`${
                                           item.isTablePrompt
                                             ? "Enter Table Column "
@@ -1169,7 +1170,7 @@ const TraceIdTable = ({
                                         }`}
                                       />
                                     </td>
-                                    <td className="px-6 py-3">
+                                    <td className="px-4 py-3 w-[15%]">
                                       <DataTypeSelect
                                         value={item.dataType}
                                         onChange={(val) =>
@@ -1182,7 +1183,7 @@ const TraceIdTable = ({
                                         isTablePrompt={item.isTablePrompt}
                                       />
                                     </td>
-                                    <td className="px-2 md:px-4 py-2 md:py-3">
+                                    <td className="px-4 py-3 w-[10%]">
                                       <div className="flex items-center">
                                         <label className="inline-flex items-center">
                                           <input
