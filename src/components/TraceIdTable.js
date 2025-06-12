@@ -1124,7 +1124,7 @@ const TraceIdTable = ({
                                       />
                                     </td>
 
-                                    <td className="px-4 py-3 w-[25%] flex items-center text-gray-800">
+                                    <td className="px-4 py-3 w-full flex items-center text-gray-800">
                                       <RiDragMove2Line className="cursor-move mr-3" />
                                       <button
                                         onClick={() => handleDeleteItem(index)}
