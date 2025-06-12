@@ -1363,7 +1363,7 @@ const TraceIdTable = ({
                                                             child.result || ""
                                                           }
                                                           readOnly
-                                                          className="border border-gray-300 p-2 flex-1 rounded resize-none min-h-[48px] max-h-[100px] overflow-auto"
+                                                          className="border border-gray-300 p-2 flex-1 rounded resize-y min-h-[48px] max-h-[300px] overflow-auto"
                                                           placeholder="Result"
                                                         />
                                                       </div>
