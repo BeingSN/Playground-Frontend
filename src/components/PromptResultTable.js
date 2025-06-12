@@ -460,37 +460,54 @@ const PromptResultTable = () => {
   const handleAddSubPrompt = (index) => {
     const updatedItems = [...items];
 
-    // Collect all existing promptOrder values from items and their children
-    const promptOrders = updatedItems.flatMap((item) => {
-      const orders = [];
+    // Get the parent item's prompt order
+    const parentPromptOrder = updatedItems[index].promptOrder;
 
-      if (typeof item.promptOrder === "number") {
-        orders.push(item.promptOrder);
+    // Count existing children for this parent
+    const existingChildrenCount = updatedItems[index].children.length;
+
+    // The new sub-prompt should be: parent order + children count + 1
+    const newSubPromptOrder = parentPromptOrder + existingChildrenCount + 1;
+
+    // Now we need to shift all items that come after this position
+    // First, collect all items (main + children) that need to be renumbered
+    const allItemsToRenumber = [];
+
+    updatedItems.forEach((item, itemIndex) => {
+      if (item.promptOrder >= newSubPromptOrder && itemIndex !== index) {
+        allItemsToRenumber.push({ type: "main", index: itemIndex });
       }
 
-      if (Array.isArray(item.children)) {
-        item.children.forEach((child) => {
-          if (typeof child.promptOrder === "number") {
-            orders.push(child.promptOrder);
-          }
-        });
-      }
-
-      return orders;
+      item.children.forEach((child, childIndex) => {
+        if (child.promptOrder >= newSubPromptOrder) {
+          allItemsToRenumber.push({
+            type: "child",
+            parentIndex: itemIndex,
+            childIndex: childIndex,
+          });
+        }
+      });
     });
 
-    const maxPromptOrder =
-      promptOrders.length > 0 ? Math.max(...promptOrders) : 0;
-    const nextPromptOrder = maxPromptOrder + 1;
+    // Shift all subsequent items by +1
+    allItemsToRenumber.forEach((item) => {
+      if (item.type === "main") {
+        updatedItems[item.index].promptOrder += 1;
+      } else {
+        updatedItems[item.parentIndex].children[
+          item.childIndex
+        ].promptOrder += 1;
+      }
+    });
 
-    // Push a new subprompt into the children array
+    // Add the new sub-prompt
     updatedItems[index].children.push({
       prompt: "",
       column: "",
       dataType: "string",
       isMandatory: true,
       showIcon: false,
-      promptOrder: nextPromptOrder,
+      promptOrder: newSubPromptOrder,
       id: generateUUID(),
     });
 
