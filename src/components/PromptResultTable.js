@@ -702,7 +702,7 @@ const PromptResultTable = () => {
                   Alias: item.column,
                   IsRequired: item.isMandatory === true,
                   Type: item.dataType || "string",
-                  key: item.name, // ✅ Add `key` field
+                  Key: item.name, // ✅ Add `key` field
                 };
 
                 if (item.isTablePrompt) {
@@ -714,7 +714,7 @@ const PromptResultTable = () => {
                         Alias: child.column,
                         IsRequired: child.isMandatory === true,
                         Type: child.dataType || "string",
-                        key: child.name, // ✅ Add `key` for children
+                        Key: child.name, // ✅ Add `key` for children
                       })),
                     },
                   };

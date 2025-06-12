@@ -601,14 +601,14 @@ const TraceIdTable = ({
                       Alias: item.column,
                       IsRequired: item.isRequired,
                       Type: item.dataType || "string",
-                      key: item.name, // Add item.name as key
+                      Key: item.name, // Add item.name as key
                     },
                     queries: (item.children || []).map((child) => ({
                       Text: child.prompt,
                       Alias: child.column,
                       IsRequired: child.isRequired,
                       Type: child.dataType || "string",
-                      key: child.name, // Add child.name as key
+                      Key: child.name, // Add child.name as key
                     })),
                   },
                 }
@@ -617,7 +617,7 @@ const TraceIdTable = ({
                   Alias: item.column,
                   IsRequired: item.isRequired,
                   Type: item.dataType || "string",
-                  key: item.name, // Add item.name as key
+                  Key: item.name, // Add item.name as key
                 }),
           })),
         ],
