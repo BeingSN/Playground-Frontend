@@ -1104,9 +1104,8 @@ const TraceIdTable = ({
                                     {...provided.dragHandleProps}
                                     className="hover:bg-gray-100"
                                   >
-                                    <td className="px-4 py-3 w-[15%]">
+                                    <td className="px-4 py-3 w-[15%] align-top">
                                       <textarea
-                                        type="text"
                                         value={item.name}
                                         onChange={(e) =>
                                           handleInputChange(
@@ -1116,44 +1115,50 @@ const TraceIdTable = ({
                                           )
                                         }
                                         className="border border-gray-300 p-2 w-full rounded resize-none"
-                                        placeholder={`${
+                                        placeholder={
                                           item.isTablePrompt
                                             ? "Enter Table Name "
                                             : "Enter Name"
-                                        }`}
-                                      />
-                                    </td>
-
-                                    <td className="px-4 py-3 w-full flex items-center text-gray-800">
-                                      <RiDragMove2Line className="cursor-move mr-3" />
-                                      <button
-                                        onClick={() => handleDeleteItem(index)}
-                                        className="bg-red-500 text-white rounded-full p-1 mr-4"
-                                      >
-                                        <FaMinusCircle size={14} />
-                                      </button>
-                                      <textarea
-                                        type="text"
-                                        value={item.prompt}
-                                        onChange={(e) =>
-                                          handleInputChange(
-                                            index,
-                                            "prompt",
-                                            e.target.value
-                                          )
                                         }
-                                        className="border border-gray-300 p-2 w-full rounded resize-none"
-                                        placeholder={`${
-                                          item.isTablePrompt
-                                            ? "Enter Table Prompt"
-                                            : "Enter Prompt"
-                                        }`}
                                       />
                                     </td>
 
-                                    <td className="px-4 py-3 w-[20%]">
+                                    <td className="px-4 py-3 w-[25%] align-top">
+                                      <div className="flex items-start text-gray-800 gap-2 w-full">
+                                        <div className="shrink-0 mt-2 text-gray-500">
+                                          <RiDragMove2Line className="cursor-move" />
+                                        </div>
+
+                                        <button
+                                          onClick={() =>
+                                            handleDeleteItem(index)
+                                          }
+                                          className="shrink-0 bg-red-500 text-white rounded-full p-1 mt-1"
+                                        >
+                                          <FaMinusCircle size={14} />
+                                        </button>
+
+                                        <textarea
+                                          value={item.prompt}
+                                          onChange={(e) =>
+                                            handleInputChange(
+                                              index,
+                                              "prompt",
+                                              e.target.value
+                                            )
+                                          }
+                                          className="border border-gray-300 p-2 rounded resize-none w-full"
+                                          placeholder={
+                                            item.isTablePrompt
+                                              ? "Enter Table Prompt"
+                                              : "Enter Prompt"
+                                          }
+                                        />
+                                      </div>
+                                    </td>
+
+                                    <td className="px-4 py-3 w-[20%] align-top">
                                       <textarea
-                                        type="text"
                                         value={item.column}
                                         onChange={(e) =>
                                           handleInputChange(
@@ -1163,14 +1168,15 @@ const TraceIdTable = ({
                                           )
                                         }
                                         className="border border-gray-300 p-2 w-full rounded resize-none"
-                                        placeholder={`${
+                                        placeholder={
                                           item.isTablePrompt
                                             ? "Enter Table Column "
                                             : "Enter Column"
-                                        }`}
+                                        }
                                       />
                                     </td>
-                                    <td className="px-4 py-3 w-[15%]">
+
+                                    <td className="px-4 py-3 w-[15%] align-top">
                                       <DataTypeSelect
                                         value={item.dataType}
                                         onChange={(val) =>
@@ -1183,42 +1189,43 @@ const TraceIdTable = ({
                                         isTablePrompt={item.isTablePrompt}
                                       />
                                     </td>
-                                    <td className="px-4 py-3 w-[10%]">
-                                      <div className="flex items-center">
-                                        <label className="inline-flex items-center">
-                                          <input
-                                            type="checkbox"
-                                            checked={item.isRequired === true}
-                                            onChange={(e) =>
-                                              handleInputChange(
-                                                index,
-                                                "isRequired",
-                                                e.target.checked
-                                              )
-                                            }
-                                            className="form-checkbox h-4 w-4 text-blue-600"
-                                          />
-                                          <span className="ml-2 text-sm text-gray-700">
-                                            Mandatory
-                                          </span>
-                                        </label>
-                                      </div>
+
+                                    <td className="px-4 py-3 w-[10%] align-top">
+                                      <label className="inline-flex items-start">
+                                        <input
+                                          type="checkbox"
+                                          checked={item.isRequired === true}
+                                          onChange={(e) =>
+                                            handleInputChange(
+                                              index,
+                                              "isRequired",
+                                              e.target.checked
+                                            )
+                                          }
+                                          className="form-checkbox h-4 w-4 text-blue-600 mt-1"
+                                        />
+                                        <span className="ml-2 text-sm text-gray-700 mt-0.5">
+                                          Mandatory
+                                        </span>
+                                      </label>
                                     </td>
-                                    <td className="px-6 py-3">
+
+                                    <td className="px-6 py-3 align-top">
                                       <textarea
-                                        type="text"
                                         value={item.result || ""}
                                         readOnly
-                                        className="border border-gray-300 p-2 w-full rounded"
+                                        className="border border-gray-300 p-2 w-full rounded resize-none"
                                         placeholder="Result"
                                       />
                                     </td>
                                   </tr>
 
-                                  {/* Add Sub Prompt Button for Table Prompts */}
                                   {item.isTablePrompt && (
                                     <tr>
-                                      <td colSpan="5" className="text-center">
+                                      <td
+                                        colSpan="6"
+                                        className="text-center py-2"
+                                      >
                                         <button
                                           onClick={() =>
                                             handleAddSubPrompt(index)
@@ -1231,7 +1238,6 @@ const TraceIdTable = ({
                                     </tr>
                                   )}
 
-                                  {/* Children Nested Under Parent */}
                                   {item.children?.length > 0 && (
                                     <Droppable
                                       droppableId={`children-${index}`}
@@ -1239,7 +1245,7 @@ const TraceIdTable = ({
                                     >
                                       {(provided) => (
                                         <tr>
-                                          <td colSpan="6">
+                                          <td colSpan="6" className="align-top">
                                             <div
                                               ref={provided.innerRef}
                                               {...provided.droppableProps}
@@ -1259,17 +1265,16 @@ const TraceIdTable = ({
                                                             provided.innerRef
                                                           }
                                                           {...provided.draggableProps}
-                                                          className="flex items-center gap-4"
+                                                          className="flex items-start gap-3"
                                                         >
                                                           <div
                                                             {...provided.dragHandleProps}
-                                                            className="cursor-move text-gray-400"
+                                                            className="cursor-move text-gray-400 mt-2"
                                                           >
                                                             <RiDragMove2Line />
                                                           </div>
 
                                                           <textarea
-                                                            type="text"
                                                             value={child.name}
                                                             onChange={(e) =>
                                                               handleInputChange(
@@ -1280,8 +1285,8 @@ const TraceIdTable = ({
                                                                 childIndex
                                                               )
                                                             }
-                                                            className="border border-gray-300 p-2 flex-1 rounded"
-                                                            placeholder="Enter Child Column"
+                                                            className="border border-gray-300 p-2 flex-1 rounded resize-none"
+                                                            placeholder="Enter Child Name"
                                                           />
 
                                                           <button
@@ -1292,14 +1297,14 @@ const TraceIdTable = ({
                                                                 childIndex
                                                               )
                                                             }
-                                                            className="bg-red-500 text-white rounded-full p-1"
+                                                            className="bg-red-500 text-white rounded-full p-1 mt-1"
                                                           >
                                                             <FaMinusCircle
                                                               size={14}
                                                             />
                                                           </button>
+
                                                           <textarea
-                                                            type="text"
                                                             value={child.prompt}
                                                             onChange={(e) =>
                                                               handleInputChange(
@@ -1310,12 +1315,11 @@ const TraceIdTable = ({
                                                                 childIndex
                                                               )
                                                             }
-                                                            className="border border-gray-300 p-2 flex-1 rounded"
+                                                            className="border border-gray-300 p-2 flex-1 rounded resize-none"
                                                             placeholder="Enter Child Prompt"
                                                           />
 
                                                           <textarea
-                                                            type="text"
                                                             value={child.column}
                                                             onChange={(e) =>
                                                               handleInputChange(
@@ -1326,7 +1330,7 @@ const TraceIdTable = ({
                                                                 childIndex
                                                               )
                                                             }
-                                                            className="border border-gray-300 p-2 flex-1 rounded"
+                                                            className="border border-gray-300 p-2 flex-1 rounded resize-none"
                                                             placeholder="Enter Child Column"
                                                           />
 
@@ -1349,8 +1353,8 @@ const TraceIdTable = ({
                                                             }
                                                           />
 
-                                                          <div className="flex items-center space-x-2 flex-1">
-                                                            <label className="inline-flex items-center">
+                                                          <div className="flex items-start space-x-2 flex-1 mt-1">
+                                                            <label className="inline-flex items-start">
                                                               <input
                                                                 type="checkbox"
                                                                 checked={
@@ -1367,21 +1371,20 @@ const TraceIdTable = ({
                                                                     childIndex
                                                                   )
                                                                 }
-                                                                className="form-checkbox h-4 w-4 text-blue-600"
+                                                                className="form-checkbox h-4 w-4 text-blue-600 mt-1"
                                                               />
-                                                              <span className="ml-2 text-sm text-gray-700">
+                                                              <span className="ml-2 text-sm text-gray-700 mt-0.5">
                                                                 Mandatory
                                                               </span>
                                                             </label>
                                                           </div>
 
                                                           <textarea
-                                                            type="text"
                                                             value={
                                                               child.result || ""
                                                             }
                                                             readOnly
-                                                            className="border border-gray-300 p-2 flex-1 rounded"
+                                                            className="border border-gray-300 p-2 flex-1 rounded resize-none"
                                                             placeholder="Result"
                                                           />
                                                         </div>
@@ -1412,7 +1415,6 @@ const TraceIdTable = ({
                             </Draggable>
                           );
                         })}
-                        {provided.placeholder}
                       </tbody>
                     </table>
                   </div>
