@@ -1317,101 +1317,80 @@ const PromptResultTable = () => {
 
   const parseSQLFile = (fileContent) => {
     try {
-      // Split into individual queries and clean them
       const queries = fileContent
         .split(";")
         .map((query) => query.trim())
-        .filter((query) => query.length > 0);
+        .filter((query) => query.toLowerCase().startsWith("insert"));
 
       const parsedItems = [];
 
       for (const query of queries) {
-        // Extract the values part
         const valuesMatch = query.match(/VALUES\s*\((.*)\)/is);
         if (!valuesMatch) continue;
 
         const valuesContent = valuesMatch[1];
         const values = extractSQLValues(valuesContent);
 
-        // Values order based on your SQL structure:
-        // id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order, name
-        const id = values[0]; // Can be NULL or actual ID
+        // Order: id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order, name
         const prompt = handleQuotes(values[1]);
         const dbColumn = handleQuotes(values[2]);
         const columnType = handleQuotes(values[3]);
-        const parserId = handleQuotes(values[4]);
-        const dateCreated = handleQuotes(values[5]);
-        const dateUpdated = handleQuotes(values[6]);
         const valueType = handleQuotes(values[7]);
         const mandatoryValue = handleQuotes(values[8]);
         const promptOrder = parseInt(handleQuotes(values[9])) || 1;
         const name = handleQuotes(values[10]);
 
         if (columnType.toLowerCase() === "table") {
-          // Handle table type entries
-          const columnParts = dbColumn.split(",").map((col) => col.trim());
-          const promptParts = prompt.split("|").map((p) => p.trim());
-          const valueTypeParts = valueType.split(",").map((vt) => vt.trim());
-          const mandatoryParts = mandatoryValue
-            .split(",")
-            .map((mv) => mv.trim());
-          const nameParts = name.split(",").map((n) => n.trim());
+          // Split all fields for children
+          const columnParts = dbColumn.split(",").map((v) => v.trim());
+          const promptParts = prompt.split("|").map((v) => v.trim());
+          const valueTypeParts = valueType.split(",").map((v) => v.trim());
+          const mandatoryParts = mandatoryValue.split(",").map((v) => v.trim());
+          const nameParts = name.split(",").map((v) => v.trim());
 
           const mainPrompt = promptParts[0];
           const mainColumn = columnParts[0];
+          const mainName = nameParts[0];
           const mainValueType = valueTypeParts[0];
           const mainMandatory = mandatoryParts[0] === "true";
-          const mainName = nameParts[0];
 
-          // Create children from the remaining parts - all values come from SQL
           const children = columnParts.slice(1).map((col, idx) => ({
-            id: generateUUID(), // Generate new UUID for each child
             prompt: promptParts[idx + 1] || "",
             column: col,
             name: nameParts[idx + 1] || col,
-            showIcon: false, // This might need to come from SQL if you want it dynamic
-            promptOrder: promptOrder + idx + 1, // Based on parent's promptOrder
-            dataType: valueTypeParts[idx + 1] || "string",
             isMandatory: mandatoryParts[idx + 1] === "true",
-            parserId: parserId,
-            dateCreated: dateCreated,
-            dateUpdated: dateUpdated,
-            columnType: "child", // Derived from being a child of table type
+            showIcon: false,
+            result: "",
+            isTablePrompt: false,
+            children: [],
+            promptOrder: promptOrder + idx + 1,
+            dataType: valueTypeParts[idx + 1] || "string",
           }));
 
           parsedItems.push({
-            id: id === "NULL" ? generateUUID() : id,
             prompt: mainPrompt,
             column: mainColumn,
             name: mainName,
-            showIcon: false, // This might need to come from SQL if you want it dynamic
+            isMandatory: mainMandatory,
+            result: "",
+            showIcon: false,
+            isTablePrompt: true,
             children,
-            isTablePrompt: true, // Derived from columnType === 'table'
             promptOrder: promptOrder,
             dataType: mainValueType,
-            isMandatory: mainMandatory,
-            parserId: parserId,
-            dateCreated: dateCreated,
-            dateUpdated: dateUpdated,
-            columnType: columnType,
           });
         } else {
-          // Handle regular entries - all values come from SQL
           parsedItems.push({
-            id: id === "NULL" ? generateUUID() : id,
             prompt: prompt,
             column: dbColumn,
             name: name,
-            showIcon: false, // This might need to come from SQL if you want it dynamic
-            children: [], // Empty for non-table types
-            isTablePrompt: false, // Derived from columnType !== 'table'
+            isMandatory: mandatoryValue === "true",
+            result: "",
+            showIcon: false,
+            isTablePrompt: false,
+            children: [],
             promptOrder: promptOrder,
             dataType: valueType,
-            isMandatory: mandatoryValue === "true",
-            parserId: parserId,
-            dateCreated: dateCreated,
-            dateUpdated: dateUpdated,
-            columnType: columnType,
           });
         }
       }
