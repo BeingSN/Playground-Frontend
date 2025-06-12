@@ -1713,18 +1713,6 @@ const PromptResultTable = () => {
                                                 </div>
 
                                                 {/* Delete Child Button */}
-                                                <button
-                                                  onClick={() =>
-                                                    handleDeleteItem(
-                                                      index,
-                                                      true,
-                                                      childIndex
-                                                    )
-                                                  }
-                                                  className="bg-red-500 text-white rounded-full p-1"
-                                                >
-                                                  <FaMinusCircle size={14} />
-                                                </button>
 
                                                 {/* Child Prompt Input */}
                                                 <textarea
@@ -1742,6 +1730,19 @@ const PromptResultTable = () => {
                                                   className="border border-gray-300 p-2 flex-1 rounded"
                                                   placeholder="Enter Child Column"
                                                 />
+
+                                                <button
+                                                  onClick={() =>
+                                                    handleDeleteItem(
+                                                      index,
+                                                      true,
+                                                      childIndex
+                                                    )
+                                                  }
+                                                  className="bg-red-500 text-white rounded-full p-1"
+                                                >
+                                                  <FaMinusCircle size={14} />
+                                                </button>
 
                                                 <textarea
                                                   type="text"

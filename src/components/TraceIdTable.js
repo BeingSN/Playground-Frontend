@@ -1267,21 +1267,6 @@ const TraceIdTable = ({
                                                             <RiDragMove2Line />
                                                           </div>
 
-                                                          <button
-                                                            onClick={() =>
-                                                              handleDeleteItem(
-                                                                index,
-                                                                true,
-                                                                childIndex
-                                                              )
-                                                            }
-                                                            className="bg-red-500 text-white rounded-full p-1"
-                                                          >
-                                                            <FaMinusCircle
-                                                              size={14}
-                                                            />
-                                                          </button>
-
                                                           <textarea
                                                             type="text"
                                                             value={child.name}
@@ -1298,6 +1283,20 @@ const TraceIdTable = ({
                                                             placeholder="Enter Child Column"
                                                           />
 
+                                                          <button
+                                                            onClick={() =>
+                                                              handleDeleteItem(
+                                                                index,
+                                                                true,
+                                                                childIndex
+                                                              )
+                                                            }
+                                                            className="bg-red-500 text-white rounded-full p-1"
+                                                          >
+                                                            <FaMinusCircle
+                                                              size={14}
+                                                            />
+                                                          </button>
                                                           <textarea
                                                             type="text"
                                                             value={child.prompt}
