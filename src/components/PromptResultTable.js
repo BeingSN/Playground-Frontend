@@ -397,7 +397,7 @@ const PromptResultTable = () => {
       showIcon: false,
       isTablePrompt: false,
       children: [],
-      dataType: "text",
+      dataType: "string",
       isRequired: true,
       id: generateUUID(),
       promptOrder: nextPromptOrder,
