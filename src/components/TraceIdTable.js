@@ -173,7 +173,7 @@ const TraceIdTable = ({
               rowBasedQueries.push({
                 prompt: columnQuery.Text,
                 column: columnQuery.Alias,
-                name: columnQuery.key,
+                name: columnQuery.Key,
                 showIcon: false,
                 result:
                   row.find((cell) => cell.alias === columnQuery.Alias)?.text ||
@@ -191,7 +191,7 @@ const TraceIdTable = ({
           return {
             prompt: queryItem.Table.query.Text || "",
             column: queryItem.Table.query.Alias || "items_table",
-            name: queryItem.Table.query.key || "",
+            name: queryItem.Table.query.Key || "",
             showIcon: false,
             children: rowBasedQueries,
             isTablePrompt: true,
@@ -211,7 +211,7 @@ const TraceIdTable = ({
         return {
           prompt: queryItem.Text || "",
           column: queryItem.Alias || "",
-          name: queryItem.key || "",
+          name: queryItem.Key || "",
           showIcon: false,
           children: [],
           isTablePrompt: false,
