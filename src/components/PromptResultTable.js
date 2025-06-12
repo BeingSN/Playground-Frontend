@@ -232,7 +232,13 @@ const PromptResultTable = () => {
     }
   }, [traceIdsState, baseUrl, apiKey, setTraceIdResponse, setTraceIds]);
 
+  // Add this state at the top of your component
+  const [isInitialized, setIsInitialized] = useState(false);
+
   useEffect(() => {
+    // Only initialize once when component first loads
+    if (isInitialized) return;
+
     const needsSingleQuotes = selectedService === "vision_quest;minicmp2_6";
 
     const formatPrompt = (text) => {
@@ -354,7 +360,50 @@ const PromptResultTable = () => {
     ];
 
     setItems(defaultItems);
-  }, [selectedService]); // Added selectedService to dependency array
+    setIsInitialized(true);
+  }, [isInitialized, selectedService]);
+
+  // Handle quote formatting when service changes
+  useEffect(() => {
+    if (!isInitialized) return;
+
+    const needsSingleQuotes = selectedService === "vision_quest;minicmp2_6";
+
+    const formatPromptForService = (text) => {
+      // First, normalize the text by removing existing quotes to get clean base text
+      const cleanText = text.replace(/'/g, "");
+
+      if (needsSingleQuotes) {
+        // Add single quotes back around specific terms for vision_quest;minicmp2_6
+        return cleanText
+          .replace(/\binvoice date\b/gi, "'invoice date'")
+          .replace(/\bBill To address\b/gi, "'Bill To address'")
+          .replace(/\bTotal\b/gi, "'Total'")
+          .replace(/\bitems\b/gi, "'items'")
+          .replace(/\bdescription\b/gi, "'description'")
+          .replace(/\bitem_amount\b/gi, "'item_amount'")
+          .replace(/\bunit_price\b/gi, "'unit_price'");
+      } else {
+        // For other services, return clean text without quotes
+        return cleanText;
+      }
+    };
+
+    setItems((prevItems) => {
+      const updatePromptFormatting = (itemsArray) => {
+        return itemsArray.map((item) => ({
+          ...item, // Preserve ALL existing properties
+          prompt: formatPromptForService(item.prompt),
+          children:
+            item.children && item.children.length > 0
+              ? updatePromptFormatting(item.children)
+              : item.children,
+        }));
+      };
+
+      return updatePromptFormatting(prevItems);
+    });
+  }, [selectedService, isInitialized]);
 
   const uploadedFiles = useSelector((state) => {
     return state?.file?.files;
