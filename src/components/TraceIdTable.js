@@ -1089,332 +1089,308 @@ const TraceIdTable = ({
                         </tr>
                       </thead>
                       <tbody>
-                        {items.map((item, index) => {
-                          return (
-                            <Draggable
-                              key={item.id}
-                              draggableId={String(index)}
-                              index={index}
-                            >
-                              {(provided) => (
-                                <>
-                                  <tr
-                                    ref={provided.innerRef}
-                                    {...provided.draggableProps}
-                                    {...provided.dragHandleProps}
-                                    className="hover:bg-gray-100"
-                                  >
-                                    <td className="px-4 py-3 w-[15%] align-top">
-                                      <textarea
-                                        value={item.name}
-                                        onChange={(e) =>
-                                          handleInputChange(
-                                            index,
-                                            "name",
-                                            e.target.value
-                                          )
-                                        }
-                                        className="border border-gray-300 p-2 w-full rounded resize-none"
-                                        placeholder={
-                                          item.isTablePrompt
-                                            ? "Enter Table Name "
-                                            : "Enter Name"
-                                        }
-                                      />
-                                    </td>
-
-                                    <td className="px-4 py-3 w-[25%] align-top">
-                                      <div className="flex items-start text-gray-800 gap-2 w-full">
-                                        <div className="shrink-0 mt-2 text-gray-500">
-                                          <RiDragMove2Line className="cursor-move" />
-                                        </div>
-
-                                        <button
-                                          onClick={() =>
-                                            handleDeleteItem(index)
-                                          }
-                                          className="shrink-0 bg-red-500 text-white rounded-full p-1 mt-1"
-                                        >
-                                          <FaMinusCircle size={14} />
-                                        </button>
-
-                                        <textarea
-                                          value={item.prompt}
-                                          onChange={(e) =>
-                                            handleInputChange(
-                                              index,
-                                              "prompt",
-                                              e.target.value
-                                            )
-                                          }
-                                          className="border border-gray-300 p-2 rounded resize-none w-full"
-                                          placeholder={
-                                            item.isTablePrompt
-                                              ? "Enter Table Prompt"
-                                              : "Enter Prompt"
-                                          }
-                                        />
+                        {items.map((item, index) => (
+                          <Draggable
+                            key={item.id}
+                            draggableId={String(index)}
+                            index={index}
+                          >
+                            {(provided) => (
+                              <>
+                                <tr
+                                  ref={provided.innerRef}
+                                  {...provided.draggableProps}
+                                  className="hover:bg-gray-100"
+                                >
+                                  <td className="px-4 py-3 w-[15%] align-top">
+                                    <textarea
+                                      value={item.name}
+                                      onChange={(e) =>
+                                        handleInputChange(
+                                          index,
+                                          "name",
+                                          e.target.value
+                                        )
+                                      }
+                                      className="border border-gray-300 p-2 w-full rounded resize-none min-h-[48px]"
+                                      placeholder={
+                                        item.isTablePrompt
+                                          ? "Enter Table Name "
+                                          : "Enter Name"
+                                      }
+                                    />
+                                  </td>
+                                  <td className="px-4 py-3 w-[25%] align-top">
+                                    <div className="flex items-start text-gray-800 gap-2 w-full">
+                                      <div
+                                        className="shrink-0 mt-1.5 text-gray-500"
+                                        {...provided.dragHandleProps}
+                                      >
+                                        <RiDragMove2Line className="cursor-move" />
                                       </div>
-                                    </td>
-
-                                    <td className="px-4 py-3 w-[20%] align-top">
+                                      <button
+                                        onClick={() => handleDeleteItem(index)}
+                                        className="shrink-0 bg-red-500 text-white rounded-full p-1 mt-1"
+                                      >
+                                        <FaMinusCircle size={14} />
+                                      </button>
                                       <textarea
-                                        value={item.column}
+                                        value={item.prompt}
                                         onChange={(e) =>
                                           handleInputChange(
                                             index,
-                                            "column",
+                                            "prompt",
                                             e.target.value
                                           )
                                         }
-                                        className="border border-gray-300 p-2 w-full rounded resize-none"
+                                        className="border border-gray-300 p-2 rounded resize-none w-full min-h-[48px]"
                                         placeholder={
                                           item.isTablePrompt
-                                            ? "Enter Table Column "
-                                            : "Enter Column"
+                                            ? "Enter Table Prompt"
+                                            : "Enter Prompt"
                                         }
                                       />
-                                    </td>
-
-                                    <td className="px-4 py-3 w-[15%] align-top">
-                                      <DataTypeSelect
-                                        value={item.dataType}
-                                        onChange={(val) =>
+                                    </div>
+                                  </td>
+                                  <td className="px-4 py-3 w-[20%] align-top">
+                                    <textarea
+                                      value={item.column}
+                                      onChange={(e) =>
+                                        handleInputChange(
+                                          index,
+                                          "column",
+                                          e.target.value
+                                        )
+                                      }
+                                      className="border border-gray-300 p-2 w-full rounded resize-none min-h-[48px]"
+                                      placeholder={
+                                        item.isTablePrompt
+                                          ? "Enter Table Column "
+                                          : "Enter Column"
+                                      }
+                                    />
+                                  </td>
+                                  <td className="px-4 py-3 w-[15%] align-top">
+                                    <DataTypeSelect
+                                      value={item.dataType}
+                                      onChange={(val) =>
+                                        handleInputChange(
+                                          index,
+                                          "dataType",
+                                          val
+                                        )
+                                      }
+                                      isTablePrompt={item.isTablePrompt}
+                                    />
+                                  </td>
+                                  <td className="px-4 py-3 w-[10%] align-top">
+                                    <label className="inline-flex items-start">
+                                      <input
+                                        type="checkbox"
+                                        checked={item.isRequired === true}
+                                        onChange={(e) =>
                                           handleInputChange(
                                             index,
-                                            "dataType",
-                                            val
+                                            "isRequired",
+                                            e.target.checked
                                           )
                                         }
-                                        isTablePrompt={item.isTablePrompt}
+                                        className="form-checkbox h-4 w-4 text-blue-600 mt-1"
                                       />
-                                    </td>
-
-                                    <td className="px-4 py-3 w-[10%] align-top">
-                                      <label className="inline-flex items-start">
-                                        <input
-                                          type="checkbox"
-                                          checked={item.isRequired === true}
-                                          onChange={(e) =>
-                                            handleInputChange(
-                                              index,
-                                              "isRequired",
-                                              e.target.checked
-                                            )
-                                          }
-                                          className="form-checkbox h-4 w-4 text-blue-600 mt-1"
-                                        />
-                                        <span className="ml-2 text-sm text-gray-700 mt-0.5">
-                                          Mandatory
-                                        </span>
-                                      </label>
-                                    </td>
-
-                                    <td className="px-6 py-3 align-top">
-                                      <textarea
-                                        value={item.result || ""}
-                                        readOnly
-                                        className="border border-gray-300 p-2 w-full rounded resize-none"
-                                        placeholder="Result"
-                                      />
+                                      <span className="ml-2 text-sm text-gray-700 mt-0.5">
+                                        Mandatory
+                                      </span>
+                                    </label>
+                                  </td>
+                                  <td className="px-6 py-3 align-top w-[15%]">
+                                    <textarea
+                                      value={item.result || ""}
+                                      readOnly
+                                      className="border border-gray-300 p-2 w-full rounded resize-y min-h-[48px]"
+                                      placeholder="Result"
+                                    />
+                                  </td>
+                                </tr>
+                                {item.isTablePrompt && (
+                                  <tr>
+                                    <td
+                                      colSpan="6"
+                                      className="text-center py-2"
+                                    >
+                                      <button
+                                        onClick={() =>
+                                          handleAddSubPrompt(index)
+                                        }
+                                        className="text-blue-500 hover:underline w-full"
+                                      >
+                                        + Add Sub Prompt
+                                      </button>
                                     </td>
                                   </tr>
-
-                                  {item.isTablePrompt && (
-                                    <tr>
-                                      <td
-                                        colSpan="6"
-                                        className="text-center py-2"
-                                      >
-                                        <button
-                                          onClick={() =>
-                                            handleAddSubPrompt(index)
-                                          }
-                                          className="text-blue-500 hover:underline w-full"
-                                        >
-                                          + Add Sub Prompt
-                                        </button>
-                                      </td>
-                                    </tr>
-                                  )}
-
-                                  {item.children?.length > 0 && (
-                                    <Droppable
-                                      droppableId={`children-${index}`}
-                                      type="child"
-                                    >
-                                      {(provided) => (
-                                        <tr>
-                                          <td colSpan="6" className="align-top">
-                                            <div
-                                              ref={provided.innerRef}
-                                              {...provided.droppableProps}
-                                              className="ml-10 p-4 bg-gray-100 rounded-md space-y-4"
-                                            >
-                                              {item.children.map(
-                                                (child, childIndex) => (
-                                                  <Draggable
-                                                    key={`child-${index}-${childIndex}`}
-                                                    draggableId={`child-${index}-${childIndex}`}
-                                                    index={childIndex}
-                                                  >
-                                                    {(provided) => (
-                                                      <div className="space-y-4">
+                                )}
+                                {item.children?.length > 0 && (
+                                  <Droppable
+                                    droppableId={`children-${index}`}
+                                    type="child"
+                                  >
+                                    {(provided) => (
+                                      <tr>
+                                        <td colSpan="6" className="align-top">
+                                          <div
+                                            ref={provided.innerRef}
+                                            {...provided.droppableProps}
+                                            className="ml-10 p-4 bg-gray-100 rounded-md space-y-4"
+                                          >
+                                            {item.children.map(
+                                              (child, childIndex) => (
+                                                <Draggable
+                                                  key={`child-${index}-${childIndex}`}
+                                                  draggableId={`child-${index}-${childIndex}`}
+                                                  index={childIndex}
+                                                >
+                                                  {(provided) => (
+                                                    <div className="space-y-4">
+                                                      <div
+                                                        ref={provided.innerRef}
+                                                        {...provided.draggableProps}
+                                                        className="flex items-start gap-2"
+                                                      >
                                                         <div
-                                                          ref={
-                                                            provided.innerRef
-                                                          }
-                                                          {...provided.draggableProps}
-                                                          className="flex items-start gap-3"
+                                                          {...provided.dragHandleProps}
+                                                          className="cursor-move text-gray-400 mt-2"
                                                         >
-                                                          <div
-                                                            {...provided.dragHandleProps}
-                                                            className="cursor-move text-gray-400 mt-2"
-                                                          >
-                                                            <RiDragMove2Line />
-                                                          </div>
-
-                                                          <textarea
-                                                            value={child.name}
-                                                            onChange={(e) =>
-                                                              handleInputChange(
-                                                                index,
-                                                                "name",
-                                                                e.target.value,
-                                                                true,
-                                                                childIndex
-                                                              )
-                                                            }
-                                                            className="border border-gray-300 p-2 flex-1 rounded resize-none"
-                                                            placeholder="Enter Child Name"
-                                                          />
-
-                                                          <button
-                                                            onClick={() =>
-                                                              handleDeleteItem(
-                                                                index,
-                                                                true,
-                                                                childIndex
-                                                              )
-                                                            }
-                                                            className="bg-red-500 text-white rounded-full p-1 mt-1"
-                                                          >
-                                                            <FaMinusCircle
-                                                              size={14}
-                                                            />
-                                                          </button>
-
-                                                          <textarea
-                                                            value={child.prompt}
-                                                            onChange={(e) =>
-                                                              handleInputChange(
-                                                                index,
-                                                                "prompt",
-                                                                e.target.value,
-                                                                true,
-                                                                childIndex
-                                                              )
-                                                            }
-                                                            className="border border-gray-300 p-2 flex-1 rounded resize-none"
-                                                            placeholder="Enter Child Prompt"
-                                                          />
-
-                                                          <textarea
-                                                            value={child.column}
-                                                            onChange={(e) =>
-                                                              handleInputChange(
-                                                                index,
-                                                                "column",
-                                                                e.target.value,
-                                                                true,
-                                                                childIndex
-                                                              )
-                                                            }
-                                                            className="border border-gray-300 p-2 flex-1 rounded resize-none"
-                                                            placeholder="Enter Child Column"
-                                                          />
-
-                                                          <DataTypeSelect
-                                                            value={
-                                                              child.dataType ||
-                                                              ""
-                                                            }
-                                                            onChange={(val) =>
-                                                              handleInputChange(
-                                                                index,
-                                                                "dataType",
-                                                                val,
-                                                                true,
-                                                                childIndex
-                                                              )
-                                                            }
-                                                            isTablePrompt={
-                                                              false
-                                                            }
-                                                          />
-
-                                                          <div className="flex items-start space-x-2 flex-1 mt-1">
-                                                            <label className="inline-flex items-start">
-                                                              <input
-                                                                type="checkbox"
-                                                                checked={
-                                                                  child.isRequired ===
-                                                                  true
-                                                                }
-                                                                onChange={(e) =>
-                                                                  handleInputChange(
-                                                                    index,
-                                                                    "isRequired",
-                                                                    e.target
-                                                                      .checked,
-                                                                    true,
-                                                                    childIndex
-                                                                  )
-                                                                }
-                                                                className="form-checkbox h-4 w-4 text-blue-600 mt-1"
-                                                              />
-                                                              <span className="ml-2 text-sm text-gray-700 mt-0.5">
-                                                                Mandatory
-                                                              </span>
-                                                            </label>
-                                                          </div>
-
-                                                          <textarea
-                                                            value={
-                                                              child.result || ""
-                                                            }
-                                                            readOnly
-                                                            className="border border-gray-300 p-2 flex-1 rounded resize-none"
-                                                            placeholder="Result"
-                                                          />
+                                                          <RiDragMove2Line />
                                                         </div>
 
-                                                        {child.renderlineBelow &&
-                                                          childIndex !==
-                                                            item.children
-                                                              .length -
-                                                              1 && (
-                                                            <div className="w-full flex justify-center items-center">
-                                                              <hr className="border-t-2 w-60 border-gray-400 my-2" />
-                                                            </div>
-                                                          )}
+                                                        <textarea
+                                                          value={child.name}
+                                                          onChange={(e) =>
+                                                            handleInputChange(
+                                                              index,
+                                                              "name",
+                                                              e.target.value,
+                                                              true,
+                                                              childIndex
+                                                            )
+                                                          }
+                                                          className="border border-gray-300 p-2 rounded resize-none flex-1 min-h-[48px]"
+                                                          placeholder="Enter Child Name"
+                                                        />
+                                                        <button
+                                                          onClick={() =>
+                                                            handleDeleteItem(
+                                                              index,
+                                                              true,
+                                                              childIndex
+                                                            )
+                                                          }
+                                                          className="bg-red-500 text-white rounded-full p-1 mt-1"
+                                                        >
+                                                          <FaMinusCircle
+                                                            size={14}
+                                                          />
+                                                        </button>
+                                                        <textarea
+                                                          value={child.prompt}
+                                                          onChange={(e) =>
+                                                            handleInputChange(
+                                                              index,
+                                                              "prompt",
+                                                              e.target.value,
+                                                              true,
+                                                              childIndex
+                                                            )
+                                                          }
+                                                          className="border border-gray-300 p-2 rounded resize-none flex-1 min-h-[48px]"
+                                                          placeholder="Enter Child Prompt"
+                                                        />
+                                                        <textarea
+                                                          value={child.column}
+                                                          onChange={(e) =>
+                                                            handleInputChange(
+                                                              index,
+                                                              "column",
+                                                              e.target.value,
+                                                              true,
+                                                              childIndex
+                                                            )
+                                                          }
+                                                          className="border border-gray-300 p-2 rounded resize-none flex-1 min-h-[48px]"
+                                                          placeholder="Enter Child Column"
+                                                        />
+                                                        <DataTypeSelect
+                                                          value={
+                                                            child.dataType || ""
+                                                          }
+                                                          onChange={(val) =>
+                                                            handleInputChange(
+                                                              index,
+                                                              "dataType",
+                                                              val,
+                                                              true,
+                                                              childIndex
+                                                            )
+                                                          }
+                                                          isTablePrompt={false}
+                                                        />
+                                                        <div className="flex items-start space-x-2 flex-1 mt-1">
+                                                          <label className="inline-flex items-start">
+                                                            <input
+                                                              type="checkbox"
+                                                              checked={
+                                                                child.isRequired ===
+                                                                true
+                                                              }
+                                                              onChange={(e) =>
+                                                                handleInputChange(
+                                                                  index,
+                                                                  "isRequired",
+                                                                  e.target
+                                                                    .checked,
+                                                                  true,
+                                                                  childIndex
+                                                                )
+                                                              }
+                                                              className="form-checkbox h-4 w-4 text-blue-600 mt-1"
+                                                            />
+                                                            <span className="ml-2 text-sm text-gray-700 mt-0.5">
+                                                              Mandatory
+                                                            </span>
+                                                          </label>
+                                                        </div>
+                                                        <textarea
+                                                          value={
+                                                            child.result || ""
+                                                          }
+                                                          readOnly
+                                                          className="border border-gray-300 p-2 flex-1 rounded resize-none min-h-[48px] max-h-[100px] overflow-auto"
+                                                          placeholder="Result"
+                                                        />
                                                       </div>
-                                                    )}
-                                                  </Draggable>
-                                                )
-                                              )}
-                                              {provided.placeholder}
-                                            </div>
-                                          </td>
-                                        </tr>
-                                      )}
-                                    </Droppable>
-                                  )}
-                                </>
-                              )}
-                            </Draggable>
-                          );
-                        })}
+                                                      {child.renderlineBelow &&
+                                                        childIndex !==
+                                                          item.children.length -
+                                                            1 && (
+                                                          <div className="w-full flex justify-center items-center">
+                                                            <hr className="border-t-2 w-60 border-gray-400 my-2" />
+                                                          </div>
+                                                        )}
+                                                    </div>
+                                                  )}
+                                                </Draggable>
+                                              )
+                                            )}
+                                            {provided.placeholder}
+                                          </div>
+                                        </td>
+                                      </tr>
+                                    )}
+                                  </Droppable>
+                                )}
+                              </>
+                            )}
+                          </Draggable>
+                        ))}
                       </tbody>
                     </table>
                   </div>
