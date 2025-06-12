@@ -490,7 +490,7 @@ const PromptResultTable = () => {
       isMandatory: true,
       showIcon: false,
       promptOrder: nextPromptOrder,
-      id: crypto.randomUUID(), // Optional: if you want to uniquely track subprompts
+      id: generateUUID(),
     });
 
     setItems(updatedItems);
