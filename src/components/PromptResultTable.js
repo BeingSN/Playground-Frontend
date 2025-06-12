@@ -458,16 +458,41 @@ const PromptResultTable = () => {
   // Function to handle adding a sub-prompt to a table prompt
   const handleAddSubPrompt = (index) => {
     const updatedItems = [...items];
+
+    // Collect all existing promptOrder values from items and their children
+    const promptOrders = updatedItems.flatMap((item) => {
+      const orders = [];
+
+      if (typeof item.promptOrder === "number") {
+        orders.push(item.promptOrder);
+      }
+
+      if (Array.isArray(item.children)) {
+        item.children.forEach((child) => {
+          if (typeof child.promptOrder === "number") {
+            orders.push(child.promptOrder);
+          }
+        });
+      }
+
+      return orders;
+    });
+
+    const maxPromptOrder =
+      promptOrders.length > 0 ? Math.max(...promptOrders) : 0;
+    const nextPromptOrder = maxPromptOrder + 1;
+
+    // Push a new subprompt into the children array
     updatedItems[index].children.push({
       prompt: "",
       column: "",
-      name: "",
       dataType: "string",
       isMandatory: true,
       showIcon: false,
-      promptOrder: items.length + 1, // Add promptOrder field
-      id: generateUUID(),
+      promptOrder: nextPromptOrder,
+      id: crypto.randomUUID(), // Optional: if you want to uniquely track subprompts
     });
+
     setItems(updatedItems);
   };
 
