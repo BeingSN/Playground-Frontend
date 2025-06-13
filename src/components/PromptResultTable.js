@@ -364,35 +364,184 @@ const PromptResultTable = () => {
   }, [isInitialized, selectedService]);
 
   // Handle quote formatting when service changes
+
   useEffect(() => {
     if (!isInitialized) return;
 
     const needsSingleQuotes = selectedService === "vision_quest;minicmp2_6";
 
+    const formatPromptForService = (text, originalText = null) => {
+      if (needsSingleQuotes) {
+        // When switching back to vision_quest, we need to restore quotes
+        // First, extract all terms that were originally quoted (before any service switches)
+        let termsToQuote = new Set();
+
+        // If we have access to original text (before any formatting), extract quoted terms from it
+        const sourceText = originalText || text;
+        const quotedTermsRegex = /'([^']+)'/g;
+        let match;
+        while ((match = quotedTermsRegex.exec(sourceText)) !== null) {
+          termsToQuote.add(match[1].toLowerCase());
+        }
+
+        // Start with clean text (no quotes)
+        let cleanText = text.replace(/'/g, "");
+
+        // Apply quotes to all terms that should be quoted
+        // 1. Custom terms that user originally added
+        termsToQuote.forEach((term) => {
+          const termRegex = new RegExp(
+            `\\b${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`,
+            "gi"
+          );
+          cleanText = cleanText.replace(termRegex, `'${term}'`);
+        });
+
+        // 2. Common invoice terms (only if not already quoted)
+        const commonInvoiceTerms = [
+          "invoice date",
+          "Bill To address",
+          "Total",
+          "items",
+          "description",
+          "item_amount",
+          "unit_price",
+          "invoice number",
+          "vendor name",
+          "due date",
+          "subtotal",
+          "tax",
+          "discount",
+          "quantity",
+          "rate",
+          "amount",
+          "tax rate",
+          "tax amount",
+        ];
+
+        commonInvoiceTerms.forEach((term) => {
+          // Only apply if this term isn't already quoted and isn't a custom term
+          if (!termsToQuote.has(term.toLowerCase())) {
+            const termRegex = new RegExp(
+              `\\b${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`,
+              "gi"
+            );
+            cleanText = cleanText.replace(termRegex, `'${term}'`);
+          }
+        });
+
+        return cleanText;
+      } else {
+        // For other services, remove all quotes but preserve the structure
+        return text.replace(/'/g, "");
+      }
+    };
+
+    setItems((prevItems) => {
+      const updatePromptFormatting = (itemsArray) => {
+        return itemsArray.map((item) => {
+          // Store original prompt if not already stored (for preserving custom quotes)
+          const originalPrompt = item.originalPrompt || item.prompt;
+
+          return {
+            ...item, // Preserve ALL existing properties
+            originalPrompt: originalPrompt, // Store original for reference
+            prompt: formatPromptForService(item.prompt, originalPrompt),
+            children:
+              item.children && item.children.length > 0
+                ? updatePromptFormatting(item.children)
+                : item.children,
+          };
+        });
+      };
+
+      return updatePromptFormatting(prevItems);
+    });
+  }, [selectedService, isInitialized]);
+
+  // Alternative solution: Store custom quoted terms in a ref to persist across renders
+  // Add this above your useEffect:
+
+  const customQuotedTermsRef = useRef(new Set());
+
+  // Then modify the useEffect to use the ref:
+
+  useEffect(() => {
+    if (!isInitialized) return;
+
+    const needsSingleQuotes = selectedService === "vision_quest;minicmp2_6";
+
+    const extractAndStoreCustomQuotes = (text) => {
+      // Extract currently quoted terms and store them
+      const quotedTermsRegex = /'([^']+)'/g;
+      let match;
+      while ((match = quotedTermsRegex.exec(text)) !== null) {
+        const term = match[1].toLowerCase();
+        // Only store if it's not a common invoice term (meaning it's custom)
+        const commonTerms = [
+          "invoice date",
+          "bill to address",
+          "total",
+          "items",
+          "description",
+          "item_amount",
+          "unit_price",
+        ];
+        if (!commonTerms.some((common) => common.toLowerCase() === term)) {
+          customQuotedTermsRef.current.add(term);
+        }
+      }
+    };
+
     const formatPromptForService = (text) => {
-      // First, normalize the text by removing existing quotes to get clean base text
-      const cleanText = text.replace(/'/g, "");
+      // First, extract and store any custom quoted terms
+      if (text.includes("'")) {
+        extractAndStoreCustomQuotes(text);
+      }
 
       if (needsSingleQuotes) {
-        // Add single quotes back around specific terms for vision_quest;minicmp2_6
-        return cleanText
-          .replace(/\binvoice date\b/gi, "'invoice date'")
-          .replace(/\bBill To address\b/gi, "'Bill To address'")
-          .replace(/\bTotal\b/gi, "'Total'")
-          .replace(/\bitems\b/gi, "'items'")
-          .replace(/\bdescription\b/gi, "'description'")
-          .replace(/\bitem_amount\b/gi, "'item_amount'")
-          .replace(/\bunit_price\b/gi, "'unit_price'");
-      } else {
-        // For other services, return clean text without quotes
+        // Remove all quotes first
+        let cleanText = text.replace(/'/g, "");
+
+        // Apply quotes to custom terms stored in ref
+        customQuotedTermsRef.current.forEach((term) => {
+          const termRegex = new RegExp(
+            `\\b${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`,
+            "gi"
+          );
+          cleanText = cleanText.replace(termRegex, `'${term}'`);
+        });
+
+        // Apply quotes to common invoice terms
+        const commonInvoiceTerms = [
+          "invoice date",
+          "Bill To address",
+          "Total",
+          "items",
+          "description",
+          "item_amount",
+          "unit_price",
+        ];
+
+        commonInvoiceTerms.forEach((term) => {
+          const termRegex = new RegExp(
+            `\\b${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`,
+            "gi"
+          );
+          cleanText = cleanText.replace(termRegex, `'${term}'`);
+        });
+
         return cleanText;
+      } else {
+        // For other services, remove quotes but still track custom ones
+        return text.replace(/'/g, "");
       }
     };
 
     setItems((prevItems) => {
       const updatePromptFormatting = (itemsArray) => {
         return itemsArray.map((item) => ({
-          ...item, // Preserve ALL existing properties
+          ...item,
           prompt: formatPromptForService(item.prompt),
           children:
             item.children && item.children.length > 0
