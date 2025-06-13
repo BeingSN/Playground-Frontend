@@ -1879,7 +1879,7 @@ const PromptResultTable = () => {
                         <th className="w-10 hidden md:table-cell"></th>
                         <th className="p-2 md:p-4">Name</th>
                         <th className="p-2 md:p-4">Prompt</th>
-                        <th className="p-2 md:p-4">Db Column</th>
+                        <th className="p-2 md:p-4">DB Column</th>
                         <th className="p-2 md:p-4">Data Type</th>
                         <th className="p-2 md:p-4">Required</th>
                         <th className="p-2 md:p-4">Prompt Order</th>
@@ -1892,7 +1892,7 @@ const PromptResultTable = () => {
                             (index === 0 ||
                               !items[index - 1]?.isTablePrompt) && (
                               <tr>
-                                <td colSpan="7">
+                                <td colSpan="5">
                                   <hr className="border-t-4 border-gray-500 w-1/2 mx-auto my-6 rounded" />
                                 </td>
                               </tr>
@@ -1921,7 +1921,7 @@ const PromptResultTable = () => {
                                   </div>
                                 </td>
 
-                                <td className="px-2 md:px-4 py-2 md:py-3">
+                                <td className="px-2 md:px-4 py-2 md:py-3 align-top">
                                   <textarea
                                     type="text"
                                     value={item.name}
@@ -1935,39 +1935,41 @@ const PromptResultTable = () => {
                                     className="border border-gray-300 p-2 w-full rounded text-sm md:text-base"
                                     placeholder={
                                       item.isTablePrompt
-                                        ? "Enter Table name"
+                                        ? "Enter Table Name"
                                         : "Enter Name"
                                     }
                                   />
                                 </td>
 
-                                <td className="px-2 md:px-4 py-2 md:py-3 flex items-center text-gray-800">
-                                  <button
-                                    onClick={() => handleDeleteItem(index)}
-                                    className="bg-red-500 text-white rounded-full p-1 mr-2"
-                                  >
-                                    <FaMinusCircle size={14} />
-                                  </button>
-                                  <textarea
-                                    type="text"
-                                    value={item.prompt}
-                                    onChange={(e) =>
-                                      handleInputChange(
-                                        index,
-                                        "prompt",
-                                        e.target.value
-                                      )
-                                    }
-                                    className="border border-gray-300 p-2 w-full rounded text-sm md:text-base"
-                                    placeholder={
-                                      item.isTablePrompt
-                                        ? "Enter Table Prompt"
-                                        : "Enter Prompt"
-                                    }
-                                  />
+                                <td className="px-2 md:px-4 py-2 md:py-3 text-gray-800 align-top">
+                                  <div className="flex items-start gap-2">
+                                    <button
+                                      onClick={() => handleDeleteItem(index)}
+                                      className="bg-red-500 text-white rounded-full p-1 flex-shrink-0 mt-2"
+                                    >
+                                      <FaMinusCircle size={14} />
+                                    </button>
+                                    <textarea
+                                      type="text"
+                                      value={item.prompt}
+                                      onChange={(e) =>
+                                        handleInputChange(
+                                          index,
+                                          "prompt",
+                                          e.target.value
+                                        )
+                                      }
+                                      className="border border-gray-300 p-2 w-full rounded text-sm md:text-base flex-1"
+                                      placeholder={
+                                        item.isTablePrompt
+                                          ? "Enter Table Prompt"
+                                          : "Enter Prompt"
+                                      }
+                                    />
+                                  </div>
                                 </td>
 
-                                <td className="px-2 md:px-4 py-2 md:py-3">
+                                <td className="px-2 md:px-4 py-2 md:py-3 align-top">
                                   <textarea
                                     type="text"
                                     value={item.column}
@@ -1987,23 +1989,21 @@ const PromptResultTable = () => {
                                   />
                                 </td>
 
-                                <td className="px-2 md:px-4 py-2 md:py-3">
-                                  <div className="relative">
-                                    <DataTypeSelect
-                                      value={item.dataType}
-                                      onChange={(val) =>
-                                        handleInputChange(
-                                          index,
-                                          "dataType",
-                                          val
-                                        )
-                                      }
-                                      isTablePrompt={item.isTablePrompt}
-                                    />
-                                  </div>
+                                <td className="px-2 md:px-4 py-2 md:py-3 align-top">
+                                  <DataTypeSelect
+                                    value={item.dataType ?? ""}
+                                    onChange={(val) =>
+                                      handleInputChange(
+                                        index,
+                                        "dataType",
+                                        val,
+                                        false
+                                      )
+                                    }
+                                    isTablePrompt={item.isTablePrompt}
+                                  />
                                 </td>
-
-                                <td className="px-2 md:px-4 py-2 md:py-3">
+                                <td className="px-2 md:px-4 py-2 md:py-3 align-top">
                                   <div className="flex items-center">
                                     <label className="inline-flex items-center">
                                       <input
@@ -2025,7 +2025,7 @@ const PromptResultTable = () => {
                                   </div>
                                 </td>
 
-                                <td className="px-2 md:px-4 py-2 md:py-3">
+                                <td className="px-2 md:px-4 py-2 md:py-3 align-top">
                                   <input
                                     type="number"
                                     value={item.promptOrder}
@@ -2083,19 +2083,17 @@ const PromptResultTable = () => {
                                               <div
                                                 ref={provided.innerRef}
                                                 {...provided.draggableProps}
-                                                className="flex items-center my-3 gap-2"
+                                                className="flex items-start my-3 gap-2"
                                               >
                                                 {/* Drag Handle */}
                                                 <div
                                                   {...provided.dragHandleProps}
-                                                  className="cursor-move text-gray-400"
+                                                  className="cursor-move text-gray-400 mt-2 flex-shrink-0"
                                                 >
                                                   <RiDragMove2Line />
                                                 </div>
 
-                                                {/* Delete Child Button */}
-
-                                                {/* Child Prompt Input */}
+                                                {/* Child Name Input */}
                                                 <textarea
                                                   type="text"
                                                   value={child.name}
@@ -2109,37 +2107,39 @@ const PromptResultTable = () => {
                                                     )
                                                   }
                                                   className="border border-gray-300 p-2 flex-1 rounded"
-                                                  placeholder="Enter Child Column"
+                                                  placeholder="Enter Child Name"
                                                 />
 
-                                                <button
-                                                  onClick={() =>
-                                                    handleDeleteItem(
-                                                      index,
-                                                      true,
-                                                      childIndex
-                                                    )
-                                                  }
-                                                  className="bg-red-500 text-white rounded-full p-1"
-                                                >
-                                                  <FaMinusCircle size={14} />
-                                                </button>
-
-                                                <textarea
-                                                  type="text"
-                                                  value={child.prompt}
-                                                  onChange={(e) =>
-                                                    handleInputChange(
-                                                      index,
-                                                      "prompt",
-                                                      e.target.value,
-                                                      true,
-                                                      childIndex
-                                                    )
-                                                  }
-                                                  className="border border-gray-300 p-2 flex-1 rounded"
-                                                  placeholder="Enter Child Prompt"
-                                                />
+                                                {/* Child Prompt Input with Delete Button */}
+                                                <div className="flex items-start gap-2 flex-1">
+                                                  <button
+                                                    onClick={() =>
+                                                      handleDeleteItem(
+                                                        index,
+                                                        true,
+                                                        childIndex
+                                                      )
+                                                    }
+                                                    className="bg-red-500 text-white rounded-full p-1 flex-shrink-0 mt-2"
+                                                  >
+                                                    <FaMinusCircle size={14} />
+                                                  </button>
+                                                  <textarea
+                                                    type="text"
+                                                    value={child.prompt}
+                                                    onChange={(e) =>
+                                                      handleInputChange(
+                                                        index,
+                                                        "prompt",
+                                                        e.target.value,
+                                                        true,
+                                                        childIndex
+                                                      )
+                                                    }
+                                                    className="border border-gray-300 p-2 flex-1 rounded"
+                                                    placeholder="Enter Child Prompt"
+                                                  />
+                                                </div>
 
                                                 {/* Child Column Input */}
                                                 <textarea
@@ -2159,9 +2159,9 @@ const PromptResultTable = () => {
                                                 />
 
                                                 {/* Child Data Type Dropdown */}
-                                                <div className="relative">
+                                                <div className="flex-shrink-0">
                                                   <DataTypeSelect
-                                                    value={child.dataType}
+                                                    value={child.dataType ?? ""}
                                                     onChange={(val) =>
                                                       handleInputChange(
                                                         index,
@@ -2176,7 +2176,7 @@ const PromptResultTable = () => {
                                                 </div>
 
                                                 {/* Child Mandatory/Optional Checkbox */}
-                                                <div className="flex items-center space-x-2 flex-1">
+                                                <div className="flex items-start mt-2 flex-shrink-0">
                                                   <label className="inline-flex items-center">
                                                     <input
                                                       type="checkbox"
@@ -2219,7 +2219,7 @@ const PromptResultTable = () => {
                                                       childIndex
                                                     )
                                                   }
-                                                  className="border border-gray-300 p-2 w-20 rounded text-sm md:text-base"
+                                                  className="border border-gray-300 p-2 w-20 rounded text-sm md:text-base flex-shrink-0"
                                                   min={
                                                     item.promptOrder +
                                                     childIndex +
@@ -2231,7 +2231,6 @@ const PromptResultTable = () => {
                                           </Draggable>
                                         )
                                       )}
-                                      {provided.placeholder}
                                     </div>
                                   </td>
                                 </tr>
