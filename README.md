@@ -1,3 +1,82 @@
+# 🔧 Deployment Workflow Overview
+
+We use **GitHub Actions** to automate Docker builds and deploy the Playground app across various environments using a **branch-based deployment strategy**.
+
+---
+
+## 🚀 Main Branch — Docker Build & Client VM Deployment
+
+The `main` branch is responsible for internal client deployments.
+
+### 🐳 Docker Image & VM Deployment
+
+- **Target:** Internal Client VMs (including QA VMs like QAVM2)
+- **GitHub Action:** Docker build to trigger manually based on workflow dispatch
+- **Build File:** `ci.yaml`
+
+### 🔧 API Endpoint Configuration
+
+Set the appropriate `REACT_APP_API_ENDPOINT` environment variable:
+
+- **Dev/Test VM:**  
+  `REACT_APP_API_ENDPOINT=https://dev-llm.hachiai.com/slm/v1`
+
+- **Production VM:**  
+  `REACT_APP_API_ENDPOINT=https://llm.hachiai.com/slm/v1`
+
+---
+
+## 🚧 Development Deployment Notes
+
+Use the Docker build action manually when:
+
+- Deploying to custom or internal client VMs.
+- Deploying to QA or Prod environments outside the standard release flow.
+- Ensure correct branch, tag, and environment values are set in the workflow.
+
+---
+
+## 🌐 Release Branch — Hosted Deployments to Dev & Prod
+
+The `release` branch handles hosted deployments via Google Cloud Storage Buckets.
+
+### 🧪 Dev Playground Deployment
+
+- **URL:** https://dev-playground.hachiai.com/
+- **GitHub Action:** _Deploy to Dev Google Storage Bucket_
+- **Build File:** `build.yaml`
+
+### 🚢 Production Playground Deployment
+
+- **URL:** https://playground.hachiai.com/
+- **GitHub Action:** _Deploy to Prod Google Storage Bucket_
+- **Build File:** `prod_build.yaml`
+
+### 🔧 API Endpoint Setup
+
+Ensure the correct `REACT_APP_API_ENDPOINT` is configured:
+
+- In `.env` files.
+- In related GitHub Actions YAML files (`build.yaml`, `prod_build.yaml`, `ci.yaml`).
+
+---
+
+## 🗂️ Workflow File Summary
+
+| Workflow File     | Description                                   |
+| ----------------- | --------------------------------------------- |
+| `ci.yml`          | Docker image build & deployment to client VMs |
+| `build.yaml`      | Deployment to Dev environment via GCP bucket  |
+| `prod_build.yaml` | Deployment to Production via GCP bucket       |
+
+---
+
+## ✅ Final Notes
+
+- Always verify that environment-specific variables are accurate before running deployments.
+- Use `workflow_dispatch` to manually trigger Docker builds for VM-based deployments with custom tags (`latest`, `qa`, etc.).
+- Keep CI/CD pipeline configurations organized and modular for easier maintenance and scaling.
+
 # Getting Started with Create React App
 
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
@@ -13,51 +92,3 @@ Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
 
 The page will reload when you make changes.\
 You may also see any lint errors in the console.
-
-🔧 Deployment Workflow Overview:
-
-We use GitHub Actions (ci.yml) to automate Docker builds and deploy the Playground app across different environments using a branch-based deployment strategy.
-
-🚀 main Branch — Docker Image Build & Client VM Deployment
-The main branch is used to:
-
-Build Docker images for internal client deployments.
-
-Deploy to client virtual machines (VMs).
-
-In the ci.yml GitHub Actions workflow:
-
-You can manually trigger a Docker build using the workflow_dispatch event.
-
-When deploying the main branch:
-
-Use the latest tag for default VM deployments.
-
-Use the qa tag when targeting QAVM2 or other QA-specific client VMs.
-
-Be sure to set the correct API endpoint by updating the environment variable:
-
-Use "Docker build to trigger manually based on workflow dispatch" for deployment to Vm's with specific tags and branch, for going to prod or testing vm's with seperate branch.
-
-# For development:
-
-REACT_APP_API_ENDPOINT=https://dev-llm.hachiai.com/slm/v1
-
-# For production:
-
-REACT_APP_API_ENDPOINT=https://llm.hachiai.com/slm/v1
-
-🚀 release Branch — Hosted Deployments to Dev & Prod
-The release branch is used to deploy the Playground app to public environments:
-
-✅ Dev Playground → https://dev-playground.hachiai.com/
-
-✅ Production Playground → https://playground.hachiai.com/
-
-In the GitHub Actions workflow:
-
-Use "Deploy to Dev Google Storage Bucket" to deploy to the Dev URL.
-
-Use "Deploy to Prod Google Storage Bucket" to deploy to the Production URL.
-
-Ensure the correct REACT_APP_API_ENDPOINT is set for dev or prod environments in the release branch in both env and yaml files.
