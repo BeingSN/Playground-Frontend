@@ -18,7 +18,7 @@ You may also see any lint errors in the console.
 
 We use GitHub Actions (ci.yml) to automate Docker builds and deploy the Playground app across different environments using a branch-based deployment strategy.
 
-🛠️ main Branch — Docker Image Build & Client VM Deployment
+🚀 main Branch — Docker Image Build & Client VM Deployment
 The main branch is used to:
 
 Build Docker images for internal client deployments.
