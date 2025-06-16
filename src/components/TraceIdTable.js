@@ -363,163 +363,6 @@ const TraceIdTable = ({
 
   // Submit Handler
 
-  // const handleSubmit = async (executingIndex, fileNameArray) => {
-  //   if (isProcessing) return;
-
-  //   if (!uploadedFiles?.length) {
-  //     toast.error("No files uploaded");
-  //     return;
-  //   }
-
-  //   // Get first filename if it's an array
-  //   const actualFileName =
-  //     Array.isArray(fileNameArray) && fileNameArray.length > 0
-  //       ? fileNameArray[0].trim()
-  //       : "";
-
-  //   if (!actualFileName) {
-  //     toast.error("Invalid file name");
-  //     return;
-  //   }
-
-  //   const invalidItem = items.find(
-  //     (item) => !item.prompt.trim() || !item.column.trim()
-  //   );
-
-  //   if (invalidItem) {
-  //     toast.error("Please fill the prompt and column before executing.", {
-  //       className: "bg-red-100 text-red-600",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "🚨",
-  //     });
-  //     return;
-  //   }
-
-  //   setIsProcessing(true);
-  //   const newTraceIds = [];
-
-  //   try {
-  //     const fileExist = uploadedFiles.find(
-  //       (file) => file.name.toLowerCase() === actualFileName.toLowerCase()
-  //     );
-
-  //     if (!fileExist) {
-  //       toast.error("File not found");
-  //       return;
-  //     }
-
-  //     const formData = new FormData();
-
-  //     // Create system prompt object matching the curl example structure
-  //     const systemPromptObj = systemPrompt?.trim()
-  //       ? {
-  //           [selectedService === "vision_quest;minicmp2_6"
-  //             ? "vision_quest;minicmp2_6"
-  //             : "reducto"]: {
-  //             system_prompt: systemPrompt,
-  //           },
-  //           options: "json string object",
-  //           advance_options: "json advance options",
-  //           experimental_options: "These are experimental options",
-  //           array_extract: "Json array extract",
-  //         }
-  //       : null;
-
-  //     // Create the payload with system prompt as the first query
-  //     const payload = {
-  //       Queries: [
-  //         ...(systemPromptObj
-  //           ? [
-  //               {
-  //                 Text: JSON.stringify(systemPromptObj),
-  //                 Alias: "metadata",
-  //               },
-  //             ]
-  //           : []),
-  //         ...items.map((item) => ({
-  //           ...(item.isTablePrompt
-  //             ? {
-  //                 Table: {
-  //                   query: {
-  //                     Text: item.prompt,
-  //                     Alias: item.column,
-  //                     IsRequired: item.isRequired,
-  //                     Type: item.dataType || "string",
-  //                   },
-  //                   queries: (item.children || []).map((child) => ({
-  //                     Text: child.prompt,
-  //                     Alias: child.column,
-  //                     IsRequired: child.isRequired,
-  //                     Type: child.dataType || "string",
-  //                   })),
-  //                 },
-  //               }
-  //             : {
-  //                 Text: item.prompt,
-  //                 Alias: item.column,
-  //                 IsRequired: item.isRequired,
-  //                 Type: item.dataType || "string",
-  //               }),
-  //         })),
-  //       ],
-  //     };
-
-  //     formData.append("files", fileExist);
-
-  //     if (secondaryFiles?.length) {
-  //       secondaryFiles.forEach((file) => {
-  //         formData.append("example_files", file);
-  //       });
-  //     }
-
-  //     formData.append("query", JSON.stringify(payload));
-  //     formData.append("tags", JSON.stringify(["playground", "qna"]));
-  //     formData.append("service_type", selectedService);
-
-  //     const apiUrl = baseUrl?.trim()
-  //       ? `${baseUrl.trim()}/v1/llm/qna/async`
-  //       : ENDPOINTS.QNA_ASYNC;
-
-  //     const response = await fetch(apiUrl, {
-  //       method: "POST",
-  //       headers: {
-  //         Authorization: `Bearer ${
-  //           apiKey?.trim()
-  //             ? apiKey.trim()
-  //             : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
-  //         }`,
-  //       },
-  //       body: formData,
-  //     });
-
-  //     if (response.status === 200) {
-  //       toast.success(`${actualFileName} is being processed, please wait`, {
-  //         className: "bg-green-100 text-green-600",
-  //         position: "top-right",
-  //         autoClose: 3000,
-  //         theme: "colored",
-  //         icon: "✅",
-  //       });
-  //     }
-
-  //     const result = await response.json();
-  //     if (result?.trace_id) {
-  //       newTraceIds.push(result.trace_id);
-  //     }
-
-  //     newTraceIds.forEach((traceId) => {
-  //       checkTraceStatus(executingIndex, traceId);
-  //     });
-  //   } catch (error) {
-  //     console.error("Upload error:", error);
-  //     toast.error(error.message || "An unexpected error occurred");
-  //   } finally {
-  //     setIsProcessing(false);
-  //   }
-  // };
-
   const handleSubmit = async (executingIndex, fileNameArray) => {
     if (isProcessing) return;
 
@@ -582,127 +425,110 @@ const TraceIdTable = ({
           }
         : null;
 
-      // Helper function to create a unique key for deduplication
-      const createUniqueKey = (text, alias) =>
-        `${text.trim()}|||${alias.trim()}`;
+      // ---------- Alias-Based Deduplication Starts ----------
+      // Deduplicate by alias (column name) since that determines the output field
 
-      // Map to track unique Text-Alias combinations and their latest versions
-      const itemsMap = new Map();
-      const uniqueQueries = [];
+      const finalItemsMap = new Map(); // alias -> item (for regular items)
+      const tableItemsMap = new Map(); // alias -> table item
 
-      // Add system prompt if exists
+      // Add system prompt if available
       if (systemPromptObj) {
-        const systemKey = createUniqueKey(
-          JSON.stringify(systemPromptObj),
-          "metadata"
-        );
-        itemsMap.set(systemKey, {
+        finalItemsMap.set("metadata", {
           Text: JSON.stringify(systemPromptObj),
           Alias: "metadata",
-          priority: 0, // System prompt has lowest priority
+          Type: "string",
+          IsRequired: false,
+          Key: "metadata",
+          originalIndex: -1, // System prompt has highest priority
         });
       }
 
-      // Process items and keep track of duplicates, prioritizing updated ones
+      // Process regular items and table items
       items.forEach((item, index) => {
         if (item.isTablePrompt) {
-          // For table prompts, check the main query first
-          const mainKey = createUniqueKey(item.prompt, item.column);
+          // Handle table items - deduplicate by table alias
+          const tableAlias = item.column?.trim().toLowerCase();
+          const existingTable = tableItemsMap.get(tableAlias);
 
-          // Deduplicate children queries with priority for updated ones
-          const childrenMap = new Map();
+          // Keep the latest table item by index for same alias
+          if (!existingTable || index > existingTable.originalIndex) {
+            // Process children - deduplicate by child alias
+            const childrenMap = new Map(); // alias -> child
 
-          (item.children || []).forEach((child, childIndex) => {
-            const childKey = createUniqueKey(child.prompt, child.column);
-            const existingChild = childrenMap.get(childKey);
+            (item.children || []).forEach((child, childIndex) => {
+              const childAlias = child.column?.trim().toLowerCase();
+              const existingChild = childrenMap.get(childAlias);
 
-            // Priority logic: prefer items that have been updated (different name, or later in array)
-            const shouldReplace =
-              !existingChild ||
-              child.name !== child.column || // name is different from column (likely updated)
-              childIndex > (existingChild.originalIndex || 0); // later in array (more recent)
+              // Keep the latest child by index for same alias
+              if (!existingChild || childIndex > existingChild.originalIndex) {
+                childrenMap.set(childAlias, {
+                  Text: child.prompt,
+                  Alias: child.column,
+                  Type: child.dataType || "string",
+                  IsRequired: child.isRequired,
+                  Key: child.name || child.column,
+                  originalIndex: childIndex,
+                });
+              }
+            });
 
-            if (shouldReplace) {
-              childrenMap.set(childKey, {
-                Text: child.prompt,
-                Alias: child.column,
-                IsRequired: child.isRequired,
-                Type: child.dataType || "string",
-                Key: child.name,
-                originalIndex: childIndex,
-              });
-            }
-          });
+            const tableChildren = Array.from(childrenMap.values()).map(
+              ({ Text, Alias, Type, IsRequired, Key }) => ({
+                Text,
+                Alias,
+                Type,
+                IsRequired,
+                Key,
+              })
+            );
 
-          const existingMain = itemsMap.get(mainKey);
-          const shouldReplaceMain =
-            !existingMain ||
-            item.name !== item.column || // name is different from column (likely updated)
-            index > (existingMain.originalIndex || 0); // later in array (more recent)
-
-          if (shouldReplaceMain) {
-            itemsMap.set(mainKey, {
+            tableItemsMap.set(tableAlias, {
               Table: {
                 query: {
                   Text: item.prompt,
                   Alias: item.column,
-                  IsRequired: item.isRequired,
                   Type: item.dataType || "string",
-                  Key: item.name,
+                  IsRequired: item.isRequired,
+                  Key: item.name || item.column,
                 },
-                queries: Array.from(childrenMap.values()).map((child) => ({
-                  Text: child.Text,
-                  Alias: child.Alias,
-                  IsRequired: child.IsRequired,
-                  Type: child.Type,
-                  Key: child.Key,
-                })),
+                queries: tableChildren,
               },
-              priority: 1,
               originalIndex: index,
             });
           }
         } else {
-          // For regular items
-          const itemKey = createUniqueKey(item.prompt, item.column);
-          const existingItem = itemsMap.get(itemKey);
+          // Handle regular items - deduplicate by alias
+          const alias = item.column?.trim().toLowerCase();
+          const existingItem = finalItemsMap.get(alias);
 
-          // Priority logic: prefer items that have been updated
-          const shouldReplace =
-            !existingItem ||
-            item.name !== item.column || // name is different from column (likely updated)
-            index > (existingItem.originalIndex || 0); // later in array (more recent)
-
-          if (shouldReplace) {
-            itemsMap.set(itemKey, {
+          // Keep the latest item by index for same alias
+          if (!existingItem || index > existingItem.originalIndex) {
+            finalItemsMap.set(alias, {
               Text: item.prompt,
               Alias: item.column,
-              IsRequired: item.isRequired,
               Type: item.dataType || "string",
-              Key: item.name,
-              priority: 1,
+              IsRequired: item.isRequired,
+              Key: item.name || item.column,
               originalIndex: index,
             });
           }
         }
       });
 
-      // Convert map to array, maintaining order by priority and original index
-      itemsMap.forEach((value) => {
-        if (value.Table) {
-          uniqueQueries.push({
-            Table: value.Table,
-          });
-        } else if (value.Text && value.Alias) {
-          uniqueQueries.push({
-            Text: value.Text,
-            Alias: value.Alias,
-            IsRequired: value.IsRequired,
-            Type: value.Type,
-            Key: value.Key,
-          });
-        }
-      });
+      // Combine regular items and table items
+      const uniqueQueries = [
+        ...Array.from(finalItemsMap.values()).map((entry) => ({
+          Text: entry.Text,
+          Alias: entry.Alias,
+          Type: entry.Type,
+          IsRequired: entry.IsRequired,
+          Key: entry.Key,
+        })),
+        ...Array.from(tableItemsMap.values()).map((entry) => ({
+          Table: entry.Table,
+        })),
+      ];
+      // ---------- Alias-Based Deduplication Ends ----------
 
       const payload = {
         Queries: uniqueQueries,
