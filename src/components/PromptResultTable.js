@@ -1950,7 +1950,7 @@ const PromptResultTable = () => {
                                                         "prompt",
                                                         e.target.value,
                                                         true,
-                                                        childIndex
+                                                        child.id
                                                       )
                                                     }
                                                     className="border border-gray-300 p-2 flex-1 rounded"
@@ -1968,7 +1968,7 @@ const PromptResultTable = () => {
                                                       "column",
                                                       e.target.value,
                                                       true,
-                                                      childIndex
+                                                      child.id
                                                     )
                                                   }
                                                   className="border border-gray-300 p-2 flex-1 rounded"
@@ -1985,7 +1985,7 @@ const PromptResultTable = () => {
                                                         "dataType",
                                                         val,
                                                         true,
-                                                        childIndex
+                                                        child.id
                                                       )
                                                     }
                                                     isTablePrompt={false}
@@ -2007,7 +2007,7 @@ const PromptResultTable = () => {
                                                           "isMandatory",
                                                           e.target.checked,
                                                           true,
-                                                          childIndex
+                                                          child.id
                                                         )
                                                       }
                                                       className="form-checkbox h-4 w-4 text-blue-600"
@@ -2033,7 +2033,7 @@ const PromptResultTable = () => {
                                                       "promptOrder",
                                                       parseInt(e.target.value),
                                                       true,
-                                                      childIndex
+                                                      child.id
                                                     )
                                                   }
                                                   className="border border-gray-300 p-2 w-20 rounded text-sm md:text-base flex-shrink-0"
