@@ -582,45 +582,130 @@ const TraceIdTable = ({
           }
         : null;
 
-      const payload = {
-        Queries: [
-          ...(systemPromptObj
-            ? [
-                {
-                  Text: JSON.stringify(systemPromptObj),
-                  Alias: "metadata",
-                },
-              ]
-            : []),
-          ...items.map((item) => ({
-            ...(item.isTablePrompt
-              ? {
-                  Table: {
-                    query: {
-                      Text: item.prompt,
-                      Alias: item.column,
-                      IsRequired: item.isRequired,
-                      Type: item.dataType || "string",
-                      Key: item.name, // Add item.name as key
-                    },
-                    queries: (item.children || []).map((child) => ({
-                      Text: child.prompt,
-                      Alias: child.column,
-                      IsRequired: child.isRequired,
-                      Type: child.dataType || "string",
-                      Key: child.name, // Add child.name as key
-                    })),
-                  },
-                }
-              : {
+      // Helper function to create a unique key for deduplication
+      const createUniqueKey = (text, alias) =>
+        `${text.trim()}|||${alias.trim()}`;
+
+      // Map to track unique Text-Alias combinations and their latest versions
+      const itemsMap = new Map();
+      const uniqueQueries = [];
+
+      // Add system prompt if exists
+      if (systemPromptObj) {
+        const systemKey = createUniqueKey(
+          JSON.stringify(systemPromptObj),
+          "metadata"
+        );
+        itemsMap.set(systemKey, {
+          Text: JSON.stringify(systemPromptObj),
+          Alias: "metadata",
+          priority: 0, // System prompt has lowest priority
+        });
+      }
+
+      // Process items and keep track of duplicates, prioritizing updated ones
+      items.forEach((item, index) => {
+        if (item.isTablePrompt) {
+          // For table prompts, check the main query first
+          const mainKey = createUniqueKey(item.prompt, item.column);
+
+          // Deduplicate children queries with priority for updated ones
+          const childrenMap = new Map();
+
+          (item.children || []).forEach((child, childIndex) => {
+            const childKey = createUniqueKey(child.prompt, child.column);
+            const existingChild = childrenMap.get(childKey);
+
+            // Priority logic: prefer items that have been updated (different name, or later in array)
+            const shouldReplace =
+              !existingChild ||
+              child.name !== child.column || // name is different from column (likely updated)
+              childIndex > (existingChild.originalIndex || 0); // later in array (more recent)
+
+            if (shouldReplace) {
+              childrenMap.set(childKey, {
+                Text: child.prompt,
+                Alias: child.column,
+                IsRequired: child.isRequired,
+                Type: child.dataType || "string",
+                Key: child.name,
+                originalIndex: childIndex,
+              });
+            }
+          });
+
+          const existingMain = itemsMap.get(mainKey);
+          const shouldReplaceMain =
+            !existingMain ||
+            item.name !== item.column || // name is different from column (likely updated)
+            index > (existingMain.originalIndex || 0); // later in array (more recent)
+
+          if (shouldReplaceMain) {
+            itemsMap.set(mainKey, {
+              Table: {
+                query: {
                   Text: item.prompt,
                   Alias: item.column,
                   IsRequired: item.isRequired,
                   Type: item.dataType || "string",
-                  Key: item.name, // Add item.name as key
-                }),
-          })),
-        ],
+                  Key: item.name,
+                },
+                queries: Array.from(childrenMap.values()).map((child) => ({
+                  Text: child.Text,
+                  Alias: child.Alias,
+                  IsRequired: child.IsRequired,
+                  Type: child.Type,
+                  Key: child.Key,
+                })),
+              },
+              priority: 1,
+              originalIndex: index,
+            });
+          }
+        } else {
+          // For regular items
+          const itemKey = createUniqueKey(item.prompt, item.column);
+          const existingItem = itemsMap.get(itemKey);
+
+          // Priority logic: prefer items that have been updated
+          const shouldReplace =
+            !existingItem ||
+            item.name !== item.column || // name is different from column (likely updated)
+            index > (existingItem.originalIndex || 0); // later in array (more recent)
+
+          if (shouldReplace) {
+            itemsMap.set(itemKey, {
+              Text: item.prompt,
+              Alias: item.column,
+              IsRequired: item.isRequired,
+              Type: item.dataType || "string",
+              Key: item.name,
+              priority: 1,
+              originalIndex: index,
+            });
+          }
+        }
+      });
+
+      // Convert map to array, maintaining order by priority and original index
+      itemsMap.forEach((value) => {
+        if (value.Table) {
+          uniqueQueries.push({
+            Table: value.Table,
+          });
+        } else if (value.Text && value.Alias) {
+          uniqueQueries.push({
+            Text: value.Text,
+            Alias: value.Alias,
+            IsRequired: value.IsRequired,
+            Type: value.Type,
+            Key: value.Key,
+          });
+        }
+      });
+
+      const payload = {
+        Queries: uniqueQueries,
       };
 
       formData.append("files", fileExist);
