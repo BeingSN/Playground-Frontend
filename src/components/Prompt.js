@@ -531,7 +531,6 @@ If a value is unavailable for any field, the corresponding key should have the v
       setParserId("");
       setTemplateName("");
       setTextToMatchInTemplate("");
-      setInputValue("");
       // setPreCustomRules(""); // Reset new state
       // setPostCustomRules(""); // Reset new state
 
