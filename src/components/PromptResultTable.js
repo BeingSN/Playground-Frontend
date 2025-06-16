@@ -664,16 +664,24 @@ const PromptResultTable = () => {
   };
 
   // Function to handle the deletion of a prompt (row)
-  const handleDeleteItem = (index, isChild = false, childIndex = null) => {
-    const updatedItems = [...items];
-    if (isChild && childIndex !== null) {
-      // Remove child prompt
-      updatedItems[index].children.splice(childIndex, 1);
+  const handleDeleteItem = (index, isChild = false, childId = null) => {
+    console.log("removing items", items);
+
+    if (isChild && childId !== null) {
+      const updatedItems = items.map((item, idx) => {
+        if (idx === index) {
+          return {
+            ...item,
+            children: item.children.filter((child) => child.id !== childId), // Use ID instead of index
+          };
+        }
+        return item;
+      });
+      setItems(updatedItems);
     } else {
-      // Remove main prompt
-      updatedItems.splice(index, 1);
+      const updatedItems = items.filter((_, idx) => idx !== index);
+      setItems(updatedItems);
     }
-    setItems(updatedItems);
   };
 
   // Function to handle changes to item input fields
@@ -682,364 +690,24 @@ const PromptResultTable = () => {
     field,
     value,
     isChild = false,
-    childIndex = null
+    childId = null
   ) => {
     const updatedItems = [...items];
 
-    if (isChild) {
-      updatedItems[index].children[childIndex][field] = value;
+    if (isChild && childId !== null) {
+      // Find the child by ID instead of using index
+      const childIndex = updatedItems[index].children.findIndex(
+        (child) => child.id === childId
+      );
+      if (childIndex !== -1) {
+        updatedItems[index].children[childIndex][field] = value;
+      }
     } else {
       updatedItems[index][field] = value;
     }
+
     setItems(updatedItems);
   };
-
-  // const handleSubmit = async () => {
-  //   const traceIdsList = [];
-
-  //   // Validation for items
-  //   for (const item of items) {
-  //     if (!item.prompt || !item.column) {
-  //       toast.error("Please fill the prompt and column before executing.", {
-  //         className: "bg-red-100 text-red-600",
-  //         position: "top-right",
-  //         autoClose: 3000,
-  //         theme: "colored",
-  //         icon: "🚨",
-  //       });
-  //       return;
-  //     }
-  //   }
-
-  //   // Validation for uploaded files
-  //   if (!uploadedFiles || uploadedFiles.length === 0) {
-  //     toast.error("Please upload at least one file before executing.", {
-  //       className: "bg-red-100 text-red-600",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "🚨",
-  //     });
-  //     return;
-  //   }
-
-  //   try {
-  //     setLoading(true);
-  //     const limit = pLimit(5); // Limit to 5 concurrent requests
-
-  //     const uploadPromises = uploadedFiles.map((file) =>
-  //       limit(async () => {
-  //         if (!(file instanceof File)) {
-  //           console.error("The file object is not a valid File instance");
-  //           return;
-  //         }
-
-  //         // Create system prompt object matching the curl example structure
-  //         const systemPromptObj = systemPrompt.trim()
-  //           ? {
-  //               [selectedService === "vision_quest;minicmp2_6"
-  //                 ? "vision_quest;minicmp2_6"
-  //                 : "reducto"]: {
-  //                 system_prompt: systemPrompt,
-  //               },
-  //               options: "json string object",
-  //               advance_options: "json advance options",
-  //               experimental_options: "These are experimental options",
-  //               array_extract: "Json array extract",
-  //             }
-  //           : null;
-
-  //         const payload = {
-  //           Queries: [
-  //             ...(systemPromptObj
-  //               ? [
-  //                   {
-  //                     Text: JSON.stringify(systemPromptObj),
-  //                     Alias: "metadata",
-  //                   },
-  //                 ]
-  //               : []),
-  //             ...items.map((item) => {
-  //               if (item.isTablePrompt) {
-  //                 return {
-  //                   Table: {
-  //                     query: {
-  //                       Text: item.prompt,
-  //                       Alias: item.column,
-  //                       IsRequired: item.isMandatory === true,
-  //                       Type: item.dataType || "string",
-  //                     },
-  //                     queries: item.children.map((child) => ({
-  //                       Text: child.prompt,
-  //                       Alias: child.column,
-  //                       IsRequired: child.isMandatory === true,
-  //                       Type: child.dataType || "string",
-  //                     })),
-  //                   },
-  //                 };
-  //               } else {
-  //                 return {
-  //                   Text: item.prompt,
-  //                   Alias: item.column,
-  //                   IsRequired: item.isMandatory === true,
-  //                   Type: item.dataType || "string",
-  //                 };
-  //               }
-  //             }),
-  //           ],
-  //         };
-
-  //         // Create FormData for file and payload
-  //         const formData = new FormData();
-
-  //         // Append primary file
-  //         formData.append("files", file);
-
-  //         // Append query payload
-  //         formData.append("query", JSON.stringify(payload));
-  //         formData.append("tags", JSON.stringify(["playground", "qna"]));
-  //         formData.append("service_type", selectedService);
-
-  //         // Handle secondary files as binary data
-  //         if (secondaryFiles && secondaryFiles.length > 0) {
-  //           secondaryFiles.forEach((secondaryFile) => {
-  //             if (secondaryFile instanceof File) {
-  //               formData.append("example_files", secondaryFile);
-  //             }
-  //           });
-  //         }
-
-  //         // Log the content of FormData for debugging
-  //         for (let pair of formData.entries()) {
-  //           console.log(
-  //             `${pair[0]}: ${
-  //               pair[1] instanceof File ? "File: " + pair[1].name : pair[1]
-  //             }`
-  //           );
-  //         }
-
-  //         // Determine the correct API URL
-  //         const apiUrl =
-  //           baseUrl?.trim() && baseUrl !== "" // If user typed something
-  //             ? `${baseUrl.trim()}/v1/llm/qna/async` // Append "/llm/qna/async" if URL is typed
-  //             : ENDPOINTS.QNA_ASYNC; // Default to the endpoint from your configuration if not typed
-
-  //         // Make API call with the selected URL
-  //         try {
-  //           const response = await axios.post(apiUrl, formData, {
-  //             headers: {
-  //               Authorization: `Bearer ${
-  //                 apiKey?.trim()
-  //                   ? apiKey.trim()
-  //                   : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
-  //               }`,
-  //               "Content-Type": "multipart/form-data",
-  //             },
-  //           });
-
-  //           const result = response.data;
-  //           if (result && result.trace_id) {
-  //             traceIdsList.push(result.trace_id);
-  //           }
-  //           console.log(`Success for file ${file.name}:`, result);
-  //         } catch (error) {
-  //           console.log("error", error.response.data.error);
-  //           console.error(`Error for file ${file.name}:`, error.message);
-  //           toast.error(`${error.response.data.error}`, {
-  //             className: "bg-red-100 text-red-600",
-  //             position: "top-right",
-  //             autoClose: 3000,
-  //             theme: "colored",
-  //             icon: "🚨",
-  //           });
-  //         }
-  //       })
-  //     );
-
-  //     await Promise.allSettled(uploadPromises);
-  //     setTraceIds((prevState) => [...prevState, ...traceIdsList]);
-  //     console.log("All trace IDs:", traceIdsList);
-  //   } catch (error) {
-  //     console.error("Unexpected error:", error);
-  //     toast.error("An unexpected error occurred. Please try again.", {
-  //       className: "bg-red-100 text-red-600",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "🚨",
-  //     });
-  //   } finally {
-  //     setLoading(false);
-  //   }
-  // };
-
-  // const handleSubmit = async () => {
-  //   const traceIdsList = [];
-
-  //   // Validation for items
-  //   for (const item of items) {
-  //     if (!item.prompt || !item.column) {
-  //       toast.error("Please fill the prompt and column before executing.", {
-  //         className: "bg-red-100 text-red-600",
-  //         position: "top-right",
-  //         autoClose: 3000,
-  //         theme: "colored",
-  //         icon: "🚨",
-  //       });
-  //       return;
-  //     }
-  //   }
-
-  //   // Validation for uploaded files
-  //   if (!uploadedFiles || uploadedFiles.length === 0) {
-  //     toast.error("Please upload at least one file before executing.", {
-  //       className: "bg-red-100 text-red-600",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "🚨",
-  //     });
-  //     return;
-  //   }
-
-  //   try {
-  //     setLoading(true);
-  //     const limit = pLimit(5); // Limit to 5 concurrent requests
-
-  //     const uploadPromises = uploadedFiles.map((file) =>
-  //       limit(async () => {
-  //         if (!(file instanceof File)) {
-  //           console.error("The file object is not a valid File instance");
-  //           return;
-  //         }
-
-  //         const systemPromptObj = systemPrompt.trim()
-  //           ? {
-  //               [selectedService === "vision_quest;minicmp2_6"
-  //                 ? "vision_quest;minicmp2_6"
-  //                 : "reducto"]: {
-  //                 system_prompt: systemPrompt,
-  //               },
-  //               options: "json string object",
-  //               advance_options: "json advance options",
-  //               experimental_options: "These are experimental options",
-  //               array_extract: "Json array extract",
-  //             }
-  //           : null;
-
-  //         const payload = {
-  //           Queries: [
-  //             ...(systemPromptObj
-  //               ? [
-  //                   {
-  //                     Text: JSON.stringify(systemPromptObj),
-  //                     Alias: "metadata",
-  //                   },
-  //                 ]
-  //               : []),
-  //             ...items.map((item) => {
-  //               const commonQueryProps = {
-  //                 Text: item.prompt,
-  //                 Alias: item.column,
-  //                 IsRequired: item.isMandatory === true,
-  //                 Type: item.dataType || "string",
-  //                 Key: item.name, // ✅ Add `key` field
-  //               };
-
-  //               if (item.isTablePrompt) {
-  //                 return {
-  //                   Table: {
-  //                     query: commonQueryProps,
-  //                     queries: item.children.map((child) => ({
-  //                       Text: child.prompt,
-  //                       Alias: child.column,
-  //                       IsRequired: child.isMandatory === true,
-  //                       Type: child.dataType || "string",
-  //                       Key: child.name, // ✅ Add `key` for children
-  //                     })),
-  //                   },
-  //                 };
-  //               } else {
-  //                 return commonQueryProps;
-  //               }
-  //             }),
-  //           ],
-  //         };
-
-  //         const formData = new FormData();
-  //         formData.append("files", file);
-  //         formData.append("query", JSON.stringify(payload));
-  //         formData.append("tags", JSON.stringify(["playground", "qna"]));
-  //         formData.append("service_type", selectedService);
-
-  //         if (secondaryFiles && secondaryFiles.length > 0) {
-  //           secondaryFiles.forEach((secondaryFile) => {
-  //             if (secondaryFile instanceof File) {
-  //               formData.append("example_files", secondaryFile);
-  //             }
-  //           });
-  //         }
-
-  //         for (let pair of formData.entries()) {
-  //           console.log(
-  //             `${pair[0]}: ${
-  //               pair[1] instanceof File ? "File: " + pair[1].name : pair[1]
-  //             }`
-  //           );
-  //         }
-
-  //         const apiUrl =
-  //           baseUrl?.trim() && baseUrl !== ""
-  //             ? `${baseUrl.trim()}/v1/llm/qna/async`
-  //             : ENDPOINTS.QNA_ASYNC;
-
-  //         try {
-  //           const response = await axios.post(apiUrl, formData, {
-  //             headers: {
-  //               Authorization: `Bearer ${
-  //                 apiKey?.trim()
-  //                   ? apiKey.trim()
-  //                   : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
-  //               }`,
-  //               "Content-Type": "multipart/form-data",
-  //             },
-  //           });
-
-  //           const result = response.data;
-  //           if (result && result.trace_id) {
-  //             traceIdsList.push(result.trace_id);
-  //           }
-  //           console.log(`Success for file ${file.name}:`, result);
-  //         } catch (error) {
-  //           console.log("error", error.response.data.error);
-  //           console.error(`Error for file ${file.name}:`, error.message);
-  //           toast.error(`${error.response.data.error}`, {
-  //             className: "bg-red-100 text-red-600",
-  //             position: "top-right",
-  //             autoClose: 3000,
-  //             theme: "colored",
-  //             icon: "🚨",
-  //           });
-  //         }
-  //       })
-  //     );
-
-  //     await Promise.allSettled(uploadPromises);
-  //     setTraceIds((prevState) => [...prevState, ...traceIdsList]);
-  //     console.log("All trace IDs:", traceIdsList);
-  //   } catch (error) {
-  //     console.error("Unexpected error:", error);
-  //     toast.error("An unexpected error occurred. Please try again.", {
-  //       className: "bg-red-100 text-red-600",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "🚨",
-  //     });
-  //   } finally {
-  //     setLoading(false);
-  //   }
-  // };
 
   const handleSubmit = async () => {
     const traceIdsList = [];
@@ -2224,7 +1892,7 @@ const PromptResultTable = () => {
                                       {item.children.map(
                                         (child, childIndex) => (
                                           <Draggable
-                                            key={`child-${index}-${childIndex}`}
+                                            key={child.id}
                                             draggableId={`child-${index}-${childIndex}`}
                                             index={childIndex}
                                           >
@@ -2252,7 +1920,7 @@ const PromptResultTable = () => {
                                                       "name",
                                                       e.target.value,
                                                       true,
-                                                      childIndex
+                                                      child.id // ✅ Use child.id instead
                                                     )
                                                   }
                                                   className="border border-gray-300 p-2 flex-1 rounded"
@@ -2266,7 +1934,7 @@ const PromptResultTable = () => {
                                                       handleDeleteItem(
                                                         index,
                                                         true,
-                                                        childIndex
+                                                        child.id // ✅ Use child.id instead
                                                       )
                                                     }
                                                     className="bg-red-500 text-white rounded-full p-1 flex-shrink-0 mt-2"
