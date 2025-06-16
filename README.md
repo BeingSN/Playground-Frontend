@@ -14,60 +14,50 @@ Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
 The page will reload when you make changes.\
 You may also see any lint errors in the console.
 
-### `npm test`
+🔧 Deployment Workflow Overview:
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+We use GitHub Actions (ci.yml) to automate Docker builds and deploy the Playground app across different environments using a branch-based deployment strategy.
 
-### `npm run build`
+🛠️ main Branch — Docker Image Build & Client VM Deployment
+The main branch is used to:
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+Build Docker images for internal client deployments.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+Deploy to client virtual machines (VMs).
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+In the ci.yml GitHub Actions workflow:
 
-### `npm run eject`
+You can manually trigger a Docker build using the workflow_dispatch event.
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+When deploying the main branch:
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+Use the latest tag for default VM deployments.
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+Use the qa tag when targeting QAVM2 or other QA-specific client VMs.
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+Be sure to set the correct API endpoint by updating the environment variable:
 
-## Learn More
+Use "Docker build to trigger manually based on workflow dispatch" for deployment to Vm's with specific tags and branch, for going to prod or testing vm's with seperate branch.
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+# For development:
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+REACT_APP_API_ENDPOINT=https://dev-llm.hachiai.com/slm/v1
 
-### Code Splitting
+# For production:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+REACT_APP_API_ENDPOINT=https://llm.hachiai.com/slm/v1
 
-### Analyzing the Bundle Size
+🚀 release Branch — Hosted Deployments to Dev & Prod
+The release branch is used to deploy the Playground app to public environments:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+✅ Dev Playground → https://dev-playground.hachiai.com/
 
-### Making a Progressive Web App
+✅ Production Playground → https://playground.hachiai.com/
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+In the GitHub Actions workflow:
 
-### Advanced Configuration
+Use "Deploy to Dev Google Storage Bucket" to deploy to the Dev URL.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+Use "Deploy to Prod Google Storage Bucket" to deploy to the Production URL.
 
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
-
-main => Docker Image Environment
-release => Dev & Prod
+Ensure the correct REACT_APP_API_ENDPOINT is set for dev or prod environments in the release branch in both env and yaml files.
