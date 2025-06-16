@@ -13,6 +13,7 @@ The `main` branch is responsible for internal client deployments.
 - **Target:** Internal Client VMs (including QA VMs like QAVM2)
 - **GitHub Action:** Docker build to trigger manually based on workflow dispatch
 - **Build File:** `ci.yaml`
+  --**branch** `main`
 
 ### 🔧 API Endpoint Configuration
 
@@ -45,12 +46,14 @@ The `release` branch handles hosted deployments via Google Cloud Storage Buckets
 - **URL:** https://dev-playground.hachiai.com/
 - **GitHub Action:** _Deploy to Dev Google Storage Bucket_
 - **Build File:** `build.yaml`
+  --**branch** `release`
 
 ### 🚢 Production Playground Deployment
 
 - **URL:** https://playground.hachiai.com/
 - **GitHub Action:** _Deploy to Prod Google Storage Bucket_
 - **Build File:** `prod_build.yaml`
+  --**branch** `release`
 
 ### 🔧 API Endpoint Setup
 
