@@ -42,7 +42,7 @@ const ParsersTableInfo = () => {
 
   useEffect(() => {
     const defaultSortBy = "id"; // ✅ Define default sort column
-    const defaultSortOrder = "desc"; // ✅ Define default sort direction
+    const defaultSortOrder = "asc"; // ✅ Changed to ascending order
 
     const fetchData = async () => {
       setLoading(true);
