@@ -1208,26 +1208,56 @@ const PromptResultTable = () => {
           const mandatoryParts = mandatoryValue.split(",").map((v) => v.trim());
           const nameParts = name.split(",").map((v) => v.trim());
 
-          const mainPrompt = promptParts[0];
-          const mainColumn = columnParts[0];
-          const mainName = nameParts[0];
-          const mainValueType = valueTypeParts[0];
-          const mainMandatory = mandatoryParts[0] === "true";
+          // Ensure all arrays have consistent length
+          const maxLength = Math.max(
+            columnParts.length,
+            promptParts.length,
+            valueTypeParts.length,
+            mandatoryParts.length,
+            nameParts.length
+          );
 
-          const children = columnParts.slice(1).map((col, idx) => ({
-            prompt: promptParts[idx + 1] || "",
-            column: col,
-            name: nameParts[idx + 1] || col,
-            isMandatory: mandatoryParts[idx + 1] === "true",
-            showIcon: false,
-            result: "",
-            isTablePrompt: false,
-            children: [],
-            promptOrder: promptOrder + idx + 1,
-            dataType: valueTypeParts[idx + 1] || "string",
-          }));
+          // Pad arrays to same length with safe defaults
+          while (promptParts.length < maxLength) promptParts.push("");
+          while (valueTypeParts.length < maxLength)
+            valueTypeParts.push("string");
+          while (mandatoryParts.length < maxLength)
+            mandatoryParts.push("false");
+          while (nameParts.length < maxLength) nameParts.push("");
+          while (columnParts.length < maxLength)
+            columnParts.push(`col_${columnParts.length}`);
 
-          parsedItems.push({
+          // Extract main (parent) properties
+          const mainPrompt = promptParts[0] || "";
+          const mainColumn = columnParts[0] || "";
+          const mainName = nameParts[0] || "";
+          const mainValueType = valueTypeParts[0] || "object";
+          const mainMandatory = (mandatoryParts[0] || "false") === "true";
+
+          // Generate unique parent ID
+          const parentId = Date.now() + Math.random();
+
+          // Create children array with proper structure and IDs
+          const children = columnParts.slice(1).map((col, idx) => {
+            const childIndex = idx + 1;
+            return {
+              id: Date.now() + Math.random() + childIndex, // ✅ Generate unique ID for each child
+              prompt: promptParts[childIndex] || "",
+              column: col || `child_col_${idx}`,
+              name: nameParts[childIndex] || col || `child_${idx}`,
+              isMandatory: (mandatoryParts[childIndex] || "false") === "true",
+              showIcon: false,
+              result: "",
+              isTablePrompt: false,
+              children: [],
+              promptOrder: promptOrder + childIndex,
+              dataType: valueTypeParts[childIndex] || "string",
+            };
+          });
+
+          // Create parent table item with ID
+          const tableItem = {
+            id: parentId, // ✅ Generate unique ID for parent
             prompt: mainPrompt,
             column: mainColumn,
             name: mainName,
@@ -1238,23 +1268,30 @@ const PromptResultTable = () => {
             children,
             promptOrder: promptOrder,
             dataType: mainValueType,
-          });
+          };
+
+          parsedItems.push(tableItem);
         } else {
-          parsedItems.push({
+          // Regular non-table item with ID
+          const regularItem = {
+            id: Date.now() + Math.random(), // ✅ Generate unique ID
             prompt: prompt,
             column: dbColumn,
             name: name,
-            isMandatory: mandatoryValue === "true",
+            isMandatory: (mandatoryValue || "false") === "true",
             result: "",
             showIcon: false,
             isTablePrompt: false,
             children: [],
             promptOrder: promptOrder,
-            dataType: valueType,
-          });
+            dataType: valueType || "string",
+          };
+
+          parsedItems.push(regularItem);
         }
       }
 
+      console.log("Final parsed items:", parsedItems);
       setItems(parsedItems);
       toast.success("SQL file parsed successfully!");
     } catch (error) {
