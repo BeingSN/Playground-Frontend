@@ -14,15 +14,16 @@ import { GlobalStateContext } from "../Context/appContext";
 import * as XLSX from "xlsx";
 import { Listbox } from "@headlessui/react";
 import { ChevronDownIcon } from "@heroicons/react/20/solid";
+import ParserPopUp from "../components/Modals/ParserPopUp";
+import { generateUUID } from "../helpers";
 
 const dataTypes = [
-  { value: "text", label: "text" },
+  { value: "string", label: "string" },
   { value: "number", label: "number" },
-  { value: "date", label: "date" },
-  { value: "array", label: "array" },
   { value: "boolean", label: "boolean" },
-  { value: "object", label: "object" },
-  { value: "enum", label: "enum" },
+  { value: "integer", label: "integer" },
+  { value: "date-time", label: "date-time" },
+  { value: "array", label: "array" },
 ];
 
 const PromptResultTable = () => {
@@ -31,20 +32,27 @@ const PromptResultTable = () => {
   //   {
   //     prompt: "",
   //     column: "",
+  //     name: "",
   //     showIcon: false,
   //     children: [],
   //     isTablePrompt: false, // Flag to mark this as a table prompt
   //   },
   // ]);
+
   const [items, setItems] = useState([
     {
       prompt: "",
       column: "",
-      dataType: "", // New field for data type dropdown
+      // dataType: "", // New field for data type dropdown
       isMandatory: null, // New field for mandatory/optional (true=mandatory, false=optional, null=unselected)
+      result: "",
       showIcon: false,
-      children: [],
       isTablePrompt: false,
+      children: [],
+      promptOrder: 1, // Add promptOrder field
+      isRequired: null, // Updated field name (was isMandatory)
+      dataType: "string",
+      id: generateUUID(),
     },
   ]);
   console.log("items", items);
@@ -57,7 +65,24 @@ const PromptResultTable = () => {
   // Add new states
   const [systemPrompt, setSystemPrompt] = useState("");
 
-  const [selectedService, setSelectedService] = useState("");
+  // const [selectedService, setSelectedService] = useState("");
+
+  // const { selectedService, setSelectedService } =
+  //   useContext(GlobalStateContext);
+
+  const [parserId, setParserId] = useState("");
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const [itemState, setItemState] = useState([]);
+  // const [selectedService, setSelectedService] = useState(
+  //   "vision_quest;minicmp2_6"
+  // );
+
+  const { selectedService, setSelectedService } =
+    useContext(GlobalStateContext);
+
+  console.log("service", selectedService);
 
   const { secondaryFiles } = useContext(GlobalStateContext);
 
@@ -207,72 +232,327 @@ const PromptResultTable = () => {
     }
   }, [traceIdsState, baseUrl, apiKey, setTraceIdResponse, setTraceIds]);
 
+  // Add this state at the top of your component
+  const [isInitialized, setIsInitialized] = useState(false);
+
   useEffect(() => {
+    // Only initialize once when component first loads
+    if (isInitialized) return;
+
+    const needsSingleQuotes = selectedService === "vision_quest;minicmp2_6";
+
+    const formatPrompt = (text) => {
+      if (needsSingleQuotes) {
+        return text; // Keep single quotes as they are for vision_quest;minicmp2_6
+      } else {
+        return text.replace(/'/g, ""); // Remove all single quotes for other services
+      }
+    };
+
     const defaultItems = [
       {
-        prompt:
-          "Extract the vendor name from the invoice. It is typically located at the top of the document, near the logo.",
+        prompt: formatPrompt(
+          "Extract the vendor name from the invoice. It is typically located at the top of the document, near the logo."
+        ),
         column: "vendor_name",
+        name: "vendor_name",
         showIcon: false,
         children: [],
         isTablePrompt: false,
+        promptOrder: 1,
+        dataType: "string",
+        isMandatory: true,
+        id: generateUUID(),
       },
       {
-        prompt:
-          "Extract the invoice number from the invoice. Look for the number immediately following or near labels such as 'Invoice #,' or 'Invoice'.",
+        prompt: formatPrompt(
+          "Extract the invoice number from the invoice. Look for the number immediately following or near labels such as 'Invoice #,' or 'Invoice'."
+        ),
         column: "invoice_number",
+        name: "invoice_number",
         showIcon: false,
         children: [],
         isTablePrompt: false,
+        promptOrder: 2,
+        dataType: "string",
+        isMandatory: true,
+        id: generateUUID(),
       },
       {
-        prompt: "Extract the 'invoice date'.",
+        prompt: formatPrompt("Extract the 'invoice date'."),
         column: "invoice_date",
+        name: "invoice_date",
         showIcon: false,
         children: [],
         isTablePrompt: false,
+        promptOrder: 3,
+        dataType: "string",
+        isMandatory: true,
+        id: generateUUID(),
       },
       {
-        prompt: "What is 'Bill To address'?",
+        prompt: formatPrompt("What is 'Bill To address'?"),
         column: "bill_to_address",
+        name: "bill_to_address",
         showIcon: false,
         children: [],
         isTablePrompt: false,
+        promptOrder: 4,
+        dataType: "string",
+        isMandatory: true,
+        id: generateUUID(),
       },
       {
-        prompt: "What is 'Total'?",
+        prompt: formatPrompt("What is 'Total'?"),
         column: "amount",
+        name: "amount",
         showIcon: false,
         children: [],
         isTablePrompt: false,
+        promptOrder: 5,
+        dataType: "string",
+        isMandatory: true,
+        id: generateUUID(),
       },
       {
-        prompt: "Extract 'items' from items table.",
+        prompt: formatPrompt("Extract 'items' from items table."),
         column: "items_table",
+        name: "items_table",
         showIcon: false,
         children: [
           {
-            prompt: "What is 'description'?",
+            prompt: formatPrompt("What is 'description'?"),
             column: "description",
+            name: "description",
             showIcon: false,
+            promptOrder: 7,
+            dataType: "string",
+            isMandatory: true,
+            id: generateUUID(),
           },
           {
-            prompt: "What is 'item_amount'?",
+            prompt: formatPrompt("What is 'item_amount'?"),
             column: "item_amount",
+            name: "item_amount",
             showIcon: false,
+            promptOrder: 8,
+            dataType: "string",
+            isMandatory: true,
+            id: generateUUID(),
           },
           {
-            prompt: "What is 'unit_price' of each item?",
+            prompt: formatPrompt("What is 'unit_price' of each item?"),
             column: "unit_price",
+            name: "unit_price",
             showIcon: false,
+            promptOrder: 9,
+            dataType: "string",
+            isMandatory: true,
+            id: generateUUID(),
           },
         ],
         isTablePrompt: true,
+        promptOrder: 6,
+        dataType: "array",
+        isMandatory: true,
+        id: generateUUID(),
       },
     ];
 
     setItems(defaultItems);
-  }, []);
+    setIsInitialized(true);
+  }, [isInitialized, selectedService]);
+
+  // Handle quote formatting when service changes
+
+  useEffect(() => {
+    if (!isInitialized) return;
+
+    const needsSingleQuotes = selectedService === "vision_quest;minicmp2_6";
+
+    const formatPromptForService = (text, originalText = null) => {
+      if (needsSingleQuotes) {
+        // When switching back to vision_quest, we need to restore quotes
+        // First, extract all terms that were originally quoted (before any service switches)
+        let termsToQuote = new Set();
+
+        // If we have access to original text (before any formatting), extract quoted terms from it
+        const sourceText = originalText || text;
+        const quotedTermsRegex = /'([^']+)'/g;
+        let match;
+        while ((match = quotedTermsRegex.exec(sourceText)) !== null) {
+          termsToQuote.add(match[1].toLowerCase());
+        }
+
+        // Start with clean text (no quotes)
+        let cleanText = text.replace(/'/g, "");
+
+        // Apply quotes to all terms that should be quoted
+        // 1. Custom terms that user originally added
+        termsToQuote.forEach((term) => {
+          const termRegex = new RegExp(
+            `\\b${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`,
+            "gi"
+          );
+          cleanText = cleanText.replace(termRegex, `'${term}'`);
+        });
+
+        // 2. Common invoice terms (only if not already quoted)
+        const commonInvoiceTerms = [
+          "invoice date",
+          "Bill To address",
+          "Total",
+          "items",
+          "description",
+          "item_amount",
+          "unit_price",
+          "invoice number",
+          "vendor name",
+          "due date",
+          "subtotal",
+          "tax",
+          "discount",
+          "quantity",
+          "rate",
+          "amount",
+          "tax rate",
+          "tax amount",
+        ];
+
+        commonInvoiceTerms.forEach((term) => {
+          // Only apply if this term isn't already quoted and isn't a custom term
+          if (!termsToQuote.has(term.toLowerCase())) {
+            const termRegex = new RegExp(
+              `\\b${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`,
+              "gi"
+            );
+            cleanText = cleanText.replace(termRegex, `'${term}'`);
+          }
+        });
+
+        return cleanText;
+      } else {
+        // For other services, remove all quotes but preserve the structure
+        return text.replace(/'/g, "");
+      }
+    };
+
+    setItems((prevItems) => {
+      const updatePromptFormatting = (itemsArray) => {
+        return itemsArray.map((item) => {
+          // Store original prompt if not already stored (for preserving custom quotes)
+          const originalPrompt = item.originalPrompt || item.prompt;
+
+          return {
+            ...item, // Preserve ALL existing properties
+            originalPrompt: originalPrompt, // Store original for reference
+            prompt: formatPromptForService(item.prompt, originalPrompt),
+            children:
+              item.children && item.children.length > 0
+                ? updatePromptFormatting(item.children)
+                : item.children,
+          };
+        });
+      };
+
+      return updatePromptFormatting(prevItems);
+    });
+  }, [selectedService, isInitialized]);
+
+  // Alternative solution: Store custom quoted terms in a ref to persist across renders
+  // Add this above your useEffect:
+
+  const customQuotedTermsRef = useRef(new Set());
+
+  // Then modify the useEffect to use the ref:
+
+  useEffect(() => {
+    if (!isInitialized) return;
+
+    const needsSingleQuotes = selectedService === "vision_quest;minicmp2_6";
+
+    const extractAndStoreCustomQuotes = (text) => {
+      // Extract currently quoted terms and store them
+      const quotedTermsRegex = /'([^']+)'/g;
+      let match;
+      while ((match = quotedTermsRegex.exec(text)) !== null) {
+        const term = match[1].toLowerCase();
+        // Only store if it's not a common invoice term (meaning it's custom)
+        const commonTerms = [
+          "invoice date",
+          "bill to address",
+          "total",
+          "items",
+          "description",
+          "item_amount",
+          "unit_price",
+        ];
+        if (!commonTerms.some((common) => common.toLowerCase() === term)) {
+          customQuotedTermsRef.current.add(term);
+        }
+      }
+    };
+
+    const formatPromptForService = (text) => {
+      // First, extract and store any custom quoted terms
+      if (text.includes("'")) {
+        extractAndStoreCustomQuotes(text);
+      }
+
+      if (needsSingleQuotes) {
+        // Remove all quotes first
+        let cleanText = text.replace(/'/g, "");
+
+        // Apply quotes to custom terms stored in ref
+        customQuotedTermsRef.current.forEach((term) => {
+          const termRegex = new RegExp(
+            `\\b${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`,
+            "gi"
+          );
+          cleanText = cleanText.replace(termRegex, `'${term}'`);
+        });
+
+        // Apply quotes to common invoice terms
+        const commonInvoiceTerms = [
+          "invoice date",
+          "Bill To address",
+          "Total",
+          "items",
+          "description",
+          "item_amount",
+          "unit_price",
+        ];
+
+        commonInvoiceTerms.forEach((term) => {
+          const termRegex = new RegExp(
+            `\\b${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`,
+            "gi"
+          );
+          cleanText = cleanText.replace(termRegex, `'${term}'`);
+        });
+
+        return cleanText;
+      } else {
+        // For other services, remove quotes but still track custom ones
+        return text.replace(/'/g, "");
+      }
+    };
+
+    setItems((prevItems) => {
+      const updatePromptFormatting = (itemsArray) => {
+        return itemsArray.map((item) => ({
+          ...item,
+          prompt: formatPromptForService(item.prompt),
+          children:
+            item.children && item.children.length > 0
+              ? updatePromptFormatting(item.children)
+              : item.children,
+        }));
+      };
+
+      return updatePromptFormatting(prevItems);
+    });
+  }, [selectedService, isInitialized]);
 
   const uploadedFiles = useSelector((state) => {
     return state?.file?.files;
@@ -281,53 +561,127 @@ const PromptResultTable = () => {
   console.log("primary", uploadedFiles);
 
   // Function to handle adding a new item (row) to the table
+
   const handleAddItem = (index) => {
-    const newItem = {
+    const newItems = [...items];
+
+    const promptOrders = newItems.flatMap((item) => {
+      const orders = [];
+
+      if (typeof item.promptOrder === "number") {
+        orders.push(item.promptOrder);
+      }
+
+      if (Array.isArray(item.children)) {
+        item.children.forEach((child) => {
+          if (typeof child.promptOrder === "number") {
+            orders.push(child.promptOrder);
+          }
+        });
+      }
+
+      return orders;
+    });
+
+    const maxPromptOrder =
+      promptOrders.length > 0 ? Math.max(...promptOrders) : 0;
+    const nextPromptOrder = maxPromptOrder + 1;
+
+    newItems.push({
       prompt: "",
       column: "",
-      dataType: "",
-      isMandatory: null,
+      name: "",
+      result: "",
       showIcon: false,
-      children: [],
       isTablePrompt: false,
-    };
+      children: [],
+      dataType: "string",
+      isRequired: true,
+      isMandatory: true,
+      id: generateUUID(),
+      promptOrder: nextPromptOrder,
+    });
 
-    const updatedItems = [...items];
-    if (index === -1) {
-      // Add a new top-level row at the end
-      updatedItems.push(newItem);
-    } else {
-      // Add a new child row under an existing row
-      updatedItems[index].children.push(newItem);
-    }
-
-    setItems(updatedItems);
+    setItems(newItems);
   };
 
   // Function to handle adding a sub-prompt to a table prompt
   const handleAddSubPrompt = (index) => {
     const updatedItems = [...items];
+
+    // Get the parent item's prompt order
+    const parentPromptOrder = updatedItems[index].promptOrder;
+
+    // Count existing children for this parent
+    const existingChildrenCount = updatedItems[index].children.length;
+
+    // The new sub-prompt should be: parent order + children count + 1
+    const newSubPromptOrder = parentPromptOrder + existingChildrenCount + 1;
+
+    // Now we need to shift all items that come after this position
+    // First, collect all items (main + children) that need to be renumbered
+    const allItemsToRenumber = [];
+
+    updatedItems.forEach((item, itemIndex) => {
+      if (item.promptOrder >= newSubPromptOrder && itemIndex !== index) {
+        allItemsToRenumber.push({ type: "main", index: itemIndex });
+      }
+
+      item.children.forEach((child, childIndex) => {
+        if (child.promptOrder >= newSubPromptOrder) {
+          allItemsToRenumber.push({
+            type: "child",
+            parentIndex: itemIndex,
+            childIndex: childIndex,
+          });
+        }
+      });
+    });
+
+    // Shift all subsequent items by +1
+    allItemsToRenumber.forEach((item) => {
+      if (item.type === "main") {
+        updatedItems[item.index].promptOrder += 1;
+      } else {
+        updatedItems[item.parentIndex].children[
+          item.childIndex
+        ].promptOrder += 1;
+      }
+    });
+
+    // Add the new sub-prompt
     updatedItems[index].children.push({
       prompt: "",
       column: "",
-      dataType: "",
-      isMandatory: null,
+      dataType: "string",
+      isMandatory: true,
       showIcon: false,
+      promptOrder: newSubPromptOrder,
+      id: generateUUID(),
     });
+
     setItems(updatedItems);
   };
 
   // Function to handle the deletion of a prompt (row)
-  const handleDeleteItem = (index, isChild = false, childIndex = null) => {
-    const updatedItems = [...items];
-    if (isChild && childIndex !== null) {
-      // Remove child prompt
-      updatedItems[index].children.splice(childIndex, 1);
+  const handleDeleteItem = (index, isChild = false, childId = null) => {
+    console.log("removing items", items);
+
+    if (isChild && childId !== null) {
+      const updatedItems = items.map((item, idx) => {
+        if (idx === index) {
+          return {
+            ...item,
+            children: item.children.filter((child) => child.id !== childId), // Use ID instead of index
+          };
+        }
+        return item;
+      });
+      setItems(updatedItems);
     } else {
-      // Remove main prompt
-      updatedItems.splice(index, 1);
+      const updatedItems = items.filter((_, idx) => idx !== index);
+      setItems(updatedItems);
     }
-    setItems(updatedItems);
   };
 
   // Function to handle changes to item input fields
@@ -336,15 +690,22 @@ const PromptResultTable = () => {
     field,
     value,
     isChild = false,
-    childIndex = null
+    childId = null
   ) => {
     const updatedItems = [...items];
 
-    if (isChild) {
-      updatedItems[index].children[childIndex][field] = value;
+    if (isChild && childId !== null) {
+      // Find the child by ID instead of using index
+      const childIndex = updatedItems[index].children.findIndex(
+        (child) => child.id === childId
+      );
+      if (childIndex !== -1) {
+        updatedItems[index].children[childIndex][field] = value;
+      }
     } else {
       updatedItems[index][field] = value;
     }
+
     setItems(updatedItems);
   };
 
@@ -388,41 +749,86 @@ const PromptResultTable = () => {
             return;
           }
 
-          const payload = {
-            Queries: items.map((item) => {
-              if (item.isTablePrompt) {
-                return {
-                  Table: {
-                    query: {
-                      Text: item.prompt,
-                      Alias: item.column,
-                    },
-                    queries: item.children.map((child) => ({
-                      Text: child.prompt,
-                      Alias: child.column,
-                    })),
-                  },
-                };
-              } else {
-                return {
-                  Text: item.prompt,
-                  Alias: item.column,
-                };
+          // Filter out metadata items and other items
+          const metadataItems = items.filter(
+            (item) => item.Alias === "metadata" || item.column === "metadata"
+          );
+          const nonMetadataItems = items.filter(
+            (item) => item.Alias !== "metadata" && item.column !== "metadata"
+          );
+
+          // Create merged metadata object
+          const mergedMetadata = {};
+
+          // Add system prompt if it exists
+          if (systemPrompt.trim()) {
+            mergedMetadata.system_prompt = systemPrompt.trim();
+          }
+
+          // Add metadata items by parsing their JSON and merging
+          metadataItems.forEach((item) => {
+            if (item.prompt && item.prompt.trim()) {
+              try {
+                // Parse the JSON and merge into the metadata object
+                const parsedJson = JSON.parse(item.prompt.trim());
+                Object.assign(mergedMetadata, parsedJson);
+              } catch (error) {
+                console.warn("Invalid JSON in metadata item:", item.prompt);
               }
-            }),
+            }
+          });
+
+          const payload = {
+            Queries: [
+              // Add metadata as first item if we have any metadata
+              ...(Object.keys(mergedMetadata).length > 0
+                ? [
+                    {
+                      Text: JSON.stringify(mergedMetadata),
+                      Alias: "metadata",
+                    },
+                  ]
+                : []),
+              // Map non-metadata items
+              ...nonMetadataItems.map((item) => {
+                if (item.isTablePrompt) {
+                  return {
+                    Table: {
+                      query: {
+                        Text: item.prompt,
+                        Alias: item.column,
+                        Key: item.name,
+                        IsRequired: item.isMandatory === true,
+                        Type: item.dataType || "string",
+                      },
+                      queries: item.children.map((child) => ({
+                        Text: child.prompt,
+                        Alias: child.column,
+                        Key: child.name,
+                        IsRequired: child.isMandatory === true,
+                        Type: child.dataType || "string",
+                      })),
+                    },
+                  };
+                } else {
+                  return {
+                    Text: item.prompt,
+                    Alias: item.column,
+                    Key: item.name,
+                    IsRequired: item.isMandatory === true,
+                    Type: item.dataType || "string",
+                  };
+                }
+              }),
+            ],
           };
 
-          // Create FormData for file and payload
           const formData = new FormData();
-
-          // Append primary file
           formData.append("files", file);
-
-          // Append query payload
           formData.append("query", JSON.stringify(payload));
           formData.append("tags", JSON.stringify(["playground", "qna"]));
+          formData.append("service_type", selectedService);
 
-          // Handle secondary files as binary data
           if (secondaryFiles && secondaryFiles.length > 0) {
             secondaryFiles.forEach((secondaryFile) => {
               if (secondaryFile instanceof File) {
@@ -431,22 +837,11 @@ const PromptResultTable = () => {
             });
           }
 
-          // Log the content of FormData for debugging
-          for (let pair of formData.entries()) {
-            console.log(
-              `${pair[0]}: ${
-                pair[1] instanceof File ? "File: " + pair[1].name : pair[1]
-              }`
-            );
-          }
-
-          // Determine the correct API URL
           const apiUrl =
-            baseUrl?.trim() && baseUrl !== "" // If user typed something
-              ? `${baseUrl.trim()}/v1/llm/qna/async` // Append "/llm/qna/async" if URL is typed
-              : ENDPOINTS.QNA_ASYNC; // Default to the endpoint from your configuration if not typed
+            baseUrl?.trim() && baseUrl !== ""
+              ? `${baseUrl.trim()}/v1/llm/qna/async`
+              : ENDPOINTS.QNA_ASYNC;
 
-          // Make API call with the selected URL
           try {
             const response = await axios.post(apiUrl, formData, {
               headers: {
@@ -465,9 +860,8 @@ const PromptResultTable = () => {
             }
             console.log(`Success for file ${file.name}:`, result);
           } catch (error) {
-            console.log("error", error.response.data.error);
-            console.error(`Error for file ${file.name}:`, error.message);
-            toast.error(`${error.response.data.error}`, {
+            console.log("error", error.response?.data?.error || error.message);
+            toast.error(`${error.response?.data?.error || "Request failed."}`, {
               className: "bg-red-100 text-red-600",
               position: "top-right",
               autoClose: 3000,
@@ -521,10 +915,12 @@ const PromptResultTable = () => {
       {
         prompt: "",
         column: "",
+        name: "",
         result: "",
         showIcon: false,
         isTablePrompt: false,
         children: [],
+        id: "",
       },
     ]);
   };
@@ -534,11 +930,14 @@ const PromptResultTable = () => {
     newItems.push({
       prompt: "",
       column: "",
-      dataType: "array", // Default to array for table prompts
-      isMandatory: null,
+      name: "",
+      dataType: "array",
+      isMandatory: true,
       showIcon: false,
       children: [],
       isTablePrompt: true,
+      promptOrder: items.length + 1,
+      id: generateUUID(),
     });
     setItems(newItems);
   };
@@ -688,68 +1087,211 @@ const PromptResultTable = () => {
     return result.trim();
   };
 
+  // const parseSQLFile = (fileContent) => {
+  //   try {
+  //     // Split into individual queries and clean them
+  //     const queries = fileContent
+  //       .split(";")
+  //       .map((query) => query.trim())
+  //       .filter((query) => query.length > 0);
+
+  //     const parsedItems = [];
+  //     let order = 1;
+
+  //     for (const query of queries) {
+  //       // Extract the values part
+  //       const valuesMatch = query.match(/VALUES\s*\((.*)\)/is);
+  //       if (!valuesMatch) continue;
+
+  //       const valuesContent = valuesMatch[1];
+  //       const values = extractSQLValues(valuesContent);
+
+  //       // Values order: id, prompt, db_column, column_type, parser_id, date_created, date_updated
+  //       const prompt = handleQuotes(values[1]);
+  //       const dbColumn = handleQuotes(values[2]);
+  //       const columnType = handleQuotes(values[3]);
+
+  //       // Since SQL doesn't have a separate name field, always use db_column as name
+  //       // const defaultName = dbColumn;
+
+  //       if (columnType.toLowerCase() === "table") {
+  //         // Handle table type entries
+  //         const columnParts = dbColumn.split(",").map((col) => col.trim());
+  //         debugger;
+  //         const promptParts = prompt.split("|").map((p) => p.trim());
+
+  //         const mainPrompt = promptParts[0];
+  //         const mainColumn = columnParts[0];
+
+  //         // Assign promptOrder to parent and increment for each child
+  //         let parentOrder = order++;
+  //         // eslint-disable-next-line
+  //         const children = columnParts.slice(1).map((col, idx) => ({
+  //           prompt: handleQuotes(promptParts[idx + 1] || ""),
+  //           column: col,
+  //           name: col, // Default to column name for children
+  //           showIcon: false,
+  //           promptOrder: order++,
+  //           dataType: "string",
+  //           isMandatory: true,
+
+  //           // Note: children don't have 'children', 'isTablePrompt' properties
+  //         }));
+
+  //         parsedItems.push({
+  //           prompt: mainPrompt,
+  //           column: mainColumn,
+  //           name: mainColumn, // Always use column as name for consistency
+  //           showIcon: false,
+  //           children,
+  //           isTablePrompt: true,
+  //           promptOrder: parentOrder,
+  //           dataType: "array",
+  //           isMandatory: true,
+  //           id: generateUUID(),
+  //         });
+  //       } else {
+  //         // Handle regular entries
+  //         parsedItems.push({
+  //           prompt,
+  //           column: dbColumn,
+  //           name: dbColumn, // Always use column as name for consistency
+  //           showIcon: false,
+  //           children: [],
+  //           isTablePrompt: false,
+  //           promptOrder: order++,
+  //           dataType: "string",
+  //           isMandatory: true,
+  //           id: generateUUID(),
+  //         });
+  //       }
+  //     }
+
+  //     setItems(parsedItems);
+  //     toast.success("SQL file parsed successfully!");
+  //   } catch (error) {
+  //     console.error("Error parsing SQL file:", error);
+  //     toast.error(`Error parsing SQL file: ${error.message}`);
+  //   }
+  // };
+
   const parseSQLFile = (fileContent) => {
     try {
-      // Split into individual queries and clean them
       const queries = fileContent
         .split(";")
         .map((query) => query.trim())
-        .filter((query) => query.length > 0);
+        .filter((query) => query.toLowerCase().startsWith("insert"));
 
       const parsedItems = [];
 
       for (const query of queries) {
-        // Extract the values part
         const valuesMatch = query.match(/VALUES\s*\((.*)\)/is);
         if (!valuesMatch) continue;
 
         const valuesContent = valuesMatch[1];
         const values = extractSQLValues(valuesContent);
 
-        // Values order: id, prompt, db_column, column_type, parser_id, date_created, date_updated
+        // Order: id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order, name
         const prompt = handleQuotes(values[1]);
         const dbColumn = handleQuotes(values[2]);
         const columnType = handleQuotes(values[3]);
+        const valueType = handleQuotes(values[7]);
+        const mandatoryValue = handleQuotes(values[8]);
+        const promptOrder = parseInt(handleQuotes(values[9])) || 1;
+        const name = handleQuotes(values[10]);
 
         if (columnType.toLowerCase() === "table") {
-          // Handle table type entries
-          const columnParts = dbColumn.split(",").map((col) => col.trim());
-          const promptParts = prompt.split("|").map((p) => p.trim());
+          // Split all fields for children
+          const columnParts = dbColumn.split(",").map((v) => v.trim());
+          const promptParts = prompt.split("|").map((v) => v.trim());
+          const valueTypeParts = valueType.split(",").map((v) => v.trim());
+          const mandatoryParts = mandatoryValue.split(",").map((v) => v.trim());
+          const nameParts = name.split(",").map((v) => v.trim());
 
-          const mainPrompt = promptParts[0];
-          const mainColumn = columnParts[0];
+          // Ensure all arrays have consistent length
+          const maxLength = Math.max(
+            columnParts.length,
+            promptParts.length,
+            valueTypeParts.length,
+            mandatoryParts.length,
+            nameParts.length
+          );
 
-          const children = columnParts.slice(1).map((col, idx) => ({
-            prompt: handleQuotes(promptParts[idx + 1] || ""),
-            column: col,
-            dataType: "",
-            isMandatory: null,
-            showIcon: false,
-          }));
+          // Pad arrays to same length with safe defaults
+          while (promptParts.length < maxLength) promptParts.push("");
+          while (valueTypeParts.length < maxLength)
+            valueTypeParts.push("string");
+          while (mandatoryParts.length < maxLength)
+            mandatoryParts.push("false");
+          while (nameParts.length < maxLength) nameParts.push("");
+          while (columnParts.length < maxLength)
+            columnParts.push(`col_${columnParts.length}`);
 
-          parsedItems.push({
+          // Extract main (parent) properties
+          const mainPrompt = promptParts[0] || "";
+          const mainColumn = columnParts[0] || "";
+          const mainName = nameParts[0] || "";
+          const mainValueType = valueTypeParts[0] || "object";
+          const mainMandatory = (mandatoryParts[0] || "false") === "true";
+
+          // Generate unique parent ID
+          const parentId = Date.now() + Math.random();
+
+          // Create children array with proper structure and IDs
+          const children = columnParts.slice(1).map((col, idx) => {
+            const childIndex = idx + 1;
+            return {
+              id: Date.now() + Math.random() + childIndex, // ✅ Generate unique ID for each child
+              prompt: promptParts[childIndex] || "",
+              column: col || `child_col_${idx}`,
+              name: nameParts[childIndex] || col || `child_${idx}`,
+              isMandatory: (mandatoryParts[childIndex] || "false") === "true",
+              showIcon: false,
+              result: "",
+              isTablePrompt: false,
+              children: [],
+              promptOrder: promptOrder + childIndex,
+              dataType: valueTypeParts[childIndex] || "string",
+            };
+          });
+
+          // Create parent table item with ID
+          const tableItem = {
+            id: parentId, // ✅ Generate unique ID for parent
             prompt: mainPrompt,
             column: mainColumn,
-            dataType: "array",
-            isMandatory: null,
+            name: mainName,
+            isMandatory: mainMandatory,
+            result: "",
             showIcon: false,
-            children,
             isTablePrompt: true,
-          });
+            children,
+            promptOrder: promptOrder,
+            dataType: mainValueType,
+          };
+
+          parsedItems.push(tableItem);
         } else {
-          // Handle regular entries
-          parsedItems.push({
-            prompt,
+          // Regular non-table item with ID
+          const regularItem = {
+            id: Date.now() + Math.random(), // ✅ Generate unique ID
+            prompt: prompt,
             column: dbColumn,
-            dataType: "",
-            isMandatory: null,
+            name: name,
+            isMandatory: (mandatoryValue || "false") === "true",
+            result: "",
             showIcon: false,
-            children: [],
             isTablePrompt: false,
-          });
+            children: [],
+            promptOrder: promptOrder,
+            dataType: valueType || "string",
+          };
+
+          parsedItems.push(regularItem);
         }
       }
 
+      console.log("Final parsed items:", parsedItems);
       setItems(parsedItems);
       toast.success("SQL file parsed successfully!");
     } catch (error) {
@@ -898,17 +1440,194 @@ const PromptResultTable = () => {
 
   // Dummy services data
   const services = [
-    { id: "gpt-4", name: "GPT-4" },
-    { id: "gpt-3.5", name: "GPT-3.5" },
-    { id: "claude", name: "Claude" },
-    { id: "llama", name: "Llama" },
-    { id: "mistral", name: "Mistral" },
+    { id: "vision_quest;minicmp2_6", name: "VISION QUEST;MINICMP2_6" },
+    { id: "azure;docx-agent", name: "AZURE;DOCX-AGENT" },
+    {
+      id: "gcp;gemini-2.5-flash-preview-05-20",
+      name: "GCP;GEMINI-2.5-FLASH-PREVIEW-05-20",
+    },
+    {
+      id: "gcp;gemini-2.5-pro-preview-03-25",
+      name: "GCP;GEMINI-2.5-PRO-PREVIEW-03-25",
+    },
+
+    { id: "azure;prebuilt-invoice", name: "AZURE;PREBUILT-INVOICE" },
+
+    { id: "azure;prebuilt-document", name: "AZURE;PREBUILT-DOCUMENT" },
+
+    // { id: "aws;textract", name: "AWS;TEXTRACT" },
   ];
+
+  const openParserPopup = () => {
+    setparserIdModal(true);
+  };
+
+  // handleCreateParsers
+  // -------------------------------------------------------------
+
+  const handleCreateParsers = async (itemState) => {
+    if (!parserId || !parserId.trim()) {
+      toast.error(
+        "Parser ID is missing. Please create/select a parser first.",
+        {
+          className: "bg-red-100 text-red-600",
+          position: "top-right",
+          autoClose: 3000,
+          theme: "colored",
+          icon: "🚨",
+        }
+      );
+      return;
+    }
+
+    if (!itemState || itemState.length === 0) {
+      toast.error("No prompts available. Please add at least one prompt.", {
+        className: "bg-red-100 text-red-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "🚨",
+      });
+      return;
+    }
+
+    const mergedItems = itemState.map((item) => {
+      if (
+        item.column === "metadata" &&
+        item.prompt &&
+        item.prompt.trim().startsWith("{") &&
+        systemPrompt &&
+        systemPrompt.trim()
+      ) {
+        try {
+          const metadataJson = JSON.parse(item.prompt);
+          const prompts = systemPrompt
+            .replace(/\|/g, "\n")
+            .split("\n")
+            .map((prompt) => prompt.trim())
+            .filter((prompt) => prompt);
+
+          metadataJson.system_prompt = prompts.join(" | ");
+
+          return {
+            ...item,
+            prompt: JSON.stringify(metadataJson),
+          };
+        } catch (e) {
+          return item;
+        }
+      }
+      return item;
+    });
+
+    const payload = {
+      prompts: mergedItems.map((item) => {
+        if (item.isTablePrompt) {
+          const combinedPrompt = [
+            item.prompt,
+            ...item.children.map((c) => c.prompt),
+          ].join(" | ");
+
+          const combinedDbColumn = [
+            item.column,
+            ...item.children.map((c) => c.column),
+          ].join(", ");
+
+          const valueTypeList = [
+            item.dataType || "text",
+            ...item.children.map((c) => c.dataType || "text"),
+          ].join(", ");
+
+          const mandatoryList = [
+            item.isMandatory ? "true" : "false",
+            ...item.children.map((c) => (c.isMandatory ? "true" : "false")),
+          ].join(", ");
+
+          const nameList = [
+            item.name,
+            ...item.children.map((c) => c.name),
+          ].join(", ");
+
+          return {
+            prompt: combinedPrompt,
+            db_column: combinedDbColumn,
+            column_type: "table",
+            parser_id: parserId,
+            value_type: valueTypeList,
+            mandatory_value: mandatoryList,
+            name: nameList, // ✅ Add combined name for table prompt
+            prompt_order: item.promptOrder,
+          };
+        }
+
+        return {
+          prompt: item.prompt,
+          db_column: item.column,
+          column_type: "common",
+          parser_id: parserId,
+          value_type: item.dataType || "text",
+          mandatory_value: item.isMandatory ? "true" : "false",
+          name: item.name, // ✅ Add name for non-table prompt
+          prompt_order: item.promptOrder,
+        };
+      }),
+    };
+
+    console.log("Item payload:", payload);
+
+    try {
+      setIsSubmitting(true);
+
+      const response = await fetch(
+        `${
+          window._env_?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
+          process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT
+        }/insert-prompts`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to insert prompts");
+      }
+
+      const responseData = await response.json();
+      console.log("Prompts inserted successfully:", responseData);
+
+      toast.success("Prompts inserted successfully!", {
+        className: "bg-green-100 text-green-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "✅",
+      });
+
+      setItemState([]);
+      setparserIdModal(false);
+    } catch (err) {
+      console.error("Error inserting prompts:", err);
+      toast.error("Error inserting prompts. Please try again.", {
+        className: "bg-red-100 text-red-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "🚨",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // -------------------------------------------------------------
+  const [parserIdModal, setparserIdModal] = useState(false);
 
   return (
     <>
       <div className="">
-        <div className="mx-auto p-4">
+        <div className="mx-auto p-4 rounded-md">
           <div className="flex flex-col">
             {/* Upload Section */}
             <label htmlFor="sql-upload" className="cursor-pointer">
@@ -1005,22 +1724,24 @@ const PromptResultTable = () => {
               {(provided) => (
                 <div className="overflow-x-auto">
                   <table
-                    className="w-full border-collapse table-auto"
+                    className="w-full border border-collapse table-auto"
                     ref={provided.innerRef}
                     {...provided.droppableProps}
                   >
                     <thead>
                       <tr className="bg-gray-200">
                         <th className="w-10 hidden md:table-cell"></th>
-                        <th className=" p-2 md:p-4">Prompt</th>
-                        <th className=" p-2 md:p-4">Column</th>
+                        <th className="p-2 md:p-4">Name</th>
+                        <th className="p-2 md:p-4">Prompt</th>
+                        <th className="p-2 md:p-4">DB Column</th>
                         <th className="p-2 md:p-4">Data Type</th>
-                        <th className=" p-2 md:p-4">Required</th>
+                        <th className="p-2 md:p-4">Required</th>
+                        <th className="p-2 md:p-4">Prompt Order</th>
                       </tr>
                     </thead>
                     <tbody>
                       {items.map((item, index) => (
-                        <React.Fragment key={index}>
+                        <React.Fragment key={item.id}>
                           {item.isTablePrompt &&
                             (index === 0 ||
                               !items[index - 1]?.isTablePrompt) && (
@@ -1054,33 +1775,55 @@ const PromptResultTable = () => {
                                   </div>
                                 </td>
 
-                                <td className="px-2 md:px-4 py-2 md:py-3 flex items-center text-gray-800">
-                                  <button
-                                    onClick={() => handleDeleteItem(index)}
-                                    className="bg-red-500 text-white rounded-full p-1 mr-2"
-                                  >
-                                    <FaMinusCircle size={14} />
-                                  </button>
+                                <td className="px-2 md:px-4 py-2 md:py-3 align-top">
                                   <textarea
                                     type="text"
-                                    value={item.prompt}
+                                    value={item.name}
                                     onChange={(e) =>
                                       handleInputChange(
                                         index,
-                                        "prompt",
+                                        "name",
                                         e.target.value
                                       )
                                     }
                                     className="border border-gray-300 p-2 w-full rounded text-sm md:text-base"
                                     placeholder={
                                       item.isTablePrompt
-                                        ? "Enter Table Prompt"
-                                        : "Enter Prompt"
+                                        ? "Enter Table Name"
+                                        : "Enter Name"
                                     }
                                   />
                                 </td>
 
-                                <td className="px-2 md:px-4 py-2 md:py-3">
+                                <td className="px-2 md:px-4 py-2 md:py-3 text-gray-800 align-top">
+                                  <div className="flex items-start gap-2">
+                                    <button
+                                      onClick={() => handleDeleteItem(index)}
+                                      className="bg-red-500 text-white rounded-full p-1 flex-shrink-0 mt-2"
+                                    >
+                                      <FaMinusCircle size={14} />
+                                    </button>
+                                    <textarea
+                                      type="text"
+                                      value={item.prompt}
+                                      onChange={(e) =>
+                                        handleInputChange(
+                                          index,
+                                          "prompt",
+                                          e.target.value
+                                        )
+                                      }
+                                      className="border border-gray-300 p-2 w-full rounded text-sm md:text-base flex-1"
+                                      placeholder={
+                                        item.isTablePrompt
+                                          ? "Enter Table Prompt"
+                                          : "Enter Prompt"
+                                      }
+                                    />
+                                  </div>
+                                </td>
+
+                                <td className="px-2 md:px-4 py-2 md:py-3 align-top">
                                   <textarea
                                     type="text"
                                     value={item.column}
@@ -1100,7 +1843,7 @@ const PromptResultTable = () => {
                                   />
                                 </td>
 
-                                <td className="px-2 md:px-4 py-2 md:py-3">
+                                <td className="px-2 md:px-4 py-2 md:py-3 align-top">
                                   <DataTypeSelect
                                     value={item.dataType ?? ""}
                                     onChange={(val) =>
@@ -1111,51 +1854,45 @@ const PromptResultTable = () => {
                                         false
                                       )
                                     }
+                                    isTablePrompt={item.isTablePrompt}
                                   />
                                 </td>
-
-                                <td className="px-2 md:px-4 py-2 md:py-3">
-                                  <div className="flex items-center space-x-2 md:space-x-4">
+                                <td className="px-2 md:px-4 py-2 md:py-3 align-top">
+                                  <div className="flex items-center">
                                     <label className="inline-flex items-center">
                                       <input
-                                        type="radio"
-                                        name={`mandatory-${index}`}
-                                        value="mandatory"
+                                        type="checkbox"
                                         checked={item.isMandatory === true}
-                                        onChange={() =>
+                                        onChange={(e) =>
                                           handleInputChange(
                                             index,
                                             "isMandatory",
-                                            true
+                                            e.target.checked
                                           )
                                         }
-                                        className="form-radio h-4 w-4 text-blue-600"
+                                        className="form-checkbox h-4 w-4 text-blue-600"
                                       />
-                                      <span className="ml-1 md:ml-2 text-xs md:text-sm text-gray-700">
+                                      <span className="ml-2 text-sm text-gray-700">
                                         Mandatory
                                       </span>
                                     </label>
-
-                                    <label className="inline-flex items-center">
-                                      <input
-                                        type="radio"
-                                        name={`mandatory-${index}`}
-                                        value="optional"
-                                        checked={item.isMandatory === false}
-                                        onChange={() =>
-                                          handleInputChange(
-                                            index,
-                                            "isMandatory",
-                                            false
-                                          )
-                                        }
-                                        className="form-radio h-4 w-4 text-blue-600"
-                                      />
-                                      <span className="ml-1 md:ml-2 text-xs md:text-sm text-gray-700">
-                                        Optional
-                                      </span>
-                                    </label>
                                   </div>
+                                </td>
+
+                                <td className="px-2 md:px-4 py-2 md:py-3 align-top">
+                                  <input
+                                    type="number"
+                                    value={item.promptOrder}
+                                    onChange={(e) =>
+                                      handleInputChange(
+                                        index,
+                                        "promptOrder",
+                                        parseInt(e.target.value)
+                                      )
+                                    }
+                                    className="border border-gray-300 p-2 w-20 rounded text-sm md:text-base"
+                                    min="1"
+                                  />
                                 </td>
                               </tr>
                             )}
@@ -1177,128 +1914,182 @@ const PromptResultTable = () => {
 
                           {/* Child Prompts */}
                           {item.children?.length > 0 && (
-                            <tr>
-                              <td colSpan="5" className="p-0">
-                                <div className="bg-gray-100 rounded-md p-4 flex flex-col gap-3">
-                                  {item.children.map((child, childIndex) => (
+                            <Droppable
+                              droppableId={`children-${index}`}
+                              type="child"
+                            >
+                              {(provided) => (
+                                <tr>
+                                  <td colSpan="6">
                                     <div
-                                      key={childIndex}
-                                      className="flex items-center gap-2"
+                                      ref={provided.innerRef}
+                                      {...provided.droppableProps}
+                                      className="ml-10 p-4 bg-gray-100 rounded-md"
                                     >
-                                      {/* Drag Handle */}
-                                      <div className="cursor-move text-gray-400">
-                                        <RiDragMove2Line />
-                                      </div>
-                                      {/* Delete Button */}
-                                      <button
-                                        onClick={() =>
-                                          handleDeleteItem(
-                                            index,
-                                            true,
-                                            childIndex
-                                          )
-                                        }
-                                        className="bg-red-500 text-white rounded-full p-1"
-                                      >
-                                        <FaMinusCircle size={14} />
-                                      </button>
-                                      {/* Prompt Input */}
-                                      <textarea
-                                        type="text"
-                                        value={child.prompt}
-                                        onChange={(e) =>
-                                          handleInputChange(
-                                            index,
-                                            "prompt",
-                                            e.target.value,
-                                            true,
-                                            childIndex
-                                          )
-                                        }
-                                        className="border border-gray-300 p-2 flex-1 rounded"
-                                        placeholder="Enter Child Prompt"
-                                      />
-                                      {/* Column Input */}
-                                      <textarea
-                                        type="text"
-                                        value={child.column}
-                                        onChange={(e) =>
-                                          handleInputChange(
-                                            index,
-                                            "column",
-                                            e.target.value,
-                                            true,
-                                            childIndex
-                                          )
-                                        }
-                                        className="border border-gray-300 p-2 flex-1 rounded"
-                                        placeholder="Enter Child Column"
-                                      />
-                                      {/* Data Type Dropdown */}
-                                      <DataTypeSelect
-                                        value={child.dataType ?? ""}
-                                        onChange={(val) =>
-                                          handleInputChange(
-                                            index,
-                                            "dataType",
-                                            val,
-                                            true,
-                                            childIndex
-                                          )
-                                        }
-                                      />
-                                      {/* Required Radio Buttons */}
-                                      <div className="flex items-center space-x-2 flex-1 min-w-[120px] justify-center">
-                                        <label className="inline-flex items-center">
-                                          <input
-                                            type="radio"
-                                            name={`child-mandatory-${index}-${childIndex}`}
-                                            value="mandatory"
-                                            checked={child.isMandatory === true}
-                                            onChange={() =>
-                                              handleInputChange(
-                                                index,
-                                                "isMandatory",
-                                                true,
-                                                true,
-                                                childIndex
-                                              )
-                                            }
-                                            className="form-radio h-4 w-4 text-blue-600"
-                                          />
-                                          <span className="ml-1 text-sm text-gray-700">
-                                            Mandatory
-                                          </span>
-                                        </label>
-                                        <label className="inline-flex items-center">
-                                          <input
-                                            type="radio"
-                                            name={`child-mandatory-${index}-${childIndex}`}
-                                            value="optional"
-                                            checked={
-                                              child.isMandatory === false
-                                            }
-                                            onChange={() =>
-                                              handleInputChange(
-                                                index,
-                                                "isMandatory",
-                                                false,
-                                                true,
-                                                childIndex
-                                              )
-                                            }
-                                            className="form-radio h-4 w-4 text-blue-600"
-                                          />
-                                          <span className="ml-1 text-sm text-gray-700">
-                                            Optional
-                                          </span>
-                                        </label>
-                                      </div>
+                                      {item.children.map(
+                                        (child, childIndex) => (
+                                          <Draggable
+                                            key={child.id}
+                                            draggableId={`child-${index}-${childIndex}`}
+                                            index={childIndex}
+                                          >
+                                            {(provided) => (
+                                              <div
+                                                ref={provided.innerRef}
+                                                {...provided.draggableProps}
+                                                className="flex items-start my-3 gap-2"
+                                              >
+                                                {/* Drag Handle */}
+                                                <div
+                                                  {...provided.dragHandleProps}
+                                                  className="cursor-move text-gray-400 mt-2 flex-shrink-0"
+                                                >
+                                                  <RiDragMove2Line />
+                                                </div>
+
+                                                {/* Child Name Input */}
+                                                <textarea
+                                                  type="text"
+                                                  value={child.name}
+                                                  onChange={(e) =>
+                                                    handleInputChange(
+                                                      index,
+                                                      "name",
+                                                      e.target.value,
+                                                      true,
+                                                      child.id // ✅ Use child.id instead
+                                                    )
+                                                  }
+                                                  className="border border-gray-300 p-2 flex-1 rounded"
+                                                  placeholder="Enter Child Name"
+                                                />
+
+                                                {/* Child Prompt Input with Delete Button */}
+                                                <div className="flex items-start gap-2 flex-1">
+                                                  <button
+                                                    onClick={() =>
+                                                      handleDeleteItem(
+                                                        index,
+                                                        true,
+                                                        child.id // ✅ Use child.id instead
+                                                      )
+                                                    }
+                                                    className="bg-red-500 text-white rounded-full p-1 flex-shrink-0 mt-2"
+                                                  >
+                                                    <FaMinusCircle size={14} />
+                                                  </button>
+                                                  <textarea
+                                                    type="text"
+                                                    value={child.prompt}
+                                                    onChange={(e) =>
+                                                      handleInputChange(
+                                                        index,
+                                                        "prompt",
+                                                        e.target.value,
+                                                        true,
+                                                        child.id
+                                                      )
+                                                    }
+                                                    className="border border-gray-300 p-2 flex-1 rounded"
+                                                    placeholder="Enter Child Prompt"
+                                                  />
+                                                </div>
+
+                                                {/* Child Column Input */}
+                                                <textarea
+                                                  type="text"
+                                                  value={child.column}
+                                                  onChange={(e) =>
+                                                    handleInputChange(
+                                                      index,
+                                                      "column",
+                                                      e.target.value,
+                                                      true,
+                                                      child.id
+                                                    )
+                                                  }
+                                                  className="border border-gray-300 p-2 flex-1 rounded"
+                                                  placeholder="Enter Child Column"
+                                                />
+
+                                                {/* Child Data Type Dropdown */}
+                                                <div className="flex-shrink-0">
+                                                  <DataTypeSelect
+                                                    value={child.dataType ?? ""}
+                                                    onChange={(val) =>
+                                                      handleInputChange(
+                                                        index,
+                                                        "dataType",
+                                                        val,
+                                                        true,
+                                                        child.id
+                                                      )
+                                                    }
+                                                    isTablePrompt={false}
+                                                  />
+                                                </div>
+
+                                                {/* Child Mandatory/Optional Checkbox */}
+                                                <div className="flex items-start mt-2 flex-shrink-0">
+                                                  <label className="inline-flex items-center">
+                                                    <input
+                                                      type="checkbox"
+                                                      checked={
+                                                        child.isMandatory ===
+                                                        true
+                                                      }
+                                                      onChange={(e) =>
+                                                        handleInputChange(
+                                                          index,
+                                                          "isMandatory",
+                                                          e.target.checked,
+                                                          true,
+                                                          child.id
+                                                        )
+                                                      }
+                                                      className="form-checkbox h-4 w-4 text-blue-600"
+                                                    />
+                                                    <span className="ml-2 text-sm text-gray-700">
+                                                      Mandatory
+                                                    </span>
+                                                  </label>
+                                                </div>
+
+                                                {/* Child Prompt Order Input */}
+                                                <input
+                                                  type="number"
+                                                  value={
+                                                    child.promptOrder ||
+                                                    item.promptOrder +
+                                                      childIndex +
+                                                      1
+                                                  }
+                                                  onChange={(e) =>
+                                                    handleInputChange(
+                                                      index,
+                                                      "promptOrder",
+                                                      parseInt(e.target.value),
+                                                      true,
+                                                      child.id
+                                                    )
+                                                  }
+                                                  className="border border-gray-300 p-2 w-20 rounded text-sm md:text-base flex-shrink-0"
+                                                  min={
+                                                    item.promptOrder +
+                                                    childIndex +
+                                                    1
+                                                  }
+                                                />
+                                              </div>
+                                            )}
+                                          </Draggable>
+                                        )
+                                      )}
                                     </div>
-                                  ))}
-                                </div>
-                              </td>
-                            </tr>
+                                  </td>
+                                </tr>
+                              )}
+                            </Droppable>
                           )}
 
                           {/* Ending line for each table */}
@@ -1317,6 +2108,19 @@ const PromptResultTable = () => {
                 </div>
               )}
             </Droppable>
+
+            <ParserPopUp
+              parserIdModal={parserIdModal}
+              parserId={parserId}
+              setParserId={setParserId}
+              handleCreateParsers={handleCreateParsers}
+              items={items}
+              setItemState={setItemState}
+              setParserIdModal={setparserIdModal}
+              isSubmitting={isSubmitting}
+              setIsSubmitting={setIsSubmitting}
+              itemState={itemState}
+            />
             <div className="flex items-center justify-between mt-6 flex-col lg:flex-row">
               <div className="flex gap-4 mb-4 lg:mb-0">
                 <button
@@ -1343,6 +2147,13 @@ const PromptResultTable = () => {
                   }`}
                 >
                   Download Excel
+                </button>
+
+                <button
+                  onClick={() => openParserPopup()}
+                  className="px-5 py-3 bg-purple-500 hover:bg-purple-600 text-white rounded-md"
+                >
+                  Create Prompts
                 </button>
 
                 <button
@@ -1374,6 +2185,7 @@ const PromptResultTable = () => {
                     isOpen={isModalOpen}
                     closeModal={closeModal}
                     item={items}
+                    systemPrompt={systemPrompt}
                   />
                 )}
               </div>
@@ -1410,6 +2222,8 @@ const PromptResultTable = () => {
               setTraceIdResponse={setTraceIdResponse}
               data={data}
               estimated_time={estimated_time}
+              selectedService={selectedService}
+              systemPrompt={systemPrompt}
             />
           );
         })}
@@ -1418,18 +2232,34 @@ const PromptResultTable = () => {
   );
 };
 
-const DataTypeSelect = ({ value, onChange }) => {
+const DataTypeSelect = ({ value, onChange, isTablePrompt }) => {
+  const options = isTablePrompt
+    ? [{ value: "array", label: "array" }]
+    : dataTypes;
+  const defaultValue = isTablePrompt ? "array" : "text";
+
   return (
-    <Listbox value={value} onChange={onChange}>
+    <Listbox value={value || defaultValue} onChange={onChange}>
       <div className="relative w-fit">
         <Listbox.Button className="flex items-center gap-2 focus:outline-none">
           <span className="inline-block border border-purple-400 bg-purple-50 text-purple-700 rounded-md px-3 py-1 text-sm transition">
-            {dataTypes.find((dt) => dt.value === value)?.label || "Select"}
+            {options.find((dt) => dt.value === (value || defaultValue))
+              ?.label || "Select"}
           </span>
           <ChevronDownIcon className="h-5 w-5 text-gray-400" />
         </Listbox.Button>
-        <Listbox.Options className="absolute z-10 mt-1 w-28 bg-white border border-gray-200 rounded-md shadow-lg">
-          {dataTypes.map((dt) => (
+        <Listbox.Options
+          className="absolute z-10 w-28 bg-white border border-gray-200 rounded-md shadow-lg"
+          style={{
+            top: "100%",
+            left: 0,
+            transform: "translateY(4px)",
+            marginTop: 0,
+            maxHeight: "200px",
+            overflowY: "auto",
+          }}
+        >
+          {options.map((dt) => (
             <Listbox.Option
               key={dt.value}
               value={dt.value}

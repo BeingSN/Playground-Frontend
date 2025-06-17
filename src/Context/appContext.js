@@ -13,6 +13,9 @@ export const GlobalStateProvider = ({ children }) => {
   const [baseUrl, setBaseUrl] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [isCustomUrlModal, setIsCustomUrlModal] = useState(false);
+  const [selectedService, setSelectedService] = useState(
+    "vision_quest;minicmp2_6"
+  );
 
   const addSecondaryFiles = (newFiles) => {
     setSecondaryFiles((prev) => [...prev, ...newFiles]);
@@ -46,6 +49,8 @@ export const GlobalStateProvider = ({ children }) => {
         closeCustomModal,
         apiKey,
         setApiKey,
+        selectedService,
+        setSelectedService,
       }}
     >
       {children}

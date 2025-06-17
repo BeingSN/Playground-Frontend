@@ -388,10 +388,48 @@ const FreeFormPrompt = () => {
     XLSX.writeFile(wb, "trace_ids_response.xlsx");
   };
 
+  const services = [
+    { id: "vision_quest;minicmp2_6", name: "VISION QUEST;MINICMP2_6" },
+    { id: "azure;docx-agent", name: "AZURE;DOCX-AGENT" },
+    {
+      id: "gcp;gemini-2.5-flash-preview-05-20",
+      name: "GCP;GEMINI-2.5-FLASH-PREVIEW-05-20",
+    },
+    {
+      id: "gcp;gemini-2.5-pro-preview-03-25",
+      name: "GCP;GEMINI-2.5-PRO-PREVIEW-03-25",
+    },
+    { id: "azure;prebuilt-invoice", name: "AZURE;PREBUILT-INVOICE" },
+    { id: "azure;prebuilt-document", name: "AZURE;PREBUILT-DOCUMENT" },
+  ];
+
+  const [selectedService, setSelectedService] = useState(
+    "vision_quest;minicmp2_6"
+  );
+  console.log("chechSelected", selectedService);
+
   return (
     <div className="flex flex-col justify-center items-center w-full">
       <div className="flex items-center justify-center my-5">
         {/* custom url  */}
+      </div>
+      {/* Service Dropdown */}
+      <div className="flex flex-col gap-2 mb-4 w-full">
+        <label className="text-sm font-semibold p-1">Service</label>
+        <select
+          className="border p-4 w-full rounded border-gray-400"
+          value={selectedService}
+          onChange={(e) => setSelectedService(e.target.value)}
+        >
+          <option value="" disabled>
+            Select a Service
+          </option>
+          {services.map((service) => (
+            <option key={service.id} value={service.id}>
+              {service.name}
+            </option>
+          ))}
+        </select>
       </div>
       <div className="flex-grow mb-4 overflow-hidden w-full">
         <textarea
