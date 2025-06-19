@@ -63,7 +63,7 @@ const PromptResultTable = () => {
   const [authToken, setAuthToken] = useState("");
 
   // Add new states
-  const [systemPrompt, setSystemPrompt] = useState("");
+  // const [systemPrompt, setSystemPrompt] = useState("");
 
   // const [selectedService, setSelectedService] = useState("");
 
@@ -79,12 +79,23 @@ const PromptResultTable = () => {
   //   "vision_quest;minicmp2_6"
   // );
 
-  const { selectedService, setSelectedService } =
-    useContext(GlobalStateContext);
+  const {} = useContext(GlobalStateContext);
+
+  const {
+    secondaryFiles,
+    // playgroundCompareTraceIdsResponse,
+    setplaygroundCompareTraceIdsResponse,
+    selectedService,
+    setSelectedService,
+    systemPrompt,
+    setSystemPrompt,
+    // compareTabLoading,
+    setCompareTabLoading,
+    // selectedService,
+    // setSelectedService,
+  } = useContext(GlobalStateContext);
 
   console.log("service", selectedService);
-
-  const { secondaryFiles } = useContext(GlobalStateContext);
 
   console.log(authToken);
 
@@ -184,6 +195,18 @@ const PromptResultTable = () => {
               }
               return [...prevState, { traceId, data }];
             });
+            setplaygroundCompareTraceIdsResponse((prevState) => {
+              const index = prevState.findIndex(
+                (entry) => entry.traceId === traceId
+              );
+
+              if (index !== -1) {
+                const updatedState = [...prevState];
+                updatedState[index] = { traceId, data };
+                return updatedState;
+              }
+              return [...prevState, { traceId, data }];
+            });
 
             // Update status and remove from traceIdsState if resolved
             if (["fulfilled", "failed"].includes(data.status)) {
@@ -230,7 +253,14 @@ const PromptResultTable = () => {
     if (traceIdsState.length > 0) {
       checkTraceStatus();
     }
-  }, [traceIdsState, baseUrl, apiKey, setTraceIdResponse, setTraceIds]);
+  }, [
+    traceIdsState,
+    baseUrl,
+    apiKey,
+    setTraceIdResponse,
+    setplaygroundCompareTraceIdsResponse,
+    setTraceIds,
+  ]);
 
   // Add this state at the top of your component
   const [isInitialized, setIsInitialized] = useState(false);
@@ -2267,10 +2297,10 @@ const PromptResultTable = () => {
                 <button
                   onClick={handleDownload}
                   disabled={isDownloadExcelDisabled || loading}
-                  className={`px-4 py-2 rounded-md text-white ${
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 border ${
                     loading || isDownloadExcelDisabled
-                      ? "bg-emerald-400 cursor-not-allowed"
-                      : "bg-emerald-600 hover:bg-emerald-500"
+                      ? "bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed"
+                      : "bg-green-50 text-green-700 border-green-200 hover:bg-green-100 hover:border-green-300"
                   }`}
                 >
                   Download Excel
@@ -2278,30 +2308,32 @@ const PromptResultTable = () => {
 
                 <button
                   onClick={() => openParserPopup()}
-                  className="px-5 py-3 bg-purple-500 hover:bg-purple-600 text-white rounded-md"
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
                 >
                   Create Prompts
                 </button>
 
                 <button
                   onClick={handleClear}
-                  className="px-5 py-3 bg-black text-white rounded-md"
+                  className="px-4 py-2 bg-black text-white border border-gray-300 hover:bg-gray-700 text-sm font-medium rounded-lg transition-all duration-200"
                 >
                   Clear
                 </button>
+
                 <button
                   onClick={() => generatePromptSqlQuery(items)}
-                  className="px-5 py-3 bg-amber-500 text-white rounded-md hover:bg-amber-600"
+                  className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
                 >
                   Generate Query
                 </button>
+
                 <button
                   disabled={loading}
                   onClick={handleSubmit}
-                  className={`px-4 py-2 rounded-md text-white ${
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 shadow-sm ${
                     loading
-                      ? "bg-blue-400 cursor-not-allowed"
-                      : "bg-blue-600 hover:bg-blue-500"
+                      ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+                      : "bg-indigo-600 hover:bg-indigo-700 text-white hover:shadow-md"
                   }`}
                 >
                   {loading ? "Executing..." : "Execute"}
