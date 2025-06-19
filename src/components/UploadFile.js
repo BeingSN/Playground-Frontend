@@ -25,7 +25,9 @@ const UploadFile = () => {
   // ✅ Automatically reset to Schema when switching to Vendor's Name or Playground
   useEffect(() => {
     if (
-      (activeTabName === "Playground" || activeTabName === "Vendor's Name") &&
+      (activeTabName === "Playground" ||
+        activeTabName === "Vendor's Name" ||
+        activeTabName === "Free Form") &&
       selectedSubTab === "Compare"
     ) {
       setSelectedSubTab("Schema");
@@ -146,6 +148,7 @@ const UploadFile = () => {
   return (
     <>
       {(activeTabName === "Vendor's Name" ||
+        activeTabName === "Free Form" ||
         activeTabName === "Playground") && (
         <div className="flex justify-center space-x-4 mb-6">
           <div className="bg-gray-300 rounded-xl px-3 py-2 inline-block">

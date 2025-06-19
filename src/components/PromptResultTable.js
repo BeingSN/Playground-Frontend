@@ -79,8 +79,6 @@ const PromptResultTable = () => {
   //   "vision_quest;minicmp2_6"
   // );
 
-  const {} = useContext(GlobalStateContext);
-
   const {
     secondaryFiles,
     playgroundCompareTraceIdsResponse,
@@ -90,7 +88,7 @@ const PromptResultTable = () => {
     systemPrompt,
     setSystemPrompt,
     // compareTabLoading,
-    setCompareTabLoading,
+    // setCompareTabLoading,
     // selectedService,
     // setSelectedService,
   } = useContext(GlobalStateContext);

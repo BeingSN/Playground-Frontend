@@ -35,8 +35,13 @@ const FreeFormPrompt = () => {
   // const { traceIdsResponse, setTraceIdsResponse } =
   //   useContext(GlobalStateContext);
 
-  const { freeFormtraceIdsResponse, setFreeFormTraceIdsResponse, baseUrl } =
-    useContext(GlobalStateContext);
+  const {
+    freeFormtraceIdsResponse,
+    setFreeFormTraceIdsResponse,
+    baseUrl,
+    activeTabName,
+    selectedSubTab,
+  } = useContext(GlobalStateContext);
 
   console.log("response", freeFormtraceIdsResponse);
 
@@ -409,61 +414,67 @@ const FreeFormPrompt = () => {
   console.log("chechSelected", selectedService);
 
   return (
-    <div className="flex flex-col justify-center items-center w-full">
-      <div className="flex items-center justify-center my-5">
-        {/* custom url  */}
-      </div>
-      {/* Service Dropdown */}
-      <div className="flex flex-col gap-2 mb-4 w-full">
-        <label className="text-sm font-semibold p-1">Service</label>
-        <select
-          className="border p-4 w-full rounded border-gray-400"
-          value={selectedService}
-          onChange={(e) => setSelectedService(e.target.value)}
-        >
-          <option value="" disabled>
-            Select a Service
-          </option>
-          {services.map((service) => (
-            <option key={service.id} value={service.id}>
-              {service.name}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="flex-grow mb-4 overflow-hidden w-full">
-        <textarea
-          value={inputValue}
-          onChange={(e) => setInputValue(e.target.value)}
-          defaultValue={defaultText}
-          className="w-full placeholder:text-black placeholder:p-1 h-[600px] p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 "
-          placeholder="Enter your prompt"
-        />
-      </div>
-      <button
-        onClick={handleSubmit}
-        className={`${
-          loading
-            ? "bg-blue-300 cursor-not-allowed"
-            : "bg-blue-700 hover:bg-blue-600"
-        } text-white font-bold py-2 px-4 w-full rounded-md`}
-        disabled={loading}
-      >
-        {loading ? "Executing..." : "Execute"}
-      </button>
-      {Object.keys(freeFormtraceIdsResponse).length > 0 && (
-        <button
-          onClick={() => downloadExcel(freeFormtraceIdsResponse)}
-          className={`mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md ${
-            enableDownload ? "bg-yellow-600" : "bg-green-700 hover:bg-green-600"
-          }`}
-        >
-          {enableDownload
-            ? "Requests In Progress... Download Excel Anyway"
-            : "Download Excel File"}
-        </button>
+    <>
+      {activeTabName === "Free Form" && selectedSubTab === "Schema" && (
+        <div className="flex flex-col justify-center items-center w-full">
+          <div className="flex items-center justify-center my-5">
+            {/* custom url  */}
+          </div>
+          {/* Service Dropdown */}
+          <div className="flex flex-col gap-2 mb-4 w-full">
+            <label className="text-sm font-semibold p-1">Service</label>
+            <select
+              className="border p-4 w-full rounded border-gray-400"
+              value={selectedService}
+              onChange={(e) => setSelectedService(e.target.value)}
+            >
+              <option value="" disabled>
+                Select a Service
+              </option>
+              {services.map((service) => (
+                <option key={service.id} value={service.id}>
+                  {service.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex-grow mb-4 overflow-hidden w-full">
+            <textarea
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              defaultValue={defaultText}
+              className="w-full placeholder:text-black placeholder:p-1 h-[600px] p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 "
+              placeholder="Enter your prompt"
+            />
+          </div>
+          <button
+            onClick={handleSubmit}
+            className={`${
+              loading
+                ? "bg-blue-300 cursor-not-allowed"
+                : "bg-blue-700 hover:bg-blue-600"
+            } text-white font-bold py-2 px-4 w-full rounded-md`}
+            disabled={loading}
+          >
+            {loading ? "Executing..." : "Execute"}
+          </button>
+          {Object.keys(freeFormtraceIdsResponse).length > 0 && (
+            <button
+              onClick={() => downloadExcel(freeFormtraceIdsResponse)}
+              className={`mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md ${
+                enableDownload
+                  ? "bg-yellow-600"
+                  : "bg-green-700 hover:bg-green-600"
+              }`}
+            >
+              {enableDownload
+                ? "Requests In Progress... Download Excel Anyway"
+                : "Download Excel File"}
+            </button>
+          )}
+        </div>
       )}
-    </div>
+    </>
   );
 };
 
