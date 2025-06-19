@@ -14,7 +14,6 @@ import { GlobalStateContext } from "../Context/appContext";
 import { RxCross2 } from "react-icons/rx";
 import { Listbox } from "@headlessui/react";
 import { ChevronDownIcon } from "@heroicons/react/20/solid";
-import { generateUUID } from "../helpers";
 
 const dataTypes = [
   { value: "string", label: "string" },
@@ -80,17 +79,27 @@ const TraceIdTable = ({
   query,
   fulfilledData,
   files,
-  traceIdResponse,
-  setTraceIdResponse,
+  playgroundCompareTraceIdsResponse,
+  setplaygroundCompareTraceIdsResponse,
   data,
   estimated_time,
   selectedService,
   systemPrompt,
+  selectedFileForPreview,
 }) => {
-  // State Management
-  console.log("response", traceIdResponse);
+  // ✅ Must be the very first logic — above all hooks
+  // if (selectedFileForPreview && files?.length > 0) {
+  //   const matchesSelectedFile = files.some(
+  //     (fileName) => fileName === selectedFileForPreview.name
+  //   );
 
-  console.log("status", status);
+  //   if (!matchesSelectedFile) {
+  //     return null;
+  //   }
+  // }
+
+  // State Management
+  const { baseUrl, apiKey, secondaryFiles } = useContext(GlobalStateContext);
 
   const [items, setItems] = useState([
     {
@@ -103,15 +112,18 @@ const TraceIdTable = ({
       children: [],
       dataType: "",
       isRequired: null,
-      id: generateUUID(),
+      id: crypto.randomUUID(),
     },
   ]);
-  console.log("respone items", items);
+  console.log(" Trace ID items", items);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const { secondaryFiles } = useContext(GlobalStateContext);
 
-  const { baseUrl, apiKey } = useContext(GlobalStateContext);
+  const [columnType, setColumnType] = useState("");
+  console.log(columnType, setColumnType);
+
+  console.log("selectedFile", selectedFileForPreview);
+  console.log("response trace", playgroundCompareTraceIdsResponse);
 
   const [isJsonModalOpen, setIsJsonModalOpen] = useState(false);
   const [jsonData, setJsonData] = useState({});
@@ -127,7 +139,6 @@ const TraceIdTable = ({
   const [isProcessing, setIsProcessing] = useState(false);
 
   const [promptSqlQueryItems, setPromptSqlQueriesItems] = useState([]);
-  console.log("fullfilled", fulfilledData);
   console.log(promptSqlQueryItems);
 
   useEffect(() => {
@@ -139,10 +150,15 @@ const TraceIdTable = ({
 
   //new with exact mapping
   useEffect(() => {
-    if (!query?.length || !traceIdResponse?.length || !traceId) return;
+    if (
+      !query?.length ||
+      !playgroundCompareTraceIdsResponse?.length ||
+      !traceId
+    )
+      return;
 
     try {
-      const traceData = traceIdResponse.find(
+      const traceData = playgroundCompareTraceIdsResponse.find(
         (response) => response.traceId === String(traceId)
       );
       console.log("Trace Data:", traceData);
@@ -166,24 +182,21 @@ const TraceIdTable = ({
           tableData.forEach((row) => {
             tableQueries.forEach((columnQuery, index) => {
               console.log("Column Query:", columnQuery);
-              // const columnData = row.find(
-              //   (cell) => cell.alias === columnQuery.Alias
-              // );
+              const columnData = row.find(
+                (cell) => cell.alias === columnQuery.Alias
+              );
 
               rowBasedQueries.push({
                 prompt: columnQuery.Text,
                 column: columnQuery.Alias,
                 name: columnQuery.Key,
                 showIcon: false,
-                result:
-                  row.find((cell) => cell.alias === columnQuery.Alias)?.text ||
-                  "",
-                // result: columnData?.text || "",
+                result: columnData?.text || "",
                 renderlineBelow: index === row.length - 1,
                 dataType: columnQuery.Type || "text",
                 isRequired: columnQuery.IsRequired === true,
                 promptOrder: index + 1,
-                id: generateUUID(),
+                id: crypto.randomUUID(),
               });
             });
           });
@@ -199,7 +212,7 @@ const TraceIdTable = ({
             dataType: "array",
             isRequired: queryItem.Table.query.IsRequired === true,
             promptOrder: 1,
-            id: generateUUID(),
+            id: crypto.randomUUID(),
           };
         }
 
@@ -211,7 +224,7 @@ const TraceIdTable = ({
         return {
           prompt: queryItem.Text || "",
           column: queryItem.Alias || "",
-          name: queryItem.Key || "",
+          name: queryItem.Key,
           showIcon: false,
           children: [],
           isTablePrompt: false,
@@ -219,6 +232,7 @@ const TraceIdTable = ({
           dataType: queryItem.Type || "text",
           isRequired: queryItem.IsRequired === true,
           promptOrder: 1,
+          id: crypto.randomUUID(),
         };
       });
 
@@ -231,7 +245,7 @@ const TraceIdTable = ({
     } catch (error) {
       console.error("Error processing data:", error);
     }
-  }, [query, traceIdResponse, traceId]);
+  }, [query, playgroundCompareTraceIdsResponse, traceId]);
 
   const checkTraceStatus = async (index, newTraceId) => {
     let currentStatus = "in_progress";
@@ -250,24 +264,24 @@ const TraceIdTable = ({
 
         const traceData = response.data;
 
-        // Update trace ID response at the specified index
-        setTraceIdResponse((prevState) => {
-          const updatedState = [...prevState]; // Copy of the previous state
+        // **KEY FIX**: Update the specific index instead of replacing
+        setplaygroundCompareTraceIdsResponse((prevState) => {
+          const updatedState = [...prevState];
 
-          // Replace element at the index with the new traceId and data
-          updatedState.splice(index, 1, {
-            traceId: newTraceId, // Use the trace_id from the response
-            data: traceData, // Full response data
-          });
+          // Update only the entry at the specified index
+          if (updatedState[index]) {
+            updatedState[index] = {
+              traceId: newTraceId,
+              data: traceData,
+            };
+          }
 
-          return updatedState; // Return updated state to trigger re-render
+          return updatedState;
         });
 
-        // Check the trace status for the new trace ID
         if (traceData.status === "fulfilled" || traceData.status === "failed") {
           currentStatus = traceData.status;
 
-          // If failed, reset items to initial state
           if (currentStatus === "failed") {
             setItems([
               {
@@ -280,25 +294,22 @@ const TraceIdTable = ({
                 children: [],
                 dataType: "",
                 isRequired: null,
-                id: "",
+                id: crypto.randomUUID(),
               },
             ]);
           }
           break;
         }
 
-        // Wait and retry
         await new Promise((resolve) => setTimeout(resolve, 30000));
       } catch (error) {
         console.error(`Error checking trace ID ${newTraceId}:`, error);
 
-        // Exit immediately if status code is 403
         if (error.response && error.response.status === 403) {
           console.error(`Trace ID ${newTraceId} access forbidden.`);
           break;
         }
 
-        // Optional: Handle retry delay for transient issues
         await new Promise((resolve) => setTimeout(resolve, 30000));
       }
     }
@@ -382,7 +393,7 @@ const TraceIdTable = ({
     }
 
     const invalidItem = items.find(
-      (item) => !item.prompt.trim() || !item.column.trim()
+      (item) => !item.prompt?.trim() || !item.column?.trim()
     );
 
     if (invalidItem) {
@@ -397,7 +408,6 @@ const TraceIdTable = ({
     }
 
     setIsProcessing(true);
-    const newTraceIds = [];
 
     try {
       const fileExist = uploadedFiles.find(
@@ -425,13 +435,10 @@ const TraceIdTable = ({
           }
         : null;
 
-      // ---------- Alias-Based Deduplication Starts ----------
-      // Deduplicate by alias (column name) since that determines the output field
+      // Your existing deduplication logic here...
+      const finalItemsMap = new Map();
+      const tableItemsMap = new Map();
 
-      const finalItemsMap = new Map(); // alias -> item (for regular items)
-      const tableItemsMap = new Map(); // alias -> table item
-
-      // Add system prompt if available
       if (systemPromptObj) {
         finalItemsMap.set("metadata", {
           Text: JSON.stringify(systemPromptObj),
@@ -439,27 +446,22 @@ const TraceIdTable = ({
           Type: "string",
           IsRequired: false,
           Key: "metadata",
-          originalIndex: -1, // System prompt has highest priority
+          originalIndex: -1,
         });
       }
 
-      // Process regular items and table items
       items.forEach((item, index) => {
         if (item.isTablePrompt) {
-          // Handle table items - deduplicate by table alias
           const tableAlias = item.column?.trim().toLowerCase();
           const existingTable = tableItemsMap.get(tableAlias);
 
-          // Keep the latest table item by index for same alias
           if (!existingTable || index > existingTable.originalIndex) {
-            // Process children - deduplicate by child alias
-            const childrenMap = new Map(); // alias -> child
+            const childrenMap = new Map();
 
             (item.children || []).forEach((child, childIndex) => {
               const childAlias = child.column?.trim().toLowerCase();
               const existingChild = childrenMap.get(childAlias);
 
-              // Keep the latest child by index for same alias
               if (!existingChild || childIndex > existingChild.originalIndex) {
                 childrenMap.set(childAlias, {
                   Text: child.prompt,
@@ -497,11 +499,9 @@ const TraceIdTable = ({
             });
           }
         } else {
-          // Handle regular items - deduplicate by alias
           const alias = item.column?.trim().toLowerCase();
           const existingItem = finalItemsMap.get(alias);
 
-          // Keep the latest item by index for same alias
           if (!existingItem || index > existingItem.originalIndex) {
             finalItemsMap.set(alias, {
               Text: item.prompt,
@@ -515,7 +515,6 @@ const TraceIdTable = ({
         }
       });
 
-      // Combine regular items and table items
       const uniqueQueries = [
         ...Array.from(finalItemsMap.values()).map((entry) => ({
           Text: entry.Text,
@@ -528,18 +527,15 @@ const TraceIdTable = ({
           Table: entry.Table,
         })),
       ];
-      // ---------- Alias-Based Deduplication Ends ----------
 
-      const payload = {
-        Queries: uniqueQueries,
-      };
+      const payload = { Queries: uniqueQueries };
 
       formData.append("files", fileExist);
 
       if (secondaryFiles?.length) {
-        secondaryFiles.forEach((file) => {
-          formData.append("example_files", file);
-        });
+        secondaryFiles.forEach((file) =>
+          formData.append("example_files", file)
+        );
       }
 
       formData.append("query", JSON.stringify(payload));
@@ -574,12 +570,26 @@ const TraceIdTable = ({
 
       const result = await response.json();
       if (result?.trace_id) {
-        newTraceIds.push(result.trace_id);
-      }
+        // **KEY FIX**: Update the existing entry instead of creating a new one
+        setplaygroundCompareTraceIdsResponse((prevState) => {
+          const updatedState = [...prevState];
 
-      newTraceIds.forEach((traceId) => {
-        checkTraceStatus(executingIndex, traceId);
-      });
+          // Update the existing entry at the current index with new trace ID and in_progress status
+          updatedState[executingIndex] = {
+            traceId: result.trace_id,
+            data: {
+              status: "in_progress",
+              // Keep other existing data if needed
+              ...updatedState[executingIndex]?.data,
+            },
+          };
+
+          return updatedState;
+        });
+
+        // Start checking the status for the new trace ID
+        checkTraceStatus(executingIndex, result.trace_id);
+      }
     } catch (error) {
       console.error("Upload error:", error);
       toast.error(error.message || "An unexpected error occurred");
@@ -723,7 +733,7 @@ const TraceIdTable = ({
         id: "",
       },
     ]);
-    setTraceIdResponse((prevState) => {
+    setplaygroundCompareTraceIdsResponse((prevState) => {
       const updatedState = [...prevState]; // Copy of the previous state
 
       // Replace element at the index with the new traceId and data
@@ -769,7 +779,6 @@ const TraceIdTable = ({
 
   const handleAddRow = () => {
     const newItems = [...items];
-
     newItems.push({
       prompt: "",
       column: "",
@@ -780,7 +789,7 @@ const TraceIdTable = ({
       children: [],
       dataType: "text",
       isRequired: true,
-      id: generateUUID(),
+      id: crypto.randomUUID(),
     });
     setItems(newItems);
   };
@@ -797,7 +806,7 @@ const TraceIdTable = ({
       children: [],
       dataType: "array",
       isRequired: true,
-      id: generateUUID(),
+      id: crypto.randomUUID(),
     });
     setItems(newItems);
   };
@@ -812,7 +821,7 @@ const TraceIdTable = ({
       showIcon: false,
       dataType: "text",
       isRequired: true,
-      id: generateUUID(),
+      id: crypto.randomUUID(),
     });
     setItems(updatedItems);
   };
@@ -883,6 +892,13 @@ const TraceIdTable = ({
       setItems(updatedItems);
     }
   };
+
+  const matchesSelectedFile =
+    selectedFileForPreview && files?.length > 0
+      ? files.includes(selectedFileForPreview.name)
+      : true;
+
+  if (!matchesSelectedFile) return null;
 
   return (
     <div className="trace-id-table mt-10 p-4 border rounded-md shadow">
@@ -979,31 +995,46 @@ const TraceIdTable = ({
        */}
       <DragDropContext onDragEnd={onDragEnd}>
         {status === "fulfilled" && (
-          <div className="p-4 rounded-md shadow-md w-full max-w-[1200px] mx-auto">
+          <div className="p-4 rounded-md shadow-md w-full">
             <div className="rounded-md shadow-lg">
               <Droppable droppableId="table" type="list">
                 {(provided) => (
-                  <div className="w-full overflow-x-auto relative">
+                  <div className="w-full overflow-x-auto lg:overflow-visible">
                     <table
-                      className="text-left border-separate border-spacing-y-3 w-full table-fixed mx-auto"
+                      className="text-left border-separate border-spacing-y-3 w-full min-w-full"
                       {...provided.droppableProps}
                       ref={provided.innerRef}
+                      style={{
+                        tableLayout: "fixed",
+                        minWidth: "100%",
+                      }}
                     >
+                      <colgroup>
+                        <col style={{ width: "18%" }} />{" "}
+                        {/* Name column - increased from 12% */}
+                        <col style={{ width: "32%" }} /> {/* Prompt column */}
+                        <col style={{ width: "15%" }} /> {/* Column column */}
+                        <col style={{ width: "10%" }} /> {/* Data Type */}
+                        <col style={{ width: "10%" }} /> {/* Required */}
+                        <col style={{ width: "15%" }} /> {/* Result */}
+                      </colgroup>
+
                       <thead>
                         <tr className="bg-gray-200">
-                          <th className="p-2 md:p-4 w-[15%]">Name</th>
-                          <th className="p-2 md:p-4 w-[25%]">Prompt</th>
-                          <th className="p-2 md:p-4 w-[20%]">Db Column</th>
-                          <th className="p-2 md:p-4 w-[15%]">Data Type</th>
-                          <th className="p-2 md:p-4 w-[10%]">Required</th>
-                          <th className="p-2 md:p-4 w-[15%]">Result</th>
+                          <th className="p-2 md:p-4">Name</th>
+                          <th className="p-2 md:p-4">Prompt</th>
+                          <th className="p-2 md:p-4">DB Column</th>
+                          <th className="p-2 md:p-4">Data Type</th>
+                          <th className="p-2 md:p-4">Required</th>
+                          <th className="p-2 md:p-4">Result</th>
                         </tr>
                       </thead>
+
                       <tbody>
                         {items.map((item, index) => (
                           <Draggable
                             key={item.id}
-                            draggableId={String(index)}
+                            draggableId={String(item.id)}
                             index={index}
                           >
                             {(provided) => (
@@ -1011,9 +1042,10 @@ const TraceIdTable = ({
                                 <tr
                                   ref={provided.innerRef}
                                   {...provided.draggableProps}
-                                  className="hover:bg-gray-100"
+                                  {...provided.dragHandleProps}
+                                  className="hover:bg-gray-100 align-top"
                                 >
-                                  <td className="px-4 py-3 w-[15%] align-top">
+                                  <td className="p-2 md:p-3 align-top">
                                     <textarea
                                       value={item.name}
                                       onChange={(e) =>
@@ -1023,25 +1055,32 @@ const TraceIdTable = ({
                                           e.target.value
                                         )
                                       }
-                                      className="border border-gray-300 p-2 w-full rounded resize-none min-h-[48px]"
+                                      className="border border-gray-300 p-2 w-full rounded text-sm md:text-base"
                                       placeholder={
                                         item.isTablePrompt
-                                          ? "Enter Table Name "
+                                          ? "Enter Table Name"
                                           : "Enter Name"
                                       }
+                                      style={{
+                                        resize: "none",
+                                        overflow: "hidden",
+                                        whiteSpace: "nowrap",
+                                        minWidth: "160px",
+                                      }}
                                     />
                                   </td>
-                                  <td className="px-4 py-3 w-[25%] align-top">
-                                    <div className="flex items-start text-gray-800 gap-2 w-full">
+
+                                  <td className="p-2 md:p-3 align-top">
+                                    <div className="flex items-start gap-2">
                                       <div
-                                        className="shrink-0 mt-1.5 text-gray-500"
                                         {...provided.dragHandleProps}
+                                        className="pt-1 shrink-0"
                                       >
-                                        <RiDragMove2Line className="cursor-move" />
+                                        <RiDragMove2Line className="cursor-move text-gray-500" />
                                       </div>
                                       <button
                                         onClick={() => handleDeleteItem(index)}
-                                        className="shrink-0 bg-red-500 text-white rounded-full p-1 mt-1"
+                                        className="bg-red-500 text-white rounded-full p-1 shrink-0 mt-1"
                                       >
                                         <FaMinusCircle size={14} />
                                       </button>
@@ -1054,16 +1093,18 @@ const TraceIdTable = ({
                                             e.target.value
                                           )
                                         }
-                                        className="border border-gray-300 p-2 rounded resize-none w-full min-h-[48px]"
+                                        className="border border-gray-300 p-2 rounded text-sm md:text-base w-full"
                                         placeholder={
                                           item.isTablePrompt
                                             ? "Enter Table Prompt"
                                             : "Enter Prompt"
                                         }
+                                        style={{ resize: "none" }}
                                       />
                                     </div>
                                   </td>
-                                  <td className="px-4 py-3 w-[20%] align-top">
+
+                                  <td className="p-2 md:p-3 align-top">
                                     <textarea
                                       value={item.column}
                                       onChange={(e) =>
@@ -1073,15 +1114,21 @@ const TraceIdTable = ({
                                           e.target.value
                                         )
                                       }
-                                      className="border border-gray-300 p-2 w-full rounded resize-none min-h-[48px]"
+                                      className="border border-gray-300 p-2 w-full rounded text-sm"
                                       placeholder={
                                         item.isTablePrompt
-                                          ? "Enter Table Column "
+                                          ? "Enter Table Column"
                                           : "Enter Column"
                                       }
+                                      style={{
+                                        resize: "none",
+                                        overflow: "hidden",
+                                        whiteSpace: "nowrap",
+                                      }}
                                     />
                                   </td>
-                                  <td className="px-4 py-3 w-[15%] align-top">
+
+                                  <td className="p-2 md:p-3 align-top">
                                     <DataTypeSelect
                                       value={item.dataType}
                                       onChange={(val) =>
@@ -1094,8 +1141,9 @@ const TraceIdTable = ({
                                       isTablePrompt={item.isTablePrompt}
                                     />
                                   </td>
-                                  <td className="px-4 py-3 w-[10%] align-top">
-                                    <label className="inline-flex items-start">
+
+                                  <td className="p-2 md:p-3 align-top">
+                                    <label className="inline-flex items-center">
                                       <input
                                         type="checkbox"
                                         checked={item.isRequired === true}
@@ -1106,22 +1154,28 @@ const TraceIdTable = ({
                                             e.target.checked
                                           )
                                         }
-                                        className="form-checkbox h-4 w-4 text-blue-600 mt-1"
+                                        className="form-checkbox h-4 w-4 text-blue-600"
                                       />
-                                      <span className="ml-2 text-sm text-gray-700 mt-0.5">
+                                      <span className="ml-2 text-sm text-gray-700">
                                         Mandatory
                                       </span>
                                     </label>
                                   </td>
-                                  <td className="px-6 py-3 align-top w-[15%]">
+
+                                  <td className="p-2 md:p-3 align-top">
                                     <textarea
                                       value={item.result || ""}
                                       readOnly
-                                      className="border border-gray-300 p-2 w-full rounded resize-y min-h-[48px]"
+                                      className="border border-gray-300 p-2 w-full rounded text-sm"
                                       placeholder="Result"
+                                      style={{
+                                        resize: "vertical",
+                                        minHeight: "38px",
+                                      }}
                                     />
                                   </td>
                                 </tr>
+
                                 {item.isTablePrompt && (
                                   <tr>
                                     <td
@@ -1132,13 +1186,14 @@ const TraceIdTable = ({
                                         onClick={() =>
                                           handleAddSubPrompt(index)
                                         }
-                                        className="text-blue-500 hover:underline w-full"
+                                        className="text-blue-500 hover:underline"
                                       >
                                         + Add Sub Prompt
                                       </button>
                                     </td>
                                   </tr>
                                 )}
+
                                 {item.children?.length > 0 && (
                                   <Droppable
                                     droppableId={`children-${index}`}
@@ -1146,7 +1201,7 @@ const TraceIdTable = ({
                                   >
                                     {(provided) => (
                                       <tr>
-                                        <td colSpan="6" className="align-top">
+                                        <td colSpan="6">
                                           <div
                                             ref={provided.innerRef}
                                             {...provided.droppableProps}
@@ -1160,17 +1215,16 @@ const TraceIdTable = ({
                                                   index={childIndex}
                                                 >
                                                   {(provided) => (
-                                                    <div className="space-y-4">
-                                                      <div
-                                                        ref={provided.innerRef}
-                                                        {...provided.draggableProps}
-                                                        className="flex items-start gap-2"
-                                                      >
+                                                    <div
+                                                      ref={provided.innerRef}
+                                                      {...provided.draggableProps}
+                                                    >
+                                                      <div className="flex items-start gap-4">
                                                         <div
                                                           {...provided.dragHandleProps}
-                                                          className="cursor-move text-gray-400 mt-2"
+                                                          className="pt-1"
                                                         >
-                                                          <RiDragMove2Line />
+                                                          <RiDragMove2Line className="text-gray-500" />
                                                         </div>
 
                                                         <textarea
@@ -1184,37 +1238,41 @@ const TraceIdTable = ({
                                                               childIndex
                                                             )
                                                           }
-                                                          className="border border-gray-300 p-2 rounded resize-none flex-1 min-h-[48px]"
-                                                          placeholder="Enter Child Name"
+                                                          className="border border-gray-300 p-2 rounded w-32"
+                                                          placeholder="Child Name"
                                                         />
-                                                        <button
-                                                          onClick={() =>
-                                                            handleDeleteItem(
-                                                              index,
-                                                              true,
-                                                              childIndex
-                                                            )
-                                                          }
-                                                          className="bg-red-500 text-white rounded-full p-1 mt-1"
-                                                        >
-                                                          <FaMinusCircle
-                                                            size={14}
+
+                                                        <div className="flex items-start gap-2 w-48">
+                                                          <button
+                                                            onClick={() =>
+                                                              handleDeleteItem(
+                                                                index,
+                                                                true,
+                                                                childIndex
+                                                              )
+                                                            }
+                                                            className="bg-red-500 text-white rounded-full p-1 mt-1"
+                                                          >
+                                                            <FaMinusCircle
+                                                              size={14}
+                                                            />
+                                                          </button>
+                                                          <textarea
+                                                            value={child.prompt}
+                                                            onChange={(e) =>
+                                                              handleInputChange(
+                                                                index,
+                                                                "prompt",
+                                                                e.target.value,
+                                                                true,
+                                                                childIndex
+                                                              )
+                                                            }
+                                                            className="border border-gray-300 p-2 rounded w-full"
+                                                            placeholder="Child Prompt"
                                                           />
-                                                        </button>
-                                                        <textarea
-                                                          value={child.prompt}
-                                                          onChange={(e) =>
-                                                            handleInputChange(
-                                                              index,
-                                                              "prompt",
-                                                              e.target.value,
-                                                              true,
-                                                              childIndex
-                                                            )
-                                                          }
-                                                          className="border border-gray-300 p-2 rounded resize-none flex-1 min-h-[48px]"
-                                                          placeholder="Enter Child Prompt"
-                                                        />
+                                                        </div>
+
                                                         <textarea
                                                           value={child.column}
                                                           onChange={(e) =>
@@ -1226,13 +1284,12 @@ const TraceIdTable = ({
                                                               childIndex
                                                             )
                                                           }
-                                                          className="border border-gray-300 p-2 rounded resize-none flex-1 min-h-[48px]"
-                                                          placeholder="Enter Child Column"
+                                                          className="border border-gray-300 p-2 rounded w-40"
+                                                          placeholder="Child Column"
                                                         />
+
                                                         <DataTypeSelect
-                                                          value={
-                                                            child.dataType || ""
-                                                          }
+                                                          value={child.dataType}
                                                           onChange={(val) =>
                                                             handleInputChange(
                                                               index,
@@ -1242,50 +1299,45 @@ const TraceIdTable = ({
                                                               childIndex
                                                             )
                                                           }
-                                                          isTablePrompt={false}
                                                         />
-                                                        <div className="flex items-start space-x-2 flex-1 mt-1">
-                                                          <label className="inline-flex items-start">
-                                                            <input
-                                                              type="checkbox"
-                                                              checked={
-                                                                child.isRequired ===
-                                                                true
-                                                              }
-                                                              onChange={(e) =>
-                                                                handleInputChange(
-                                                                  index,
-                                                                  "isRequired",
-                                                                  e.target
-                                                                    .checked,
-                                                                  true,
-                                                                  childIndex
-                                                                )
-                                                              }
-                                                              className="form-checkbox h-4 w-4 text-blue-600 mt-1"
-                                                            />
-                                                            <span className="ml-2 text-sm text-gray-700 mt-0.5">
-                                                              Mandatory
-                                                            </span>
-                                                          </label>
-                                                        </div>
+
+                                                        <label className="inline-flex items-center">
+                                                          <input
+                                                            type="checkbox"
+                                                            checked={
+                                                              child.isRequired ===
+                                                              true
+                                                            }
+                                                            onChange={(e) =>
+                                                              handleInputChange(
+                                                                index,
+                                                                "isRequired",
+                                                                e.target
+                                                                  .checked,
+                                                                true,
+                                                                childIndex
+                                                              )
+                                                            }
+                                                            className="form-checkbox h-4 w-4 text-blue-600"
+                                                          />
+                                                          <span className="ml-2 text-sm text-gray-700">
+                                                            Mandatory
+                                                          </span>
+                                                        </label>
+
                                                         <textarea
                                                           value={
                                                             child.result || ""
                                                           }
                                                           readOnly
-                                                          className="border border-gray-300 p-2 flex-1 rounded resize-y min-h-[48px] max-h-[300px] overflow-auto"
+                                                          className="border border-gray-300 p-2 rounded w-48"
                                                           placeholder="Result"
+                                                          style={{
+                                                            resize: "vertical",
+                                                            minHeight: "38px",
+                                                          }}
                                                         />
                                                       </div>
-                                                      {child.renderlineBelow &&
-                                                        childIndex !==
-                                                          item.children.length -
-                                                            1 && (
-                                                          <div className="w-full flex justify-center items-center">
-                                                            <hr className="border-t-2 w-60 border-gray-400 my-2" />
-                                                          </div>
-                                                        )}
                                                     </div>
                                                   )}
                                                 </Draggable>
@@ -1302,6 +1354,7 @@ const TraceIdTable = ({
                             )}
                           </Draggable>
                         ))}
+                        {provided.placeholder}
                       </tbody>
                     </table>
                   </div>
@@ -1387,6 +1440,7 @@ const TraceIdTable = ({
           </div>
         )}
       </DragDropContext>
+
       {/* jsx for failed  */}
       {status === "failed" && (
         <div className="">
@@ -1505,4 +1559,4 @@ const TraceIdTable = ({
   );
 };
 
-export default TraceIdTable;
+export default React.memo(TraceIdTable);

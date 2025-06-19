@@ -12,9 +12,15 @@ const MainsResult = () => {
   const [loading, setLoading] = useState(false);
   console.log(loading, setLoading);
 
-  const { traceIdsResponse, setTraceIdsResponse } =
-    useContext(GlobalStateContext);
+  const {
+    traceIdsResponse,
+    setTraceIdsResponse,
+    activeTabName,
+    selectedSubTab,
+    selectedFileForPreview,
+  } = useContext(GlobalStateContext);
   console.log("traceIdResponse", traceIdsResponse);
+  console.log("fileSelected", selectedFileForPreview);
 
   useEffect(() => {
     const checkTraceStatus = async () => {
@@ -82,40 +88,46 @@ const MainsResult = () => {
 
   return (
     <>
-      {Object.entries(traceIdsResponse).map(
-        (
-          [
-            traceId,
-            {
-              status,
-              step,
-              value,
-              files,
-              request_response,
-              request_response_md5,
-              estimated_time,
-            },
-          ],
-          index // Get the index from map
-        ) => {
-          return (
-            <MainPromptResult
-              key={traceId}
-              traceId={traceId}
-              status={status}
-              step={step}
-              value={value}
-              file={files}
-              fulfilledData={request_response} // Pass the fulfilled data
-              md5Hash={request_response_md5} // Pass the MD5 hash
-              data={traceIdsResponse}
-              index={index} // Pass the index as a prop
-              setTraceIdsResponse={setTraceIdsResponse}
-              estimated_time={estimated_time}
-            />
-          );
-        }
-      )}
+      {activeTabName === "Vendor's Name" &&
+        selectedSubTab === "Compare" &&
+        Object.entries(traceIdsResponse)
+          .filter(([_, { files }]) =>
+            files?.includes(selectedFileForPreview?.name)
+          )
+          .map(
+            (
+              [
+                traceId,
+                {
+                  status,
+                  step,
+                  value,
+                  files,
+                  request_response,
+                  request_response_md5,
+                  estimated_time,
+                },
+              ],
+              index
+            ) => {
+              return (
+                <MainPromptResult
+                  key={traceId}
+                  traceId={traceId}
+                  status={status}
+                  step={step}
+                  value={value}
+                  file={files}
+                  fulfilledData={request_response}
+                  md5Hash={request_response_md5}
+                  data={traceIdsResponse}
+                  index={index}
+                  setTraceIdsResponse={setTraceIdsResponse}
+                  estimated_time={estimated_time}
+                />
+              );
+            }
+          )}
     </>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useContext, useState } from "react";
+import React, { useContext, useState, useEffect } from "react";
 import { FiUploadCloud } from "react-icons/fi";
 import { useDispatch, useSelector } from "react-redux";
 import { setTableFileUpload, setUploadFiles } from "../redux/slice/fileSlice";
@@ -9,9 +9,29 @@ const UploadFile = () => {
   const [files, setFiles] = useState([]);
   const dispatch = useDispatch();
   const uploadedFiles = useSelector((state) => state.file.files);
-  console.log("files", uploadedFiles);
-  const { secondaryFiles, setSecondaryFiles, activeTabName } =
-    useContext(GlobalStateContext);
+
+  const {
+    secondaryFiles,
+    setSecondaryFiles,
+    activeTabName,
+    setSelectedSubTab,
+    selectedSubTab,
+    selectedFileForPreview,
+    setselectedFileForPreview,
+    setAllPrimaryFiles,
+    compareTabLoading,
+  } = useContext(GlobalStateContext);
+
+  // ✅ Automatically reset to Schema when switching to Vendor's Name or Playground
+  useEffect(() => {
+    if (
+      (activeTabName === "Playground" || activeTabName === "Vendor's Name") &&
+      selectedSubTab === "Compare"
+    ) {
+      setSelectedSubTab("Schema");
+    }
+    // eslint-disable-next-line
+  }, [activeTabName]);
 
   const handlePrimaryFileChange = (event) => {
     const selectedFiles = Array.from(event.target.files);
@@ -40,7 +60,8 @@ const UploadFile = () => {
       return;
     }
 
-    setFiles([...files, ...validFiles]);
+    setFiles((prev) => [...prev, ...validFiles]);
+    setAllPrimaryFiles([...files, ...validFiles]);
     dispatch(setUploadFiles([...files, ...validFiles]));
 
     const updatedFiles = validFiles.map((file) => ({
@@ -68,14 +89,12 @@ const UploadFile = () => {
       return allowedExtensions.includes(`.${fileExtension}`);
     });
 
-    const nonValidFiles = selectedFiles.filter(
-      (file) =>
-        !allowedExtensions.includes(
-          `.${file.name
-            .slice(((file.name.lastIndexOf(".") - 1) >>> 0) + 2)
-            .toLowerCase()}`
-        )
-    );
+    const nonValidFiles = selectedFiles.filter((file) => {
+      const fileExtension = file.name
+        .slice(((file.name.lastIndexOf(".") - 1) >>> 0) + 2)
+        .toLowerCase();
+      return !allowedExtensions.includes(`.${fileExtension}`);
+    });
 
     if (nonValidFiles.length > 0) {
       toast.error(
@@ -89,17 +108,21 @@ const UploadFile = () => {
       return;
     }
 
-    const updatedFiles = validFiles.map((file) => {
-      return file;
-    });
-
-    setSecondaryFiles((prevFiles) => [...prevFiles, ...updatedFiles]);
+    setSecondaryFiles((prevFiles) => [...prevFiles, ...validFiles]);
   };
 
-  const handleDeleteFile = (id) => {
-    const filteredFiles = uploadedFiles.filter((file) => file.name !== id);
+  const handleDeleteFile = (fileName) => {
+    const filteredFiles = uploadedFiles.filter(
+      (file) => file.name !== fileName
+    );
     setFiles(filteredFiles);
     dispatch(setUploadFiles(filteredFiles));
+    setAllPrimaryFiles(filteredFiles);
+
+    // Reset selected file if it was the one deleted
+    if (selectedFileForPreview?.name === fileName) {
+      setselectedFileForPreview(null);
+    }
   };
 
   const handleDeleteSecondaryFile = (fileName) => {
@@ -109,180 +132,235 @@ const UploadFile = () => {
     setSecondaryFiles(updatedSecondaryFiles);
   };
 
+  const handleSchemaClick = () => {
+    setSelectedSubTab("Schema");
+  };
+
+  const handleCompareClick = () => {
+    setSelectedSubTab("Compare");
+  };
+
+  // ✅ Hide upload UI and table on Compare tab
+  const shouldHideUploadUI = selectedSubTab === "Compare";
+
   return (
-    <div className="p-8">
-      <div
-        className={`flex flex-col lg:flex-row ${
-          activeTabName === "Playground"
-            ? "lg:justify-between"
-            : "lg:justify-center"
-        } items-center lg:items-start mb-8 gap-6`}
-      >
-        {/* Primary Upload Box */}
-        <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 w-full lg:w-96">
-          <div className="flex flex-col items-center space-y-4">
-            <label htmlFor="file-upload-primary" className="cursor-pointer">
-              <FiUploadCloud className="text-black text-5xl" />
-            </label>
-            <h2 className="text-black font-bold text-md">
-              Drag & Drop your files here
-            </h2>
-            <p className="text-xs text-gray-500">(PDF and Images allowed)</p>
-            <div>
-              <label
-                htmlFor="file-upload-primary"
-                className="cursor-pointer text-sm bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-md"
+    <>
+      {(activeTabName === "Vendor's Name" ||
+        activeTabName === "Playground") && (
+        <div className="flex justify-center space-x-4 mb-6">
+          <div className="bg-gray-300 rounded-xl px-3 py-2 inline-block">
+            <div className="flex gap-2">
+              <button
+                onClick={handleSchemaClick}
+                disabled={compareTabLoading}
+                className={`px-3 py-1 rounded-md text-xs transition-all duration-200 border ${
+                  selectedSubTab === "Schema"
+                    ? "bg-white text-gray-900 font-semibold shadow-sm border-gray-300"
+                    : "bg-gray-100 text-gray-600 border-transparent hover:bg-gray-200"
+                }`}
               >
-                Browse Files
-              </label>
-              <input
-                id="file-upload-primary"
-                type="file"
-                className="hidden"
-                multiple
-                onChange={handlePrimaryFileChange}
-              />
+                Schema
+              </button>
+              <button
+                onClick={handleCompareClick}
+                disabled={compareTabLoading}
+                className={`px-3 py-1 rounded-md text-xs transition-all duration-200 border ${
+                  selectedSubTab === "Compare"
+                    ? "bg-white text-gray-900 font-semibold shadow-sm border-gray-300"
+                    : "bg-gray-100 text-gray-600 border-transparent hover:bg-gray-200"
+                } ${compareTabLoading ? "opacity-50 cursor-not-allowed" : ""}`}
+              >
+                Compare
+              </button>
             </div>
           </div>
         </div>
+      )}
 
-        {/* Secondary Upload Box */}
-        {activeTabName === "Playground" && (
-          <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 w-full lg:w-96">
-            <div className="flex flex-col items-center space-y-4">
-              <label htmlFor="file-upload-secondary" className="cursor-pointer">
-                <FiUploadCloud className="text-black text-5xl" />
-              </label>
-              <h2 className="text-black font-bold text-md">
-                Drag & Drop your Fewshots files here
-              </h2>
-              <p className="text-xs text-gray-500">
-                (PNG, JPEG, JSON, and PDFs allowed)
-              </p>
-              <div>
-                <label
-                  htmlFor="file-upload-secondary"
-                  className="cursor-pointer text-sm bg-teal-700 hover:bg-green-800 text-white font-bold py-2 px-4 rounded-md"
-                >
-                  Browse Files
+      {!shouldHideUploadUI && (
+        <div className="p-8">
+          <div
+            className={`flex flex-col lg:flex-row ${
+              activeTabName === "Playground"
+                ? "lg:justify-between"
+                : "lg:justify-center"
+            } items-center lg:items-start mb-8 gap-6`}
+          >
+            {/* Primary Upload Box */}
+            <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 w-full lg:w-96">
+              <div className="flex flex-col items-center space-y-4">
+                <label htmlFor="file-upload-primary" className="cursor-pointer">
+                  <FiUploadCloud className="text-black text-5xl" />
                 </label>
-                <input
-                  id="file-upload-secondary"
-                  type="file"
-                  className="hidden"
-                  multiple
-                  onChange={handleSecondaryFileChange}
-                />
+                <h2 className="text-black font-bold text-md">
+                  Drag & Drop your files here
+                </h2>
+                <p className="text-xs text-gray-500">
+                  (PDF and Images allowed)
+                </p>
+                <div>
+                  <label
+                    htmlFor="file-upload-primary"
+                    className="cursor-pointer text-sm bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-md"
+                  >
+                    Browse Files
+                  </label>
+                  <input
+                    id="file-upload-primary"
+                    type="file"
+                    className="hidden"
+                    multiple
+                    onChange={handlePrimaryFileChange}
+                  />
+                </div>
               </div>
             </div>
-          </div>
-        )}
-      </div>
 
-      {/* Files Table */}
-      <div>
-        <h1 className="text-md font-bold">Uploaded Files</h1>
-        {uploadedFiles.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="table-auto w-full border-collapse border border-gray-300 mt-4">
-              <thead>
-                <tr className="bg-gray-200">
-                  <th className="border border-gray-300 px-4 py-2">
-                    File Name
-                  </th>
-                  <th className="border border-gray-300 px-4 py-2">
-                    File Size
-                  </th>
-                  <th className="border border-gray-300 px-4 py-2">
-                    File Type
-                  </th>
-                  <th className="border border-gray-300 px-4 py-2">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {uploadedFiles.map((file) => (
-                  <tr key={file.id} className="text-center">
-                    <td className="border border-gray-300 px-4 py-2">
-                      {file.name}
-                    </td>
-                    <td className="border border-gray-300 px-4 py-2">
-                      {(file.size / 1024).toFixed(2)} KB
-                    </td>
-                    <td className="border border-gray-300 px-4 py-2">
-                      {file.type}
-                    </td>
-                    <td className="border border-gray-300 px-4 py-2">
-                      <button
-                        className="bg-red-500 text-white px-4 py-1 rounded-md hover:bg-red-700"
-                        onClick={() => handleDeleteFile(file.name)}
-                      >
-                        Delete
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            {/* Secondary Upload Box */}
+            {activeTabName === "Playground" && (
+              <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 w-full lg:w-96">
+                <div className="flex flex-col items-center space-y-4">
+                  <label
+                    htmlFor="file-upload-secondary"
+                    className="cursor-pointer"
+                  >
+                    <FiUploadCloud className="text-black text-5xl" />
+                  </label>
+                  <h2 className="text-black font-bold text-md">
+                    Drag & Drop your Fewshots files here
+                  </h2>
+                  <p className="text-xs text-gray-500">
+                    (PNG, JPEG, JSON, and PDFs allowed)
+                  </p>
+                  <div>
+                    <label
+                      htmlFor="file-upload-secondary"
+                      className="cursor-pointer text-sm bg-teal-700 hover:bg-green-800 text-white font-bold py-2 px-4 rounded-md"
+                    >
+                      Browse Files
+                    </label>
+                    <input
+                      id="file-upload-secondary"
+                      type="file"
+                      className="hidden"
+                      multiple
+                      onChange={handleSecondaryFileChange}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
-        ) : (
-          <p className="text-gray-500 mt-4">No files uploaded yet.</p>
-        )}
-      </div>
 
-      {/* Secondary Files Table */}
-      {activeTabName === "Playground" && secondaryFiles?.length > 0 && (
-        <div className="mt-8">
-          <h1 className="text-md font-bold">Fewshots Uploaded Files</h1>
-          {secondaryFiles.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="table-auto w-full border-collapse border border-gray-300 mt-4">
-                <thead>
-                  <tr className="bg-gray-200">
-                    <th className="border border-gray-300 px-4 py-2">
-                      File Name
-                    </th>
-                    <th className="border border-gray-300 px-4 py-2">
-                      File Size
-                    </th>
-                    <th className="border border-gray-300 px-4 py-2">
-                      File Type
-                    </th>
-                    <th className="border border-gray-300 px-4 py-2">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {secondaryFiles.map((file) => (
-                    <tr key={file.id} className="text-center">
-                      <td className="border border-gray-300 px-4 py-2">
-                        {file.name}
-                      </td>
-                      <td className="border border-gray-300 px-4 py-2">
-                        {(file.size / 1024).toFixed(2)} KB
-                      </td>
-                      <td className="border border-gray-300 px-4 py-2">
-                        {file.type}
-                      </td>
-                      <td className="border border-gray-300 px-4 py-2">
-                        <button
-                          className="bg-red-500 text-white px-4 py-1 rounded-md hover:bg-red-700"
-                          onClick={() => handleDeleteSecondaryFile(file.name)}
-                        >
-                          Delete
-                        </button>
-                      </td>
+          {/* Primary Files Table */}
+          {uploadedFiles.length > 0 && (
+            <>
+              <h1 className="text-md font-bold">Uploaded Files</h1>
+              <div className="overflow-x-auto">
+                <table className="table-auto w-full border-collapse border border-gray-300 mt-4">
+                  <thead>
+                    <tr className="bg-gray-200">
+                      <th className="border border-gray-300 px-4 py-2">
+                        File Name
+                      </th>
+                      <th className="border border-gray-300 px-4 py-2">
+                        File Size
+                      </th>
+                      <th className="border border-gray-300 px-4 py-2">
+                        File Type
+                      </th>
+                      <th className="border border-gray-300 px-4 py-2">
+                        Actions
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {uploadedFiles.map((file, index) => (
+                      <tr
+                        key={index}
+                        onClick={() => setselectedFileForPreview(file)}
+                        className="cursor-pointer hover:bg-gray-100 transition"
+                      >
+                        <td className="border border-gray-300 px-4 py-2">
+                          {file.name}
+                        </td>
+                        <td className="border border-gray-300 px-4 py-2">
+                          {(file.size / 1024).toFixed(2)} KB
+                        </td>
+                        <td className="border border-gray-300 px-4 py-2">
+                          {file.type}
+                        </td>
+                        <td className="border border-gray-300 px-4 py-2">
+                          <button
+                            className="bg-red-500 text-white px-4 py-1 rounded-md hover:bg-red-700"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteFile(file.name);
+                            }}
+                          >
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+
+          {/* Secondary Files Table */}
+          {secondaryFiles?.length > 0 && (
+            <div className="mt-8">
+              <h1 className="text-md font-bold">Fewshots Uploaded Files</h1>
+              <div className="overflow-x-auto">
+                <table className="table-auto w-full border-collapse border border-gray-300 mt-4">
+                  <thead>
+                    <tr className="bg-gray-200">
+                      <th className="border border-gray-300 px-4 py-2">
+                        File Name
+                      </th>
+                      <th className="border border-gray-300 px-4 py-2">
+                        File Size
+                      </th>
+                      <th className="border border-gray-300 px-4 py-2">
+                        File Type
+                      </th>
+                      <th className="border border-gray-300 px-4 py-2">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {secondaryFiles.map((file) => (
+                      <tr key={file.name} className="text-center">
+                        <td className="border border-gray-300 px-4 py-2">
+                          {file.name}
+                        </td>
+                        <td className="border border-gray-300 px-4 py-2">
+                          {(file.size / 1024).toFixed(2)} KB
+                        </td>
+                        <td className="border border-gray-300 px-4 py-2">
+                          {file.type}
+                        </td>
+                        <td className="border border-gray-300 px-4 py-2">
+                          <button
+                            className="bg-red-500 text-white px-4 py-1 rounded-md hover:bg-red-700"
+                            onClick={() => handleDeleteSecondaryFile(file.name)}
+                          >
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          ) : (
-            <p className="text-gray-500 mt-4">No files uploaded yet.</p>
           )}
         </div>
       )}
-    </div>
+    </>
   );
 };
 

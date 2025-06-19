@@ -72,7 +72,7 @@ const Navbar = () => {
 
   return (
     <nav className="bg-brand text-black p-4 shadow-md">
-      <div className="container mx-auto flex justify-between items-center">
+      <div className="container flex justify-between items-center">
         {/* Left section with title and logo */}
         <div className="flex items-center space-x-4">
           {/* Playground 2.0 Text */}

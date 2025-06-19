@@ -1,11 +1,17 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, {
+  useContext,
+  useMemo,
+  useState,
+  useRef,
+  useCallback,
+  useEffect,
+} from "react";
 import Navbar from "../components/Navbar";
 import UploadFile from "../components/UploadFile";
 import Prompt from "../components/Prompt";
 import PromptResult from "../components/PromptResult";
 import logo from "../assets/hachi-logo.svg";
 import MainsResult from "../components/MainsResult";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faUser,
   faPlayCircle,
@@ -13,53 +19,38 @@ import {
   faChevronRight,
   faFilePdf,
   faPenNib,
-  faTable,
-  faTimes,
   faBars,
+  faTimes,
 } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import SplitPdf from "../components/SplitPdf";
 import { GlobalStateContext } from "../Context/appContext";
 import FreeForm from "./FreeForm";
 import FreeFormPrompt from "../components/FreeFormPrompt";
-import ParsersTableInfo from "../components/ParsersTableInfo";
-import { useNavigate, useLocation } from "react-router-dom";
 
 const Home = () => {
   const [activeTab, setActiveTab] = useState("Vendor's Name");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [nextTab, setNextTab] = useState(""); // To store the tab user wants to switch to
+  const [nextTab, setNextTab] = useState("");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [windowWidth, setWindowWidth] = useState(window.innerWidth);
+  const [previewWidth, setPreviewWidth] = useState(500);
+  const [isResizing, setIsResizing] = useState(false);
+
+  const previewRef = useRef(null);
+  const isResizingRef = useRef(false);
+  const containerRef = useRef(null);
+  const isDraggingRef = useRef(false);
+  const lastPositionRef = useRef({ x: 0, y: 0 });
+
+  const {
+    setActiveTabName,
+    allPrimaryFiles,
+    selectedFileForPreview,
+    setselectedFileForPreview,
+  } = useContext(GlobalStateContext);
 
   const Logo = logo;
-
-  // Handle window resize
-  useEffect(() => {
-    const handleResize = () => {
-      setWindowWidth(window.innerWidth);
-      if (window.innerWidth >= 1024) {
-        setIsMobileMenuOpen(false);
-      }
-    };
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  const isLargeScreen = windowWidth >= 1024;
-
-  const { setActiveTabName } = useContext(GlobalStateContext);
-
-  const navigate = useNavigate();
-  const location = useLocation();
-
-  useEffect(() => {
-    // Remove query parameters on page refresh
-    if (location.search) {
-      navigate(location.pathname, { replace: true });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.pathname]);
 
   const handleTabSwitch = (tab) => {
     if (activeTab !== tab) {
@@ -70,291 +61,461 @@ const Home = () => {
 
   const handleConfirmSwitch = () => {
     setActiveTab(nextTab);
-    setIsModalOpen(false);
     setActiveTabName(nextTab);
-
-    if (nextTab === "Stage DB Information") {
-      // Restore query parameters for Stage DB tab
-      navigate(`${location.pathname}?table=parser_config&page=1&limit=7`, {
-        replace: true,
-      });
-    } else {
-      // Clear query params on other tabs
-      navigate(location.pathname, { replace: true });
-    }
-  };
-
-  const handleCancelSwitch = () => {
     setIsModalOpen(false);
   };
+
+  const handleCancelSwitch = () => setIsModalOpen(false);
+
+  const previewFile = selectedFileForPreview || null;
+  const previewUrl = useMemo(
+    () => (previewFile ? URL.createObjectURL(previewFile) : null),
+    [previewFile]
+  );
+  const previewFileName = previewFile?.name || "No file selected";
+
+  const handleThumbnailClick = (file) => {
+    setselectedFileForPreview(file);
+  };
+
+  // 🛠 Fix: reset selected file if allPrimaryFiles becomes empty
+  useEffect(() => {
+    if (allPrimaryFiles && allPrimaryFiles.length > 0) {
+      if (
+        !selectedFileForPreview ||
+        !allPrimaryFiles.includes(selectedFileForPreview)
+      ) {
+        setselectedFileForPreview(allPrimaryFiles[0]);
+      }
+    } else {
+      setselectedFileForPreview(null);
+    }
+    // eslint-disable-next-line
+  }, [allPrimaryFiles]);
+
+  const startDragging = useCallback(
+    (e) => {
+      if (isResizing) return;
+      isDraggingRef.current = true;
+      lastPositionRef.current = { x: e.clientX, y: e.clientY };
+    },
+    [isResizing]
+  );
+
+  const stopDragging = useCallback(() => {
+    isDraggingRef.current = false;
+  }, []);
+
+  const handleDragging = useCallback(
+    (e) => {
+      if (!isDraggingRef.current || !containerRef.current || isResizing) return;
+      const dx = e.clientX - lastPositionRef.current.x;
+      const dy = e.clientY - lastPositionRef.current.y;
+      containerRef.current.scrollLeft -= dx;
+      containerRef.current.scrollTop -= dy;
+      lastPositionRef.current = { x: e.clientX, y: e.clientY };
+    },
+    [isResizing]
+  );
+
+  // 🔧 NEW: Handle wheel events for smooth scrolling
+  const handleWheel = useCallback(
+    (e) => {
+      if (!containerRef.current || isResizing) return;
+
+      // Prevent default to handle custom scrolling
+      e.preventDefault();
+
+      const container = containerRef.current;
+      const deltaX = e.deltaX;
+      const deltaY = e.deltaY;
+
+      // Handle horizontal scrolling (including trackpad horizontal swipes)
+      if (Math.abs(deltaX) > Math.abs(deltaY)) {
+        container.scrollLeft += deltaX;
+      } else {
+        // Handle vertical scrolling
+        container.scrollTop += deltaY;
+      }
+    },
+    [isResizing]
+  );
+
+  useEffect(() => {
+    const handleMouseMove = (e) => {
+      if (!isResizingRef.current || !previewRef.current) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      const rect = previewRef.current.getBoundingClientRect();
+      const containerLeft = rect.left;
+      // 🔧 MODIFIED: Set minimum width based on viewport for better responsive behavior
+      const maxAllowedWidth = window.innerWidth * 0.6; // Reduced from 0.75 to 0.6
+      const minWidth = Math.min(300, window.innerWidth * 0.25); // Dynamic minimum width
+
+      const newWidth = Math.max(
+        minWidth,
+        Math.min(maxAllowedWidth, e.clientX - containerLeft)
+      );
+
+      requestAnimationFrame(() => {
+        setPreviewWidth(newWidth);
+      });
+    };
+
+    const handleMouseUp = (e) => {
+      if (isResizingRef.current) {
+        e.preventDefault();
+        e.stopPropagation();
+
+        isResizingRef.current = false;
+        setIsResizing(false);
+        document.body.style.cursor = "default";
+        document.body.style.userSelect = "auto";
+        document.body.classList.remove("resizing");
+      }
+    };
+
+    if (isResizing) {
+      document.addEventListener("mousemove", handleMouseMove, {
+        passive: false,
+      });
+      document.addEventListener("mouseup", handleMouseUp, { passive: false });
+      document.body.style.userSelect = "none";
+      document.body.classList.add("resizing");
+    }
+
+    return () => {
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
+      document.body.style.userSelect = "auto";
+      document.body.classList.remove("resizing");
+    };
+  }, [isResizing]);
+
+  const handleResizeStart = useCallback((e) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    isResizingRef.current = true;
+    setIsResizing(true);
+    document.body.style.cursor = "col-resize";
+  }, []);
+
+  const tabItems = [
+    { label: "Vendor's Name", icon: faUser },
+    { label: "Free Form", icon: faPenNib },
+    { label: "Playground", icon: faPlayCircle },
+    { label: "SplitPdf", icon: faFilePdf },
+  ];
+
+  const resizeStyles = `
+    .resizing {
+      cursor: col-resize !important;
+    }
+    .resizing * {
+      cursor: col-resize !important;
+      user-select: none !important;
+    }
+    .resize-handle {
+      transition: all 0.2s ease;
+    }
+    .resize-handle:hover {
+      background-color: #3b82f6 !important;
+      width: 4px !important;
+    }
+    .pdf-container {
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e0 #f7fafc;
+    }
+    .pdf-container::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .pdf-container::-webkit-scrollbar-track {
+      background: #f7fafc;
+      border-radius: 4px;
+    }
+    .pdf-container::-webkit-scrollbar-thumb {
+      background: #cbd5e0;
+      border-radius: 4px;
+    }
+    .pdf-container::-webkit-scrollbar-thumb:hover {
+      background: #a0aec0;
+    }
+  `;
 
   return (
     <>
+      <style dangerouslySetInnerHTML={{ __html: resizeStyles }} />
       <Navbar />
-      <main className="min-h-screen flex flex-col bg-transparent lg:bg-gray-400">
-        <div className="container mx-auto flex-grow">
-          <div className="flex flex-col lg:flex-row w-full">
-            {/* Mobile Header with Hamburger */}
-            <div className="lg:hidden flex justify-between items-center bg-white p-4 mb-4 w-full rounded-md shadow-lg">
-              <img src={Logo} alt="HachiAI Logo" className="h-10" />
+      <main className="min-h-screen flex flex-col bg-[#f9f9f6]">
+        <div className="flex flex-col lg:flex-row w-full h-[calc(100vh-64px)] overflow-hidden">
+          {/* Mobile Header */}
+          <div className="lg:hidden flex justify-between items-center bg-white p-4 mb-4 w-full rounded-md shadow-lg">
+            <img src={Logo} alt="HachiAI Logo" className="h-10" />
+            <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
+              <FontAwesomeIcon
+                icon={isMobileMenuOpen ? faTimes : faBars}
+                size="lg"
+              />
+            </button>
+          </div>
+
+          {isMobileMenuOpen && (
+            <div
+              className="fixed inset-0 bg-white z-20 flex flex-col items-center justify-center"
+              onClick={() => setIsMobileMenuOpen(false)}
+            >
               <button
-                className="text-black focus:outline-none"
-                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                className="absolute top-4 right-4"
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                <FontAwesomeIcon icon={faTimes} size="2x" />
+              </button>
+              <img src={Logo} alt="HachiAI Logo" className="w-48 h-16 mb-8" />
+              <ul className="space-y-6 text-xl">
+                {tabItems.map(({ label, icon }) => (
+                  <li
+                    key={label}
+                    className={`cursor-pointer flex flex-col items-center ${
+                      activeTab === label ? "text-blue-600 font-bold" : ""
+                    }`}
+                    onClick={() => handleTabSwitch(label)}
+                  >
+                    <FontAwesomeIcon icon={icon} size="lg" className="mb-2" />
+                    <span>{label}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Sidebar */}
+          <div
+            className={`hidden lg:block ${
+              isSidebarCollapsed ? "w-16" : "w-auto min-w-[180px]"
+            } bg-[#f4f4f4] mt-3 mr-2 ml-1 p-4 shadow-lg transition-all duration-300 ease-in-out flex-shrink-0`}
+          >
+            <div className="flex justify-between items-center mb-6 min-h-[56px] relative">
+              {!isSidebarCollapsed && (
+                <img
+                  src={Logo}
+                  alt="HachiAI Logo"
+                  className="w-40 h-14 flex-shrink-0"
+                />
+              )}
+              <button
+                className={`
+                  p-2 hover:bg-gray-200 rounded-md transition-all duration-200 
+                  flex-shrink-0 z-10 bg-white shadow-sm border border-gray-200
+                  ${isSidebarCollapsed ? "mx-auto" : "ml-4"}
+                `}
+                onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+                style={{
+                  position: "relative",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  minWidth: "32px",
+                  minHeight: "32px",
+                }}
               >
                 <FontAwesomeIcon
-                  icon={isMobileMenuOpen ? faTimes : faBars}
-                  size="lg"
+                  icon={isSidebarCollapsed ? faChevronRight : faChevronLeft}
+                  className="text-gray-600 text-lg"
                 />
               </button>
             </div>
 
-            {/* Mobile Fullscreen Menu */}
-            {isMobileMenuOpen && !isLargeScreen && (
-              <div
-                className="fixed inset-0 bg-white z-20 flex flex-col justify-center items-center"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                <button
-                  className="absolute top-4 right-4 text-black focus:outline-none"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                >
-                  <FontAwesomeIcon icon={faTimes} size="2x" />
-                </button>
-
-                <div className="mb-8">
-                  <img src={Logo} alt="HachiAI Logo" className="w-48 h-16" />
-                </div>
-
-                <ul className="flex flex-col items-center justify-center space-y-6 text-xl">
-                  <li
-                    className={`cursor-pointer flex flex-col items-center p-3 rounded-md ${
-                      activeTab === "Vendor's Name"
-                        ? "font-bold text-blue-600"
-                        : ""
-                    }`}
-                    onClick={() => handleTabSwitch("Vendor's Name")}
-                  >
-                    <FontAwesomeIcon icon={faUser} size="lg" className="mb-2" />
-                    <span>Vendor Identifier</span>
-                  </li>
-                  <li
-                    className={`cursor-pointer flex flex-col items-center p-3 rounded-md ${
-                      activeTab === "Free Form" ? "font-bold text-blue-600" : ""
-                    }`}
-                    onClick={() => handleTabSwitch("Free Form")}
-                  >
-                    <FontAwesomeIcon
-                      icon={faPenNib}
-                      size="lg"
-                      className="mb-2"
-                    />
-                    <span>FreeForm</span>
-                  </li>
-                  <li
-                    className={`cursor-pointer flex flex-col items-center p-3 rounded-md ${
-                      activeTab === "Stage DB Information"
-                        ? "font-bold text-blue-600"
-                        : ""
-                    }`}
-                    onClick={() => handleTabSwitch("Stage DB Information")}
-                  >
-                    <FontAwesomeIcon
-                      icon={faTable}
-                      size="lg"
-                      className="mb-2"
-                    />
-                    <span>StageDB Information</span>
-                  </li>
-                  <li
-                    className={`cursor-pointer flex flex-col items-center p-3 rounded-md ${
-                      activeTab === "Playground"
-                        ? "font-bold text-blue-600"
-                        : ""
-                    }`}
-                    onClick={() => handleTabSwitch("Playground")}
-                  >
-                    <FontAwesomeIcon
-                      icon={faPlayCircle}
-                      size="lg"
-                      className="mb-2"
-                    />
-                    <span>Playground</span>
-                  </li>
-                  <li
-                    className={`cursor-pointer flex flex-col items-center p-3 rounded-md ${
-                      activeTab === "SplitPdf" ? "font-bold text-blue-600" : ""
-                    }`}
-                    onClick={() => handleTabSwitch("SplitPdf")}
-                  >
-                    <FontAwesomeIcon
-                      icon={faFilePdf}
-                      size="lg"
-                      className="mb-2"
-                    />
-                    <span>Split Pdf</span>
-                  </li>
-                </ul>
-              </div>
-            )}
-
-            {/* Desktop Sidebar */}
-            <div
-              className={`hidden lg:block ${
-                isSidebarCollapsed ? "w-16" : "w-1/4"
-              } bg-white mt-4 mr-4 text-black p-4 shadow-lg rounded-md transition-all duration-300 ease-in-out`}
+            <ul
+              className={`${isSidebarCollapsed ? "text-center" : ""} space-y-4`}
             >
-              <div className="flex justify-between items-center mb-6">
-                {!isSidebarCollapsed && (
-                  <img
-                    src={Logo}
-                    alt="HachiAI Logo"
-                    className="w-40 h-14 inline-block"
-                  />
-                )}
-                <button
-                  className="text-black focus:outline-none"
-                  onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+              {tabItems.map(({ label, icon }) => (
+                <li
+                  key={label}
+                  className={`cursor-pointer flex items-center space-x-2 p-2 rounded-md transition-all duration-200 ${
+                    activeTab === label
+                      ? "bg-gray-300 font-bold shadow-sm"
+                      : "hover:bg-gray-200"
+                  } ${isSidebarCollapsed ? "justify-center" : ""}`}
+                  onClick={() => handleTabSwitch(label)}
                 >
                   <FontAwesomeIcon
-                    icon={isSidebarCollapsed ? faChevronRight : faChevronLeft}
-                    size="lg"
+                    icon={icon}
+                    className={`${
+                      activeTab === label ? "text-black" : "text-gray-600"
+                    }`}
                   />
-                </button>
-              </div>
+                  {!isSidebarCollapsed && (
+                    <span className={activeTab === label ? "text-black" : ""}>
+                      {label}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
 
-              <ul
-                className={`space-y-4 ${
-                  isSidebarCollapsed ? "text-center" : ""
-                }`}
-              >
-                <li
-                  className={`cursor-pointer flex items-center ${
-                    isSidebarCollapsed ? "justify-center" : ""
-                  } space-x-2 p-2 rounded-md ${
-                    activeTab === "Vendor's Name" ? "bg-gray-300 font-bold" : ""
-                  }`}
-                  onClick={() => handleTabSwitch("Vendor's Name")}
-                >
-                  <FontAwesomeIcon icon={faUser} />
-                  {!isSidebarCollapsed && <span>Vendor Identifier</span>}
-                </li>
-                <li
-                  className={`cursor-pointer flex items-center ${
-                    isSidebarCollapsed ? "justify-center" : ""
-                  } space-x-2 p-2 rounded-md ${
-                    activeTab === "Free Form" ? "bg-gray-300 font-bold" : ""
-                  }`}
-                  onClick={() => handleTabSwitch("Free Form")}
-                >
-                  <FontAwesomeIcon icon={faPenNib} />
-                  {!isSidebarCollapsed && <span>FreeForm</span>}
-                </li>
-                <li
-                  className={`cursor-pointer flex items-center ${
-                    isSidebarCollapsed ? "justify-center" : ""
-                  } space-x-2 p-2 rounded-md ${
-                    activeTab === "Playground" ? "bg-gray-300 font-bold" : ""
-                  }`}
-                  onClick={() => handleTabSwitch("Playground")}
-                >
-                  <FontAwesomeIcon icon={faPlayCircle} />
-                  {!isSidebarCollapsed && <span>Playground</span>}
-                </li>
-                <li
-                  className={`cursor-pointer flex items-center ${
-                    isSidebarCollapsed ? "justify-center" : ""
-                  } space-x-2 p-2 rounded-md ${
-                    activeTab === "Stage DB Information"
-                      ? "bg-gray-300 font-bold"
-                      : ""
-                  }`}
-                  onClick={() => handleTabSwitch("Stage DB Information")}
-                >
-                  <FontAwesomeIcon icon={faTable} />
-                  {!isSidebarCollapsed && <span>Stage DB Information</span>}
-                </li>
-                <li
-                  className={`cursor-pointer flex items-center ${
-                    isSidebarCollapsed ? "justify-center" : ""
-                  } space-x-2 p-2 rounded-md ${
-                    activeTab === "SplitPdf" ? "bg-gray-300 font-bold" : ""
-                  }`}
-                  onClick={() => handleTabSwitch("SplitPdf")}
-                >
-                  <FontAwesomeIcon icon={faFilePdf} />
-                  {!isSidebarCollapsed && <span>Split Pdf</span>}
-                </li>
-              </ul>
+          {/* PDF Preview - 🔧 MODIFIED: Better flex properties and constraints */}
+          <div
+            ref={previewRef}
+            className="hidden lg:flex flex-col mt-3 mr-2 bg-white shadow-lg rounded-md p-2 relative border-l border-[#e0e0e0] flex-shrink-0"
+            style={{
+              width: `${previewWidth}px`,
+              minWidth: "300px",
+              maxWidth: "60vw", // Prevent it from taking too much space
+              transition: isResizing ? "none" : "width 0.2s ease-out",
+              willChange: isResizing ? "width" : "auto",
+            }}
+          >
+            <div
+              className="resize-handle absolute right-0 top-0 h-full w-2 bg-transparent cursor-col-resize z-10"
+              onMouseDown={handleResizeStart}
+              style={{
+                background: isResizing ? "#3b82f6" : "transparent",
+                width: isResizing ? "4px" : "2px",
+              }}
+            />
+
+            <div className="flex-1 overflow-hidden flex flex-col">
+              <h3 className="text-md font-semibold mb-2">PDF Preview</h3>
+
+              {allPrimaryFiles && allPrimaryFiles.length > 0 && (
+                <div className="mb-3">
+                  <div className="text-xs text-gray-600 mb-2">
+                    Uploaded Files ({allPrimaryFiles.length})
+                  </div>
+                  <div className="flex gap-2 overflow-x-auto pb-2">
+                    {allPrimaryFiles.map((file, index) => (
+                      <div
+                        key={index}
+                        className={`flex-shrink-0 cursor-pointer border-2 rounded-md p-2 transition-all hover:shadow-md ${
+                          previewFile === file
+                            ? "border-blue-500 bg-blue-50"
+                            : "border-gray-300 hover:border-gray-400"
+                        }`}
+                        onClick={() => handleThumbnailClick(file)}
+                        title={file.name}
+                      >
+                        <div className="w-16 h-20 bg-gray-100 rounded flex flex-col items-center justify-center">
+                          <FontAwesomeIcon
+                            icon={faFilePdf}
+                            className="text-red-500 text-lg mb-1"
+                          />
+                          <div className="text-xs text-gray-600 text-center leading-tight">
+                            {file.name.length > 12
+                              ? `${file.name.substring(0, 12)}...`
+                              : file.name}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {previewUrl ? (
+                <>
+                  <div className="text-sm mb-2 truncate">
+                    📄 {previewFileName}
+                  </div>
+                  <div
+                    ref={containerRef}
+                    onMouseDown={startDragging}
+                    onMouseMove={handleDragging}
+                    onMouseUp={stopDragging}
+                    onMouseLeave={stopDragging}
+                    onWheel={handleWheel} // 🔧 NEW: Added wheel event handler
+                    className={`pdf-container overflow-auto flex-1 bg-gray-100 rounded ${
+                      isResizing
+                        ? "cursor-default"
+                        : "cursor-grab active:cursor-grabbing"
+                    }`}
+                    style={{
+                      scrollBehavior: "smooth", // 🔧 NEW: Smooth scrolling
+                    }}
+                  >
+                    <div className="w-full h-full bg-white rounded">
+                      <iframe
+                        src={`${previewUrl}#zoom=page-width`}
+                        title="PDF Preview"
+                        className="w-full h-full"
+                        style={{
+                          border: "none",
+                          width: "100%",
+                          minHeight: "calc(100vh - 280px)",
+                          pointerEvents: isResizing ? "none" : "auto",
+                        }}
+                      />
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="flex-1 flex items-center justify-center text-gray-500 border rounded">
+                  {allPrimaryFiles && allPrimaryFiles.length > 0
+                    ? "Click on a thumbnail to preview"
+                    : "No PDF uploaded"}
+                </div>
+              )}
             </div>
+          </div>
 
-            {/* Main Content */}
-            <section
-              className={`flex-grow rounded-md p-6 mt-4 ${
-                isSidebarCollapsed ? "lg:ml-16" : "lg:ml-1/4"
-              } bg-white shadow-lg min-h-[calc(100vh-6rem)]`}
-            >
-              {activeTab === "Vendor's Name" && (
-                <div>
-                  <UploadFile />
-                  <Prompt />
-                  <MainsResult />
-                </div>
-              )}
-              {activeTab === "Free Form" && (
-                <div>
-                  <UploadFile />
-                  <FreeFormPrompt />
-                  <FreeForm />
-                </div>
-              )}
-              {activeTab === "Playground" && (
-                <div>
-                  <UploadFile />
-                  <PromptResult />
-                </div>
-              )}
-              {activeTab === "SplitPdf" && <SplitPdf />}
-              {activeTab === "Stage DB Information" && (
-                <div>
-                  <ParsersTableInfo />
-                </div>
-              )}
-              {activeTab === "SplitPdf" && (
-                <div>
-                  <UploadFile />
-                  <SplitPdf />
-                </div>
-              )}
-            </section>
+          {/* Main Area - 🔧 MODIFIED: Better flex behavior */}
+          <div className="flex-1 min-w-0 bg-[#f9f9f6] text-black p-4 lg:p-6 mt-3 rounded-md shadow-lg overflow-y-auto">
+            {activeTab === "Vendor's Name" && (
+              <>
+                <UploadFile />
+                <Prompt />
+                <MainsResult />
+              </>
+            )}
+            {activeTab === "Free Form" && (
+              <>
+                <UploadFile />
+                <FreeFormPrompt />
+                <FreeForm />
+              </>
+            )}
+            {activeTab === "Playground" && (
+              <>
+                <UploadFile />
+                <PromptResult />
+              </>
+            )}
+            {activeTab === "SplitPdf" && (
+              <>
+                <UploadFile />
+                <SplitPdf />
+              </>
+            )}
           </div>
         </div>
       </main>
 
-      {/* Modal Confirmation - Keep your original modal layout exactly as it was */}
       {isModalOpen && (
         <div
           className="fixed inset-0 bg-gray-600 bg-opacity-50 flex justify-center items-center z-50"
-          onClick={() => setIsModalOpen(false)} // Close modal on overlay click
+          onClick={handleCancelSwitch}
         >
           <div
-            className="bg-white p-10 rounded-lg shadow-xl w-128 animate__animated animate__fadeIn"
-            onClick={(e) => e.stopPropagation()} // Prevent click event from propagating to overlay
+            className="bg-white p-10 rounded-lg shadow-xl w-128"
+            onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-sm font-semibold mb-6 text-gray-800 text-center">
               Do you want to change the page to{" "}
               <span className="font-bold text-blue-500">{nextTab}</span>?
             </h3>
-
-            {/* Button Section */}
             <div className="flex justify-between mt-8">
               <button
-                className="px-7 py-3 text-sm bg-red-500 text-white font-semibold rounded-lg hover:bg-red-600 transition-all duration-300 ease-in-out"
+                className="px-7 py-3 text-sm bg-red-500 text-white font-semibold rounded-lg hover:bg-red-600"
                 onClick={handleCancelSwitch}
               >
                 No
               </button>
               <button
-                className="px-7 py-3 text-sm bg-gray-400 text-white font-semibold rounded-lg hover:bg-gray-500 transition-all duration-300 ease-in-out"
+                className="px-7 py-3 text-sm bg-gray-400 text-white font-semibold rounded-lg hover:bg-gray-500"
                 onClick={handleConfirmSwitch}
               >
                 Yes
@@ -363,6 +524,36 @@ const Home = () => {
           </div>
         </div>
       )}
+
+      <footer className="bg-white border-t border-gray-200 mt-auto">
+        <div className="max-w-7xl mx-auto px-4 py-6">
+          <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
+            <div className="flex items-center space-x-4">
+              <img src={Logo} alt="HachiAI Logo" className="h-8" />
+              <div className="text-sm text-gray-600">
+                <p>Intelligent Document Processing Solutions</p>
+              </div>
+            </div>
+
+            <div className="text-center text-sm text-gray-600">
+              <p className="flex items-center justify-center space-x-1">
+                <span>&copy; {new Date().getFullYear()}</span>
+                <a
+                  href="https://www.hachiai.com"
+                  className="text-blue-600 hover:text-blue-800 font-medium transition-colors duration-200"
+                >
+                  HachiAI
+                </a>
+                <span>. All rights reserved.</span>
+              </p>
+            </div>
+
+            <div className="flex items-center space-x-1 text-sm text-gray-500">
+              <span>Made for better productivity</span>
+            </div>
+          </div>
+        </div>
+      </footer>
     </>
   );
 };

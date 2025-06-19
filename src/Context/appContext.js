@@ -9,13 +9,22 @@ export const GlobalStateProvider = ({ children }) => {
 
   const [secondaryFiles, setSecondaryFiles] = useState([]);
   const [activeTabName, setActiveTabName] = useState("Vendor's Name");
+  const [selectedSubTab, setSelectedSubTab] = useState("Schema");
+  const [allPrimaryFiles, setAllPrimaryFiles] = useState([]);
+  const [selectedFileForPreview, setselectedFileForPreview] = useState(null);
+  const [compareTabLoading, setCompareTabLoading] = useState(false);
+  const [
+    playgroundCompareTraceIdsResponse,
+    setplaygroundCompareTraceIdsResponse,
+  ] = useState([]);
+  const [selectedService, setSelectedService] = useState(
+    "vision_quest;minicmp2_6"
+  );
+  const [systemPrompt, setSystemPrompt] = useState("");
 
   const [baseUrl, setBaseUrl] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [isCustomUrlModal, setIsCustomUrlModal] = useState(false);
-  const [selectedService, setSelectedService] = useState(
-    "vision_quest;minicmp2_6"
-  );
 
   const addSecondaryFiles = (newFiles) => {
     setSecondaryFiles((prev) => [...prev, ...newFiles]);
@@ -49,8 +58,20 @@ export const GlobalStateProvider = ({ children }) => {
         closeCustomModal,
         apiKey,
         setApiKey,
+        selectedSubTab,
+        setSelectedSubTab,
+        selectedFileForPreview,
+        setselectedFileForPreview,
+        allPrimaryFiles,
+        setAllPrimaryFiles,
+        playgroundCompareTraceIdsResponse,
+        setplaygroundCompareTraceIdsResponse,
         selectedService,
         setSelectedService,
+        systemPrompt,
+        setSystemPrompt,
+        compareTabLoading,
+        setCompareTabLoading,
       }}
     >
       {children}

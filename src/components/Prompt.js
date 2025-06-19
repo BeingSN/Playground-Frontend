@@ -70,7 +70,8 @@ If a value is unavailable for any field, the corresponding key should have the v
 
   const [loading, setLoading] = useState(false);
   console.log("loading", loading);
-  const { apiKey } = useContext(GlobalStateContext);
+  const { apiKey, activeTabName, selectedSubTab } =
+    useContext(GlobalStateContext);
 
   const [traceIdsState, setTraceIds] = useState([]);
 
@@ -662,187 +663,191 @@ If a value is unavailable for any field, the corresponding key should have the v
   ];
 
   return (
-    <div className="flex flex-col justify-center items-center w-full">
-      <div className="flex items-center justify-center my-5">
-        {/* custom url  */}
-      </div>
-      {/* Service Dropdown */}
-      <div className="flex flex-col gap-2 mb-4 w-full">
-        <label className="text-sm font-semibold p-1">Service</label>
-        <select
-          className="border p-4 w-full rounded border-gray-400"
-          value={selectedService}
-          onChange={(e) => setSelectedService(e.target.value)}
-        >
-          <option value="" disabled>
-            Select a Service
-          </option>
-          {services.map((service) => (
-            <option key={service.id} value={service.id}>
-              {service.name}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="flex-grow mb-4 overflow-hidden w-full">
-        <textarea
-          value={inputValue}
-          onChange={(e) => setInputValue(e.target.value)}
-          defaultValue={defaultText}
-          className="w-full placeholder:text-black placeholder:p-1 h-[600px] p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 "
-          placeholder="Enter your prompt"
-        />
-      </div>
-
-      <button
-        onClick={handleSubmit}
-        className={`${
-          loading
-            ? "bg-blue-300 cursor-not-allowed"
-            : "bg-blue-700 hover:bg-blue-600"
-        } text-white font-bold py-2 px-4 w-full rounded-md`}
-        disabled={loading}
-      >
-        {loading ? "Executing..." : "Execute"}
-      </button>
-      {Object.keys(traceIdsResponse).length > 0 && (
-        <>
-          <div></div>
-          {Object.values(traceIdsResponse).some(
-            (response) => response.status === "in_progress"
-          ) && (
-            <button
-              onClick={() => downloadExcel(traceIdsResponse)}
-              className="mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md bg-yellow-600"
-            >
-              Requests In Progress... Download Excel Anyway
-            </button>
-          )}
-          {!Object.values(traceIdsResponse).some(
-            (response) => response.status === "in_progress"
-          ) && (
-            <button
-              onClick={() => downloadExcel(traceIdsResponse)}
-              className="mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md bg-green-700 hover:bg-green-600"
-            >
-              Download Excel File
-            </button>
-          )}
-          <button
-            disabled={Object.values(traceIdsResponse).some(
-              (response) => response.status === "in_progress"
-            )}
-            onClick={() => setIsModalOpen(true)}
-            className={`mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md ${
-              Object.values(traceIdsResponse).some(
-                (response) => response.status === "in_progress"
-              )
-                ? "bg-blue-500 cursor-not-allowed"
-                : "bg-blue-700 hover:bg-blue-600"
-            }`}
-          >
-            Create Parser
-          </button>
-          <button
-            disabled={Object.values(traceIdsResponse).some(
-              (response) => response.status === "in_progress"
-            )}
-            onClick={handleModalOpen}
-            className={`mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md ${
-              Object.values(traceIdsResponse).some(
-                (response) => response.status === "in_progress"
-              )
-                ? "bg-yellow-500 cursor-not-allowed"
-                : "bg-yellow-700 hover:bg-yellow-600"
-            }`}
-          >
-            Onboard Templates
-          </button>
-        </>
-      )}
-
-      {isModalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50 backdrop-blur-xs">
-          <div className="bg-white p-6 rounded-md shadow-lg w-96 relative z-50">
-            <h2 className="text-xl mb-4">Enter Parser Details</h2>
-
-            {/* Parser Name Input */}
-            <input
-              type="text"
-              value={parserName}
-              onChange={(e) => setParserName(e.target.value)}
-              className="border border-gray-300 p-2 rounded-md w-full mb-4"
-              placeholder="Enter parser name"
-            />
-
-            {/* Database Table Name Input */}
-            <input
-              type="text"
-              value={databaseTableName}
-              onChange={(e) => setDatabaseTableName(e.target.value)}
-              className="border border-gray-300 p-2 rounded-md w-full mb-4"
-              placeholder="Enter parser database table name"
-            />
-
-            {/* DB Table File Name Column Input */}
-            <input
-              type="text"
-              value={dbTableFileNameColumn}
-              onChange={(e) => setDbTableFileNameColumn(e.target.value)}
-              className="border border-gray-300 p-2 rounded-md w-full mb-4"
-              placeholder="Enter file name database column"
-            />
-
-            <div className="flex justify-between">
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="bg-gray-500 text-white py-2 px-4 rounded-md"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleCreateParser}
-                className={`bg-blue-700 text-white py-2 px-4 rounded-md ${
-                  isSubmitting ? "opacity-50 cursor-not-allowed" : ""
-                }`}
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? "Processing..." : "Create Parser"}
-              </button>
-            </div>
+    <>
+      {activeTabName === "Vendor's Name" && selectedSubTab === "Schema" && (
+        <div className="flex flex-col justify-center items-center w-full">
+          <div className="flex items-center justify-center my-5">
+            {/* custom url  */}
           </div>
-        </div>
-      )}
-
-      {showModal && (
-        <div className="fixed inset-0 flex items-center justify-center z-50 bg-gray-800 bg-opacity-50">
-          <div className="bg-white p-6 rounded-md shadow-lg w-1/3">
-            <h3 className="text-lg font-bold mb-4">Enter Template Details</h3>
-
-            <input
-              type="text"
-              value={parserId}
-              onChange={(e) => setParserId(e.target.value)}
-              className="w-full p-2 border border-gray-300 rounded-md mb-4"
-              placeholder="Enter Parser ID"
+          {/* Service Dropdown */}
+          <div className="flex flex-col gap-2 mb-4 w-full">
+            <label className="text-sm font-semibold p-1">Service</label>
+            <select
+              className="border p-4 w-full rounded border-gray-400"
+              value={selectedService}
+              onChange={(e) => setSelectedService(e.target.value)}
+            >
+              <option value="" disabled>
+                Select a Service
+              </option>
+              {services.map((service) => (
+                <option key={service.id} value={service.id}>
+                  {service.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex-grow mb-4 overflow-hidden w-full">
+            <textarea
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              defaultValue={defaultText}
+              className="w-full placeholder:text-black placeholder:p-1 h-[600px] p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 "
+              placeholder="Enter your prompt"
             />
-            <input
-              type="text"
-              value={templateName}
-              onChange={(e) => setTemplateName(e.target.value)}
-              className="w-full p-2 border border-gray-300 rounded-md mb-4"
-              placeholder="Enter Template Name"
-            />
-            <input
-              type="text"
-              value={textToMatchInTemplate}
-              onChange={(e) => setTextToMatchInTemplate(e.target.value)}
-              className="w-full p-2 border border-gray-300 rounded-md mb-4"
-              placeholder="Enter Text to Match in Template"
-            />
+          </div>
 
-            {/* New inputs for preCustomRules and postCustomRules */}
-            {/* <textarea
+          <button
+            onClick={handleSubmit}
+            className={`${
+              loading
+                ? "bg-blue-300 cursor-not-allowed"
+                : "bg-blue-700 hover:bg-blue-600"
+            } text-white font-bold py-2 px-4 w-full rounded-md`}
+            disabled={loading}
+          >
+            {loading ? "Executing..." : "Execute"}
+          </button>
+          {Object.keys(traceIdsResponse).length > 0 && (
+            <>
+              <div></div>
+              {Object.values(traceIdsResponse).some(
+                (response) => response.status === "in_progress"
+              ) && (
+                <button
+                  onClick={() => downloadExcel(traceIdsResponse)}
+                  className="mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md bg-yellow-600"
+                >
+                  Requests In Progress... Download Excel Anyway
+                </button>
+              )}
+              {!Object.values(traceIdsResponse).some(
+                (response) => response.status === "in_progress"
+              ) && (
+                <button
+                  onClick={() => downloadExcel(traceIdsResponse)}
+                  className="mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md bg-green-700 hover:bg-green-600"
+                >
+                  Download Excel File
+                </button>
+              )}
+              <button
+                disabled={Object.values(traceIdsResponse).some(
+                  (response) => response.status === "in_progress"
+                )}
+                onClick={() => setIsModalOpen(true)}
+                className={`mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md ${
+                  Object.values(traceIdsResponse).some(
+                    (response) => response.status === "in_progress"
+                  )
+                    ? "bg-blue-500 cursor-not-allowed"
+                    : "bg-blue-700 hover:bg-blue-600"
+                }`}
+              >
+                Create Parser
+              </button>
+              <button
+                disabled={Object.values(traceIdsResponse).some(
+                  (response) => response.status === "in_progress"
+                )}
+                onClick={handleModalOpen}
+                className={`mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md ${
+                  Object.values(traceIdsResponse).some(
+                    (response) => response.status === "in_progress"
+                  )
+                    ? "bg-yellow-500 cursor-not-allowed"
+                    : "bg-yellow-700 hover:bg-yellow-600"
+                }`}
+              >
+                Onboard Templates
+              </button>
+            </>
+          )}
+
+          {isModalOpen && (
+            <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50 backdrop-blur-xs">
+              <div className="bg-white p-6 rounded-md shadow-lg w-96 relative z-50">
+                <h2 className="text-xl mb-4">Enter Parser Details</h2>
+
+                {/* Parser Name Input */}
+                <input
+                  type="text"
+                  value={parserName}
+                  onChange={(e) => setParserName(e.target.value)}
+                  className="border border-gray-300 p-2 rounded-md w-full mb-4"
+                  placeholder="Enter parser name"
+                />
+
+                {/* Database Table Name Input */}
+                <input
+                  type="text"
+                  value={databaseTableName}
+                  onChange={(e) => setDatabaseTableName(e.target.value)}
+                  className="border border-gray-300 p-2 rounded-md w-full mb-4"
+                  placeholder="Enter parser database table name"
+                />
+
+                {/* DB Table File Name Column Input */}
+                <input
+                  type="text"
+                  value={dbTableFileNameColumn}
+                  onChange={(e) => setDbTableFileNameColumn(e.target.value)}
+                  className="border border-gray-300 p-2 rounded-md w-full mb-4"
+                  placeholder="Enter file name database column"
+                />
+
+                <div className="flex justify-between">
+                  <button
+                    onClick={() => setIsModalOpen(false)}
+                    className="bg-gray-500 text-white py-2 px-4 rounded-md"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleCreateParser}
+                    className={`bg-blue-700 text-white py-2 px-4 rounded-md ${
+                      isSubmitting ? "opacity-50 cursor-not-allowed" : ""
+                    }`}
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? "Processing..." : "Create Parser"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {showModal && (
+            <div className="fixed inset-0 flex items-center justify-center z-50 bg-gray-800 bg-opacity-50">
+              <div className="bg-white p-6 rounded-md shadow-lg w-1/3">
+                <h3 className="text-lg font-bold mb-4">
+                  Enter Template Details
+                </h3>
+
+                <input
+                  type="text"
+                  value={parserId}
+                  onChange={(e) => setParserId(e.target.value)}
+                  className="w-full p-2 border border-gray-300 rounded-md mb-4"
+                  placeholder="Enter Parser ID"
+                />
+                <input
+                  type="text"
+                  value={templateName}
+                  onChange={(e) => setTemplateName(e.target.value)}
+                  className="w-full p-2 border border-gray-300 rounded-md mb-4"
+                  placeholder="Enter Template Name"
+                />
+                <input
+                  type="text"
+                  value={textToMatchInTemplate}
+                  onChange={(e) => setTextToMatchInTemplate(e.target.value)}
+                  className="w-full p-2 border border-gray-300 rounded-md mb-4"
+                  placeholder="Enter Text to Match in Template"
+                />
+
+                {/* New inputs for preCustomRules and postCustomRules */}
+                {/* <textarea
               value={preCustomRules}
               onChange={(e) => setPreCustomRules(e.target.value)}
               className="w-full p-2 border border-gray-300 rounded-md mb-4"
@@ -857,27 +862,29 @@ If a value is unavailable for any field, the corresponding key should have the v
               rows={3}
             /> */}
 
-            <div className="flex justify-between">
-              <button
-                onClick={handleModalClose}
-                className="bg-gray-500 text-white py-2 px-4 rounded-md"
-              >
-                Close
-              </button>
-              <button
-                onClick={handleInsertParser}
-                className={`bg-blue-700 text-white py-2 px-4 rounded-md ${
-                  isSubmitting ? "opacity-50 cursor-not-allowed" : ""
-                }`}
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? "Processing..." : "Onboard Template"}
-              </button>
+                <div className="flex justify-between">
+                  <button
+                    onClick={handleModalClose}
+                    className="bg-gray-500 text-white py-2 px-4 rounded-md"
+                  >
+                    Close
+                  </button>
+                  <button
+                    onClick={handleInsertParser}
+                    className={`bg-blue-700 text-white py-2 px-4 rounded-md ${
+                      isSubmitting ? "opacity-50 cursor-not-allowed" : ""
+                    }`}
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? "Processing..." : "Onboard Template"}
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       )}
-    </div>
+    </>
   );
 };
 

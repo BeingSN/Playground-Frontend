@@ -3,7 +3,7 @@ import { FaMinusCircle, FaUpload } from "react-icons/fa";
 import { RiDragMove2Line } from "react-icons/ri";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
-import TraceIdTable from "./TraceIdTable";
+// import TraceIdTable from "./TraceIdTable";
 import { ENDPOINTS } from "../apiConfig";
 import axios from "axios";
 import pLimit from "p-limit";
@@ -2321,7 +2321,7 @@ const PromptResultTable = () => {
         </div>
 
         {/* Trace ID Display */}
-        {traceIdResponse.map(({ traceId, data }, index) => {
+        {/* {traceIdResponse.map(({ traceId, data }, index) => {
           const {
             status,
             value,
@@ -2353,7 +2353,7 @@ const PromptResultTable = () => {
               systemPrompt={systemPrompt}
             />
           );
-        })}
+        })} */}
       </div>
     </>
   );
