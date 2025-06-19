@@ -83,7 +83,7 @@ const PromptResultTable = () => {
 
   const {
     secondaryFiles,
-    // playgroundCompareTraceIdsResponse,
+    playgroundCompareTraceIdsResponse,
     setplaygroundCompareTraceIdsResponse,
     selectedService,
     setSelectedService,
@@ -116,8 +116,10 @@ const PromptResultTable = () => {
   const [traceIdResponse, setTraceIdResponse] = useState([]);
 
   const isDownloadExcelDisabled =
-    traceIdResponse.length === 0 ||
-    traceIdResponse.some((item) => item.data?.status === "in_progress");
+    playgroundCompareTraceIdsResponse.length === 0 ||
+    playgroundCompareTraceIdsResponse.some(
+      (item) => item.data?.status === "in_progress"
+    );
 
   const [loading, setLoading] = useState(false);
 
@@ -2278,114 +2280,88 @@ const PromptResultTable = () => {
               setIsSubmitting={setIsSubmitting}
               itemState={itemState}
             />
-            <div className="flex items-center justify-between mt-6 flex-col lg:flex-row">
-              <div className="flex gap-4 mb-4 lg:mb-0">
+            <div className="flex flex-col items-center mt-6 gap-4">
+              {/* First Row: Add Row / Add Table */}
+              <div className="flex gap-4">
                 <button
                   onClick={() => handleAddItem(-1)}
-                  className="text-blue-500 hover:underline"
+                  className="text-blue-500 hover:underline text-sm font-medium"
                 >
                   + Add Row
                 </button>
                 <button
                   onClick={handleAddTablePrompt}
-                  className="text-blue-500 hover:underline"
+                  className="text-blue-500 hover:underline text-sm font-medium"
                 >
                   + Add Table
                 </button>
               </div>
-              <div className="flex gap-4 flex-col lg:flex-row">
+
+              {/* Second Row: Action Buttons */}
+              <div className="flex flex-wrap justify-center items-center gap-4">
+                {/* Download Excel */}
                 <button
                   onClick={handleDownload}
                   disabled={isDownloadExcelDisabled || loading}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 border ${
+                  className={`px-4 py-2 rounded-md text-white ${
                     loading || isDownloadExcelDisabled
-                      ? "bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed"
-                      : "bg-green-50 text-green-700 border-green-200 hover:bg-green-100 hover:border-green-300"
+                      ? "bg-emerald-400 cursor-not-allowed"
+                      : "bg-emerald-600 hover:bg-emerald-500"
                   }`}
                 >
                   Download Excel
                 </button>
 
+                {/* Create Prompts */}
                 <button
-                  onClick={() => openParserPopup()}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
+                  onClick={openParserPopup}
+                  className="min-w-[130px] px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
                 >
                   Create Prompts
                 </button>
 
+                {/* Clear */}
                 <button
                   onClick={handleClear}
-                  className="px-4 py-2 bg-black text-white border border-gray-300 hover:bg-gray-700 text-sm font-medium rounded-lg transition-all duration-200"
+                  className="min-w-[90px] px-4 py-2 bg-black text-white border border-gray-300 hover:bg-gray-700 text-sm font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
                 >
                   Clear
                 </button>
 
+                {/* Generate Query */}
                 <button
                   onClick={() => generatePromptSqlQuery(items)}
-                  className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
+                  className="min-w-[140px] px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
                 >
                   Generate Query
                 </button>
 
+                {/* Execute */}
                 <button
                   disabled={loading}
                   onClick={handleSubmit}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 shadow-sm ${
+                  className={`px-4 py-2 font-small rounded-lg transition-all duration-200 shadow-sm hover:shadow-md text-white ${
                     loading
-                      ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                      : "bg-indigo-600 hover:bg-indigo-700 text-white hover:shadow-md"
+                      ? "bg-blue-400 cursor-not-allowed"
+                      : "bg-blue-600 hover:bg-blue-500"
                   }`}
                 >
                   {loading ? "Executing..." : "Execute"}
                 </button>
-
-                {isModalOpen && (
-                  <ParentTableSqlGenerator
-                    isOpen={isModalOpen}
-                    closeModal={closeModal}
-                    item={items}
-                    systemPrompt={systemPrompt}
-                  />
-                )}
               </div>
+
+              {/* Modal */}
+              {isModalOpen && (
+                <ParentTableSqlGenerator
+                  isOpen={isModalOpen}
+                  closeModal={closeModal}
+                  item={items}
+                  systemPrompt={systemPrompt}
+                />
+              )}
             </div>
           </DragDropContext>
         </div>
-
-        {/* Trace ID Display */}
-        {/* {traceIdResponse.map(({ traceId, data }, index) => {
-          const {
-            status,
-            value,
-            request_response,
-            query,
-            files,
-            step,
-            estimated_time,
-          } = data;
-          const fulfilledData =
-            status === "fulfilled" && request_response?.result?.response;
-
-          return (
-            <TraceIdTable
-              key={traceId}
-              index={index}
-              traceId={traceId}
-              status={status}
-              step={step}
-              value={value}
-              query={query}
-              fulfilledData={fulfilledData}
-              files={files}
-              traceIdResponse={traceIdResponse}
-              setTraceIdResponse={setTraceIdResponse}
-              data={data}
-              estimated_time={estimated_time}
-              selectedService={selectedService}
-              systemPrompt={systemPrompt}
-            />
-          );
-        })} */}
       </div>
     </>
   );
