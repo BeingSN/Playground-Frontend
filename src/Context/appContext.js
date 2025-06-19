@@ -21,6 +21,7 @@ export const GlobalStateProvider = ({ children }) => {
     "vision_quest;minicmp2_6"
   );
   const [systemPrompt, setSystemPrompt] = useState("");
+  const [files, setFiles] = useState([]);
 
   const [baseUrl, setBaseUrl] = useState("");
   const [apiKey, setApiKey] = useState("");
@@ -72,6 +73,8 @@ export const GlobalStateProvider = ({ children }) => {
         setSystemPrompt,
         compareTabLoading,
         setCompareTabLoading,
+        files,
+        setFiles,
       }}
     >
       {children}

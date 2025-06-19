@@ -21,12 +21,14 @@ import {
   faPenNib,
   faBars,
   faTimes,
+  faTable,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import SplitPdf from "../components/SplitPdf";
 import { GlobalStateContext } from "../Context/appContext";
 import FreeForm from "./FreeForm";
 import FreeFormPrompt from "../components/FreeFormPrompt";
+import ParsersTableInfo from "../components/ParsersTableInfo";
 
 const Home = () => {
   const [activeTab, setActiveTab] = useState("Vendor's Name");
@@ -207,6 +209,7 @@ const Home = () => {
     { label: "Vendor's Name", icon: faUser },
     { label: "Free Form", icon: faPenNib },
     { label: "Playground", icon: faPlayCircle },
+    { label: "Stage DB Information", icon: faTable },
     { label: "SplitPdf", icon: faFilePdf },
   ];
 
@@ -359,108 +362,110 @@ const Home = () => {
           </div>
 
           {/* PDF Preview - 🔧 MODIFIED: Better flex properties and constraints */}
-          <div
-            ref={previewRef}
-            className="hidden lg:flex flex-col mt-3 mr-2 bg-white shadow-lg rounded-md p-2 relative border-l border-[#e0e0e0] flex-shrink-0"
-            style={{
-              width: `${previewWidth}px`,
-              minWidth: "300px",
-              maxWidth: "60vw", // Prevent it from taking too much space
-              transition: isResizing ? "none" : "width 0.2s ease-out",
-              willChange: isResizing ? "width" : "auto",
-            }}
-          >
+          {activeTab === "Stage DB Information" ? null : (
             <div
-              className="resize-handle absolute right-0 top-0 h-full w-2 bg-transparent cursor-col-resize z-10"
-              onMouseDown={handleResizeStart}
+              ref={previewRef}
+              className="hidden lg:flex flex-col mt-3 mr-2 bg-white shadow-lg rounded-md p-2 relative border-l border-[#e0e0e0] flex-shrink-0"
               style={{
-                background: isResizing ? "#3b82f6" : "transparent",
-                width: isResizing ? "4px" : "2px",
+                width: `${previewWidth}px`,
+                minWidth: "300px",
+                maxWidth: "60vw", // Prevent it from taking too much space
+                transition: isResizing ? "none" : "width 0.2s ease-out",
+                willChange: isResizing ? "width" : "auto",
               }}
-            />
+            >
+              <div
+                className="resize-handle absolute right-0 top-0 h-full w-2 bg-transparent cursor-col-resize z-10"
+                onMouseDown={handleResizeStart}
+                style={{
+                  background: isResizing ? "#3b82f6" : "transparent",
+                  width: isResizing ? "4px" : "2px",
+                }}
+              />
 
-            <div className="flex-1 overflow-hidden flex flex-col">
-              <h3 className="text-md font-semibold mb-2">PDF Preview</h3>
+              <div className="flex-1 overflow-hidden flex flex-col">
+                <h3 className="text-md font-semibold mb-2">PDF Preview</h3>
 
-              {allPrimaryFiles && allPrimaryFiles.length > 0 && (
-                <div className="mb-3">
-                  <div className="text-xs text-gray-600 mb-2">
-                    Uploaded Files ({allPrimaryFiles.length})
-                  </div>
-                  <div className="flex gap-2 overflow-x-auto pb-2">
-                    {allPrimaryFiles.map((file, index) => (
-                      <div
-                        key={index}
-                        className={`flex-shrink-0 cursor-pointer border-2 rounded-md p-2 transition-all hover:shadow-md ${
-                          previewFile === file
-                            ? "border-blue-500 bg-blue-50"
-                            : "border-gray-300 hover:border-gray-400"
-                        }`}
-                        onClick={() => handleThumbnailClick(file)}
-                        title={file.name}
-                      >
-                        <div className="w-16 h-20 bg-gray-100 rounded flex flex-col items-center justify-center">
-                          <FontAwesomeIcon
-                            icon={faFilePdf}
-                            className="text-red-500 text-lg mb-1"
-                          />
-                          <div className="text-xs text-gray-600 text-center leading-tight">
-                            {file.name.length > 12
-                              ? `${file.name.substring(0, 12)}...`
-                              : file.name}
+                {allPrimaryFiles && allPrimaryFiles.length > 0 && (
+                  <div className="mb-3">
+                    <div className="text-xs text-gray-600 mb-2">
+                      Uploaded Files ({allPrimaryFiles.length})
+                    </div>
+                    <div className="flex gap-2 overflow-x-auto pb-2">
+                      {allPrimaryFiles.map((file, index) => (
+                        <div
+                          key={index}
+                          className={`flex-shrink-0 cursor-pointer border-2 rounded-md p-2 transition-all hover:shadow-md ${
+                            previewFile === file
+                              ? "border-blue-500 bg-blue-50"
+                              : "border-gray-300 hover:border-gray-400"
+                          }`}
+                          onClick={() => handleThumbnailClick(file)}
+                          title={file.name}
+                        >
+                          <div className="w-16 h-20 bg-gray-100 rounded flex flex-col items-center justify-center">
+                            <FontAwesomeIcon
+                              icon={faFilePdf}
+                              className="text-red-500 text-lg mb-1"
+                            />
+                            <div className="text-xs text-gray-600 text-center leading-tight">
+                              {file.name.length > 12
+                                ? `${file.name.substring(0, 12)}...`
+                                : file.name}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {previewUrl ? (
-                <>
-                  <div className="text-sm mb-2 truncate">
-                    📄 {previewFileName}
-                  </div>
-                  <div
-                    ref={containerRef}
-                    onMouseDown={startDragging}
-                    onMouseMove={handleDragging}
-                    onMouseUp={stopDragging}
-                    onMouseLeave={stopDragging}
-                    onWheel={handleWheel} // 🔧 NEW: Added wheel event handler
-                    className={`pdf-container overflow-auto flex-1 bg-gray-100 rounded ${
-                      isResizing
-                        ? "cursor-default"
-                        : "cursor-grab active:cursor-grabbing"
-                    }`}
-                    style={{
-                      scrollBehavior: "smooth", // 🔧 NEW: Smooth scrolling
-                    }}
-                  >
-                    <div className="w-full h-full bg-white rounded">
-                      <iframe
-                        src={`${previewUrl}#zoom=page-width`}
-                        title="PDF Preview"
-                        className="w-full h-full"
-                        style={{
-                          border: "none",
-                          width: "100%",
-                          minHeight: "calc(100vh - 280px)",
-                          pointerEvents: isResizing ? "none" : "auto",
-                        }}
-                      />
+                      ))}
                     </div>
                   </div>
-                </>
-              ) : (
-                <div className="flex-1 flex items-center justify-center text-gray-500 border rounded">
-                  {allPrimaryFiles && allPrimaryFiles.length > 0
-                    ? "Click on a thumbnail to preview"
-                    : "No PDF uploaded"}
-                </div>
-              )}
+                )}
+
+                {previewUrl ? (
+                  <>
+                    <div className="text-sm mb-2 truncate">
+                      📄 {previewFileName}
+                    </div>
+                    <div
+                      ref={containerRef}
+                      onMouseDown={startDragging}
+                      onMouseMove={handleDragging}
+                      onMouseUp={stopDragging}
+                      onMouseLeave={stopDragging}
+                      onWheel={handleWheel} // 🔧 NEW: Added wheel event handler
+                      className={`pdf-container overflow-auto flex-1 bg-gray-100 rounded ${
+                        isResizing
+                          ? "cursor-default"
+                          : "cursor-grab active:cursor-grabbing"
+                      }`}
+                      style={{
+                        scrollBehavior: "smooth", // 🔧 NEW: Smooth scrolling
+                      }}
+                    >
+                      <div className="w-full h-full bg-white rounded">
+                        <iframe
+                          src={`${previewUrl}#zoom=page-width`}
+                          title="PDF Preview"
+                          className="w-full h-full"
+                          style={{
+                            border: "none",
+                            width: "100%",
+                            minHeight: "calc(100vh - 280px)",
+                            pointerEvents: isResizing ? "none" : "auto",
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex-1 flex items-center justify-center text-gray-500 border rounded">
+                    {allPrimaryFiles && allPrimaryFiles.length > 0
+                      ? "Click on a thumbnail to preview"
+                      : "No PDF uploaded"}
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Main Area - 🔧 MODIFIED: Better flex behavior */}
           <div className="flex-1 min-w-0 bg-[#f9f9f6] text-black p-4 lg:p-6 mt-3 rounded-md shadow-lg overflow-y-auto">
@@ -483,6 +488,11 @@ const Home = () => {
                 <UploadFile />
                 <PromptResult />
               </>
+            )}
+            {activeTab === "Stage DB Information" && (
+              <div>
+                <ParsersTableInfo />
+              </div>
             )}
             {activeTab === "SplitPdf" && (
               <>

@@ -66,15 +66,22 @@ const MainPromptResult = ({
     }
   };
 
-  const handleClear = (index) => {
+  const handleClear = (traceIdToRemove) => {
+    console.log("handleClearByTraceId called with traceId:", traceIdToRemove);
+
     setTraceIdsResponse((prev) => {
-      const newData = { ...prev };
-      const keys = Object.keys(newData);
-      const keyToRemove = keys[index];
-      if (keyToRemove) {
-        delete newData[keyToRemove];
+      console.log("Previous traceIdsResponse:", prev);
+
+      if (prev.hasOwnProperty(traceIdToRemove)) {
+        const newData = { ...prev };
+        delete newData[traceIdToRemove];
+        console.log("Successfully deleted traceId:", traceIdToRemove);
+        console.log("New data after deletion:", newData);
+        return newData;
+      } else {
+        console.log("TraceId not found:", traceIdToRemove);
+        return prev;
       }
-      return newData;
     });
   };
   const statusClasses = "text-yellow-600";
@@ -199,7 +206,7 @@ const MainPromptResult = ({
             </div>
             <div>
               <button
-                onClick={() => handleClear(index)}
+                onClick={() => handleClear(traceId)}
                 className="text-red-500 hover:text-red-700"
               >
                 <RxCross2 className="w-6 h-6" />

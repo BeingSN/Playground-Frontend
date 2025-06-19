@@ -1,4 +1,4 @@
-import React, { useContext, useState, useEffect } from "react";
+import React, { useContext, useEffect } from "react";
 import { FiUploadCloud } from "react-icons/fi";
 import { useDispatch, useSelector } from "react-redux";
 import { setTableFileUpload, setUploadFiles } from "../redux/slice/fileSlice";
@@ -6,7 +6,6 @@ import { toast } from "react-toastify";
 import { GlobalStateContext } from "../Context/appContext";
 
 const UploadFile = () => {
-  const [files, setFiles] = useState([]);
   const dispatch = useDispatch();
   const uploadedFiles = useSelector((state) => state.file.files);
 
@@ -62,9 +61,10 @@ const UploadFile = () => {
       return;
     }
 
-    setFiles((prev) => [...prev, ...validFiles]);
-    setAllPrimaryFiles([...files, ...validFiles]);
-    dispatch(setUploadFiles([...files, ...validFiles]));
+    // ✅ Use uploadedFiles from Redux instead of local files state
+    const newUploadedFiles = [...uploadedFiles, ...validFiles];
+    setAllPrimaryFiles(newUploadedFiles);
+    dispatch(setUploadFiles(newUploadedFiles));
 
     const updatedFiles = validFiles.map((file) => ({
       id: Date.now() + Math.random(),
@@ -75,7 +75,17 @@ const UploadFile = () => {
       source: "primary",
     }));
 
-    dispatch(setTableFileUpload([...files, ...updatedFiles]));
+    // ✅ Get current table files and add new ones
+    const currentTableFiles = uploadedFiles.map((file) => ({
+      id: file.id || Date.now() + Math.random(),
+      name: file.name,
+      size: file.size,
+      type: file.type,
+      url: file.url || URL.createObjectURL(file),
+      source: file.source || "primary",
+    }));
+
+    dispatch(setTableFileUpload([...currentTableFiles, ...updatedFiles]));
   };
 
   const handleSecondaryFileChange = (event) => {
@@ -117,7 +127,6 @@ const UploadFile = () => {
     const filteredFiles = uploadedFiles.filter(
       (file) => file.name !== fileName
     );
-    setFiles(filteredFiles);
     dispatch(setUploadFiles(filteredFiles));
     setAllPrimaryFiles(filteredFiles);
 

@@ -24,6 +24,7 @@ const FreeFormPrompt = () => {
 
   const prevTraceIdsStateRef = useRef(null);
   const [hasToastShown, setHasToastShown] = useState(false);
+  // eslint-disable-next-line
   const [enableDownload, setEnableDownload] = useState(true);
 
   const { apiKey } = useContext(GlobalStateContext);
@@ -43,7 +44,7 @@ const FreeFormPrompt = () => {
     selectedSubTab,
   } = useContext(GlobalStateContext);
 
-  console.log("response", freeFormtraceIdsResponse);
+  console.log("freeformresponse", freeFormtraceIdsResponse);
 
   useEffectAfterInitialRender(() => {
     // Only show toast if traceIdsState becomes empty and if it wasn't already shown
@@ -458,19 +459,27 @@ const FreeFormPrompt = () => {
           >
             {loading ? "Executing..." : "Execute"}
           </button>
+
           {Object.keys(freeFormtraceIdsResponse).length > 0 && (
-            <button
-              onClick={() => downloadExcel(freeFormtraceIdsResponse)}
-              className={`mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md ${
-                enableDownload
-                  ? "bg-yellow-600"
-                  : "bg-green-700 hover:bg-green-600"
-              }`}
-            >
-              {enableDownload
-                ? "Requests In Progress... Download Excel Anyway"
-                : "Download Excel File"}
-            </button>
+            <>
+              {Object.values(freeFormtraceIdsResponse).some(
+                (response) => response.status === "in_progress"
+              ) ? (
+                <button
+                  onClick={() => downloadExcel(freeFormtraceIdsResponse)}
+                  className="mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md bg-yellow-600"
+                >
+                  Requests In Progress... Download Excel Anyway
+                </button>
+              ) : (
+                <button
+                  onClick={() => downloadExcel(freeFormtraceIdsResponse)}
+                  className="mt-4 text-white font-bold py-2 px-4 w-full my-5 rounded-md bg-green-700 hover:bg-green-600"
+                >
+                  Download Excel File
+                </button>
+              )}
+            </>
           )}
         </div>
       )}

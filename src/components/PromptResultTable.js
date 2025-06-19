@@ -87,10 +87,8 @@ const PromptResultTable = () => {
     setSelectedService,
     systemPrompt,
     setSystemPrompt,
-    // compareTabLoading,
-    // setCompareTabLoading,
-    // selectedService,
-    // setSelectedService,
+    files,
+    setFiles,
   } = useContext(GlobalStateContext);
 
   console.log("service", selectedService);
@@ -1001,8 +999,6 @@ const PromptResultTable = () => {
       setItems(updatedItems);
     }
   };
-
-  const [files, setFiles] = useState([]);
 
   const handleFileChange = (event) => {
     // Reset the file input value after handling the file

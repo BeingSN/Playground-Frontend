@@ -119,23 +119,29 @@ const FreeForm = () => {
                   estimated_time,
                 },
               ],
-              index
-            ) => (
-              <FreeFormMainPromptResult
-                key={traceId}
-                traceId={traceId}
-                status={status}
-                step={step}
-                value={value}
-                file={files}
-                fulfilledData={request_response}
-                md5Hash={request_response_md5}
-                data={freeFormtraceIdsResponse}
-                index={index}
-                setFreeFormTraceIdsResponse={setFreeFormTraceIdsResponse}
-                estimated_time={estimated_time}
-              />
-            )
+              filteredIndex
+            ) => {
+              // Calculate the correct original index for the traceId
+              const allKeys = Object.keys(freeFormtraceIdsResponse);
+              const originalIndex = allKeys.indexOf(traceId);
+
+              return (
+                <FreeFormMainPromptResult
+                  key={traceId}
+                  traceId={traceId}
+                  status={status}
+                  step={step}
+                  value={value}
+                  file={files}
+                  fulfilledData={request_response}
+                  md5Hash={request_response_md5}
+                  data={freeFormtraceIdsResponse}
+                  index={originalIndex} // Pass the correct original index
+                  setFreeFormTraceIdsResponse={setFreeFormTraceIdsResponse}
+                  estimated_time={estimated_time}
+                />
+              );
+            }
           );
         })()}
     </>
