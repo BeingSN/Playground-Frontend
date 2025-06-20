@@ -286,7 +286,7 @@ const UploadFile = () => {
                       </th>
                     </tr>
                   </thead>
-                  <tbody>
+                  {/* <tbody>
                     {uploadedFiles.map((file, index) => (
                       <tr
                         key={index}
@@ -310,6 +310,54 @@ const UploadFile = () => {
                               handleDeleteFile(file.name);
                             }}
                           >
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody> */}
+                  <tbody>
+                    {uploadedFiles.map((file, index) => (
+                      <tr
+                        key={index}
+                        onClick={() => setselectedFileForPreview(file)}
+                        className={`cursor-pointer transition ${
+                          index % 2 === 0
+                            ? "bg-white hover:bg-gray-100"
+                            : "bg-gray-50 hover:bg-gray-100"
+                        }`}
+                      >
+                        <td className="border border-gray-300 px-3 py-2 text-sm text-gray-800">
+                          {file.name}
+                        </td>
+                        <td className="border border-gray-300 px-3 py-2 text-sm text-gray-800">
+                          {(file.size / 1024).toFixed(2)} KB
+                        </td>
+                        <td className="border border-gray-300 px-3 py-2 text-sm text-gray-800">
+                          {file.type}
+                        </td>
+                        <td className="border border-gray-300 px-3 py-2 text-sm">
+                          <button
+                            className="flex items-center gap-1 bg-red-500 text-white px-3 py-1.5 rounded-md hover:bg-red-600 transition shadow-sm ring-1 ring-red-300"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteFile(file.name);
+                            }}
+                          >
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              className="h-4 w-4"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M6 18L18 6M6 6l12 12"
+                              />
+                            </svg>
                             Delete
                           </button>
                         </td>
