@@ -765,47 +765,77 @@ If a value is unavailable for any field, the corresponding key should have the v
           )}
 
           {isModalOpen && (
-            <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50 backdrop-blur-xs">
-              <div className="bg-white p-6 rounded-md shadow-lg w-96 relative z-50">
-                <h2 className="text-xl mb-4">Enter Parser Details</h2>
+            <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50 backdrop-blur-sm px-4">
+              <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md relative z-50">
+                <h2 className="text-2xl font-semibold mb-6 text-center text-gray-800">
+                  Enter Parser Details
+                </h2>
 
                 {/* Parser Name Input */}
-                <input
-                  type="text"
-                  value={parserName}
-                  onChange={(e) => setParserName(e.target.value)}
-                  className="border border-gray-300 p-2 rounded-md w-full mb-4"
-                  placeholder="Enter parser name"
-                />
+                <div className="mb-5">
+                  <label
+                    htmlFor="parserName"
+                    className="block text-sm font-medium text-gray-700 mb-1"
+                  >
+                    Parser Name
+                  </label>
+                  <input
+                    id="parserName"
+                    type="text"
+                    value={parserName}
+                    onChange={(e) => setParserName(e.target.value)}
+                    className="border border-gray-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none p-3 rounded-md w-full text-sm"
+                    placeholder="Enter parser name"
+                  />
+                </div>
 
                 {/* Database Table Name Input */}
-                <input
-                  type="text"
-                  value={databaseTableName}
-                  onChange={(e) => setDatabaseTableName(e.target.value)}
-                  className="border border-gray-300 p-2 rounded-md w-full mb-4"
-                  placeholder="Enter parser database table name"
-                />
+                <div className="mb-5">
+                  <label
+                    htmlFor="databaseTableName"
+                    className="block text-sm font-medium text-gray-700 mb-1"
+                  >
+                    Database Table Name
+                  </label>
+                  <input
+                    id="databaseTableName"
+                    type="text"
+                    value={databaseTableName}
+                    onChange={(e) => setDatabaseTableName(e.target.value)}
+                    className="border border-gray-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none p-3 rounded-md w-full text-sm"
+                    placeholder="Enter database table name"
+                  />
+                </div>
 
                 {/* DB Table File Name Column Input */}
-                <input
-                  type="text"
-                  value={dbTableFileNameColumn}
-                  onChange={(e) => setDbTableFileNameColumn(e.target.value)}
-                  className="border border-gray-300 p-2 rounded-md w-full mb-4"
-                  placeholder="Enter file name database column"
-                />
+                <div className="mb-6">
+                  <label
+                    htmlFor="dbTableFileNameColumn"
+                    className="block text-sm font-medium text-gray-700 mb-1"
+                  >
+                    File Name Column
+                  </label>
+                  <input
+                    id="dbTableFileNameColumn"
+                    type="text"
+                    value={dbTableFileNameColumn}
+                    onChange={(e) => setDbTableFileNameColumn(e.target.value)}
+                    className="border border-gray-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none p-3 rounded-md w-full text-sm"
+                    placeholder="Enter file name column"
+                  />
+                </div>
 
-                <div className="flex justify-between">
+                {/* Action Buttons */}
+                <div className="flex justify-between items-center gap-4">
                   <button
                     onClick={() => setIsModalOpen(false)}
-                    className="bg-gray-500 text-white py-2 px-4 rounded-md"
+                    className="bg-gray-500 hover:bg-gray-600 transition text-white py-2 px-4 rounded-md w-full"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handleCreateParser}
-                    className={`bg-blue-700 text-white py-2 px-4 rounded-md ${
+                    className={`bg-blue-700 hover:bg-blue-800 transition text-white py-2 px-4 rounded-md w-full ${
                       isSubmitting ? "opacity-50 cursor-not-allowed" : ""
                     }`}
                     disabled={isSubmitting}
@@ -818,60 +848,107 @@ If a value is unavailable for any field, the corresponding key should have the v
           )}
 
           {showModal && (
-            <div className="fixed inset-0 flex items-center justify-center z-50 bg-gray-800 bg-opacity-50">
-              <div className="bg-white p-6 rounded-md shadow-lg w-1/3">
-                <h3 className="text-lg font-bold mb-4">
+            <div className="fixed inset-0 flex items-center justify-center z-50 bg-gray-800 bg-opacity-50 px-4 backdrop-blur-sm">
+              <div className="bg-white p-6 rounded-xl shadow-lg w-full max-w-lg relative z-50">
+                <h3 className="text-xl font-semibold mb-6 text-gray-800 text-center">
                   Enter Template Details
                 </h3>
 
-                <input
-                  type="text"
-                  value={parserId}
-                  onChange={(e) => setParserId(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded-md mb-4"
-                  placeholder="Enter Parser ID"
-                />
-                <input
-                  type="text"
-                  value={templateName}
-                  onChange={(e) => setTemplateName(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded-md mb-4"
-                  placeholder="Enter Template Name"
-                />
-                <input
-                  type="text"
-                  value={textToMatchInTemplate}
-                  onChange={(e) => setTextToMatchInTemplate(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded-md mb-4"
-                  placeholder="Enter Text to Match in Template"
-                />
+                {/* Parser ID */}
+                <div className="mb-4">
+                  <label
+                    htmlFor="parserId"
+                    className="block text-sm font-medium text-gray-700 mb-1"
+                  >
+                    Parser ID
+                  </label>
+                  <input
+                    id="parserId"
+                    type="text"
+                    value={parserId}
+                    onChange={(e) => setParserId(e.target.value)}
+                    className="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Enter Parser ID"
+                  />
+                </div>
 
-                {/* New inputs for preCustomRules and postCustomRules */}
-                {/* <textarea
-              value={preCustomRules}
-              onChange={(e) => setPreCustomRules(e.target.value)}
-              className="w-full p-2 border border-gray-300 rounded-md mb-4"
-              placeholder="Enter Pre Custom Rules (optional)"
-              rows={3}
-            />
-            <textarea
-              value={postCustomRules}
-              onChange={(e) => setPostCustomRules(e.target.value)}
-              className="w-full p-2 border border-gray-300 rounded-md mb-4"
-              placeholder="Enter Post Custom Rules (optional)"
-              rows={3}
-            /> */}
+                {/* Template Name */}
+                <div className="mb-4">
+                  <label
+                    htmlFor="templateName"
+                    className="block text-sm font-medium text-gray-700 mb-1"
+                  >
+                    Template Name
+                  </label>
+                  <input
+                    id="templateName"
+                    type="text"
+                    value={templateName}
+                    onChange={(e) => setTemplateName(e.target.value)}
+                    className="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Enter Template Name"
+                  />
+                </div>
 
-                <div className="flex justify-between">
+                {/* Text to Match in Template */}
+                <div className="mb-4">
+                  <label
+                    htmlFor="textToMatchInTemplate"
+                    className="block text-sm font-medium text-gray-700 mb-1"
+                  >
+                    Text to Match in Template
+                  </label>
+                  <input
+                    id="textToMatchInTemplate"
+                    type="text"
+                    value={textToMatchInTemplate}
+                    onChange={(e) => setTextToMatchInTemplate(e.target.value)}
+                    className="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Enter Text to Match in Template"
+                  />
+                </div>
+
+                {/* Optional Fields (Uncomment if needed) */}
+                {/* 
+      <div className="mb-4">
+        <label htmlFor="preCustomRules" className="block text-sm font-medium text-gray-700 mb-1">
+          Pre Custom Rules (optional)
+        </label>
+        <textarea
+          id="preCustomRules"
+          value={preCustomRules}
+          onChange={(e) => setPreCustomRules(e.target.value)}
+          className="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+          placeholder="Enter Pre Custom Rules"
+          rows={3}
+        />
+      </div>
+
+      <div className="mb-4">
+        <label htmlFor="postCustomRules" className="block text-sm font-medium text-gray-700 mb-1">
+          Post Custom Rules (optional)
+        </label>
+        <textarea
+          id="postCustomRules"
+          value={postCustomRules}
+          onChange={(e) => setPostCustomRules(e.target.value)}
+          className="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+          placeholder="Enter Post Custom Rules"
+          rows={3}
+        />
+      </div>
+      */}
+
+                <div className="flex justify-between gap-4 mt-6">
                   <button
                     onClick={handleModalClose}
-                    className="bg-gray-500 text-white py-2 px-4 rounded-md"
+                    className="bg-gray-500 text-white py-2 px-4 rounded-md w-full hover:bg-gray-600 transition"
                   >
                     Close
                   </button>
                   <button
                     onClick={handleInsertParser}
-                    className={`bg-blue-700 text-white py-2 px-4 rounded-md ${
+                    className={`bg-blue-700 text-white py-2 px-4 rounded-md w-full hover:bg-blue-800 transition ${
                       isSubmitting ? "opacity-50 cursor-not-allowed" : ""
                     }`}
                     disabled={isSubmitting}
