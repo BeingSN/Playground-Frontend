@@ -454,11 +454,14 @@ const ParentTableSqlGenerator = ({
 };
 
 const SqlForm = ({ formData, errors, handleInputChange, generateSqlQuery }) => (
-  <form onSubmit={generateSqlQuery}>
+  <form
+    onSubmit={generateSqlQuery}
+    className="bg-white p-6 rounded-md shadow-md"
+  >
     <div className="mb-4">
       <label
         htmlFor="parser_id"
-        className="block text-gray-700 font-semibold mb-2"
+        className="block text-gray-800 font-medium mb-2"
       >
         Parser ID
       </label>
@@ -468,18 +471,20 @@ const SqlForm = ({ formData, errors, handleInputChange, generateSqlQuery }) => (
         name="parser_id"
         value={formData.parser_id}
         onChange={handleInputChange}
-        className={`w-full p-2 border ${
+        className={`w-full p-3 border ${
           errors.parser_id ? "border-red-500" : "border-gray-300"
-        } rounded-md`}
+        } rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500`}
+        placeholder="Enter parser ID"
       />
       {errors.parser_id && (
-        <span className="text-red-500 text-sm">{errors.parser_id}</span>
+        <p className="text-red-500 text-sm mt-1">{errors.parser_id}</p>
       )}
     </div>
+
     <div className="flex justify-end">
       <button
         type="submit"
-        className="px-4 py-2 bg-blue-500 text-white rounded-md mr-2"
+        className="px-5 py-2 bg-blue-600 hover:bg-blue-700 transition text-white font-semibold rounded-md"
       >
         Generate SQL
       </button>
@@ -493,33 +498,38 @@ const SqlQueryDisplay = ({
   handleEditDetails,
   closeModal,
 }) => (
-  <>
+  <div className="p-4 bg-white rounded-lg shadow-lg">
+    <h2 className="text-xl font-semibold mb-4 text-gray-800">
+      Generated SQL Query
+    </h2>
+
     <textarea
-      className="w-full h-40 p-2 border border-gray-300 rounded-md mb-4"
+      className="w-full h-40 p-3 border border-gray-300 rounded-md mb-6 font-mono text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
       readOnly
       value={generatedQuery}
     />
-    <div className="flex justify-end">
+
+    <div className="flex flex-wrap justify-end gap-3">
       <button
         onClick={handleDownload}
-        className="px-4 py-2 bg-blue-500 text-white rounded-md mr-2"
+        className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition"
       >
         Download SQL Script
       </button>
       <button
         onClick={handleEditDetails}
-        className="px-4 py-2 bg-gray-700 text-white rounded-md mr-2"
+        className="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 transition"
       >
         Edit Details
       </button>
       <button
         onClick={closeModal}
-        className="px-4 py-2 bg-gray-700 text-white rounded-md"
+        className="px-4 py-2 bg-red-500 text-white rounded-md hover:bg-red-600 transition"
       >
         Close
       </button>
     </div>
-  </>
+  </div>
 );
 
 const Popup = ({ message, closePopup }) => (
