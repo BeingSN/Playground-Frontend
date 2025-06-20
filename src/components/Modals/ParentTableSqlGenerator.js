@@ -499,10 +499,6 @@ const SqlQueryDisplay = ({
   closeModal,
 }) => (
   <div className="p-4 bg-white rounded-lg shadow-lg">
-    <h2 className="text-xl font-semibold mb-4 text-gray-800">
-      Generated SQL Query
-    </h2>
-
     <textarea
       className="w-full h-40 p-3 border border-gray-300 rounded-md mb-6 font-mono text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
       readOnly
