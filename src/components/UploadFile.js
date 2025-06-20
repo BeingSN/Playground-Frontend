@@ -18,7 +18,7 @@ const UploadFile = () => {
     selectedFileForPreview,
     setselectedFileForPreview,
     setAllPrimaryFiles,
-    compareTabLoading,
+    // compareTabLoading,
   } = useContext(GlobalStateContext);
 
   // ✅ Automatically reset to Schema when switching to Vendor Identifier or Playground
@@ -164,7 +164,7 @@ const UploadFile = () => {
             <div className="flex gap-2">
               <button
                 onClick={handleSchemaClick}
-                disabled={compareTabLoading}
+                // disabled={compareTabLoading}
                 className={`px-3 py-1 rounded-md text-xs transition-all duration-200 border ${
                   selectedSubTab === "Schema"
                     ? "bg-white text-gray-900 font-semibold shadow-sm border-gray-300"
@@ -175,12 +175,12 @@ const UploadFile = () => {
               </button>
               <button
                 onClick={handleCompareClick}
-                disabled={compareTabLoading}
+                // disabled={compareTabLoading}
                 className={`px-3 py-1 rounded-md text-xs transition-all duration-200 border ${
                   selectedSubTab === "Compare"
                     ? "bg-white text-gray-900 font-semibold shadow-sm border-gray-300"
                     : "bg-gray-100 text-gray-600 border-transparent hover:bg-gray-200"
-                } ${compareTabLoading ? "opacity-50 cursor-not-allowed" : ""}`}
+                } `}
               >
                 Compare
               </button>
