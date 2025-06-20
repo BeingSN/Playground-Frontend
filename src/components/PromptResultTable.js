@@ -86,6 +86,7 @@ const PromptResultTable = () => {
   const [traceIdsState, setTraceIds] = useState([]);
 
   const [traceIdResponse, setTraceIdResponse] = useState([]);
+  console.log(traceIdResponse);
 
   const isDownloadExcelDisabled =
     playgroundCompareTraceIdsResponse.length === 0 ||
