@@ -26,6 +26,24 @@ export const GlobalStateProvider = ({ children }) => {
   const [baseUrl, setBaseUrl] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [isCustomUrlModal, setIsCustomUrlModal] = useState(false);
+  const [parsedItems, setParsedItems] = useState([]);
+
+  const [items, setItems] = useState([
+    {
+      prompt: "",
+      column: "",
+      name: "",
+      isMandatory: null, // New field for mandatory/optional (true=mandatory, false=optional, null=unselected)
+      result: "",
+      showIcon: false,
+      isTablePrompt: false,
+      children: [],
+      promptOrder: 1, // Add promptOrder field
+      isRequired: null, // Updated field name (was isMandatory)
+      dataType: "string",
+      id: crypto.randomUUID(),
+    },
+  ]);
 
   const addSecondaryFiles = (newFiles) => {
     setSecondaryFiles((prev) => [...prev, ...newFiles]);
@@ -75,6 +93,10 @@ export const GlobalStateProvider = ({ children }) => {
         setCompareTabLoading,
         files,
         setFiles,
+        items,
+        setItems,
+        parsedItems,
+        setParsedItems,
       }}
     >
       {children}

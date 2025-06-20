@@ -27,35 +27,6 @@ const dataTypes = [
 ];
 
 const PromptResultTable = () => {
-  // State to hold table items, initially with one empty row
-  // const [items, setItems] = useState([
-  //   {
-  //     prompt: "",
-  //     column: "",
-  //     name: "",
-  //     showIcon: false,
-  //     children: [],
-  //     isTablePrompt: false, // Flag to mark this as a table prompt
-  //   },
-  // ]);
-
-  const [items, setItems] = useState([
-    {
-      prompt: "",
-      column: "",
-      // dataType: "", // New field for data type dropdown
-      isMandatory: null, // New field for mandatory/optional (true=mandatory, false=optional, null=unselected)
-      result: "",
-      showIcon: false,
-      isTablePrompt: false,
-      children: [],
-      promptOrder: 1, // Add promptOrder field
-      isRequired: null, // Updated field name (was isMandatory)
-      dataType: "string",
-      id: generateUUID(),
-    },
-  ]);
-  console.log("items", items);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Function to handle closing the modal
@@ -89,6 +60,11 @@ const PromptResultTable = () => {
     setSystemPrompt,
     files,
     setFiles,
+    parsedItems,
+    setParsedItems,
+    items,
+    setItems,
+    selectedSubTab,
   } = useContext(GlobalStateContext);
 
   console.log("service", selectedService);
@@ -389,7 +365,7 @@ const PromptResultTable = () => {
 
     setItems(defaultItems);
     setIsInitialized(true);
-  }, [isInitialized, selectedService]);
+  }, [isInitialized, setItems, selectedService]);
 
   // Handle quote formatting when service changes
 
@@ -485,7 +461,7 @@ const PromptResultTable = () => {
 
       return updatePromptFormatting(prevItems);
     });
-  }, [selectedService, isInitialized]);
+  }, [selectedService, setItems, isInitialized]);
 
   // Alternative solution: Store custom quoted terms in a ref to persist across renders
   // Add this above your useEffect:
@@ -580,7 +556,7 @@ const PromptResultTable = () => {
 
       return updatePromptFormatting(prevItems);
     });
-  }, [selectedService, isInitialized]);
+  }, [selectedService, setItems, isInitialized]);
 
   const uploadedFiles = useSelector((state) => {
     return state?.file?.files;
@@ -1021,7 +997,11 @@ const PromptResultTable = () => {
       const reader = new FileReader();
       reader.onload = () => {
         const fileContent = reader.result;
-        parseSQLFile(fileContent);
+        console.log("File loaded, content length:", fileContent?.length);
+
+        // FIXED: Pass both parameters to parseSQLFile
+        parseSQLFile(fileContent, setHasParsedSQL);
+
         setFiles([...files, selectedFile]);
         event.target.value = ""; // Reset the input after successful upload
       };
@@ -1326,21 +1306,60 @@ const PromptResultTable = () => {
   //   }
   // };
 
+  // Add state for SQL parsing
+  // const [hasParsedSQL, setHasParsedSQL] = useState(false);
+
+  // Define formatItemsForService function ONCE, outside of useEffect
+  // const formatItemsForService = (items, selectedService) => {
+  //   const needsSingleQuotes = selectedService === "vision_quest;minicmp2_6";
+
+  //   const formatPrompt = (text) => {
+  //     if (needsSingleQuotes) {
+  //       return text; // Keep single quotes as they are for vision_quest;minicmp2_6
+  //     } else {
+  //       return text.replace(/'/g, ""); // Remove all single quotes for other services
+  //     }
+  //   };
+
+  //   return items.map((item) => ({
+  //     ...item,
+  //     prompt: formatPrompt(item.prompt),
+  //     children:
+  //       item.children?.map((child) => ({
+  //         ...child,
+  //         prompt: formatPrompt(child.prompt),
+  //       })) || [],
+  //   }));
+  // };
+
   const parseSQLFile = (fileContent) => {
     try {
+      console.log("Starting to parse SQL file...");
+      console.log("File content length:", fileContent.length);
+
       const queries = fileContent
         .split(";")
         .map((query) => query.trim())
         .filter((query) => query.toLowerCase().startsWith("insert"));
 
+      console.log("Found queries:", queries.length);
+
       const parsedItems = [];
 
       for (const query of queries) {
+        console.log("Processing query:", query.substring(0, 100) + "...");
+
         const valuesMatch = query.match(/VALUES\s*\((.*)\)/is);
-        if (!valuesMatch) continue;
+        if (!valuesMatch) {
+          console.log("No VALUES match found for query");
+          continue;
+        }
 
         const valuesContent = valuesMatch[1];
+        console.log("Values content:", valuesContent);
+
         const values = extractSQLValues(valuesContent);
+        console.log("Extracted values:", values);
 
         // Order: id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order, name
         const prompt = handleQuotes(values[1]);
@@ -1351,7 +1370,19 @@ const PromptResultTable = () => {
         const promptOrder = parseInt(handleQuotes(values[9])) || 1;
         const name = handleQuotes(values[10]);
 
+        console.log("Parsed values:", {
+          prompt,
+          dbColumn,
+          columnType,
+          valueType,
+          mandatoryValue,
+          promptOrder,
+          name,
+        });
+
         if (columnType.toLowerCase() === "table") {
+          console.log("Processing table type");
+
           // Split all fields for children
           const columnParts = dbColumn.split(",").map((v) => v.trim());
           const promptParts = prompt.split("|").map((v) => v.trim());
@@ -1381,23 +1412,21 @@ const PromptResultTable = () => {
           // Extract main (parent) properties
           const mainPrompt = promptParts[0] || "";
           const mainColumn = columnParts[0] || "";
-          const mainName = nameParts[0] || ""; // ✅ Fixed: Empty string if no name in SQL
+          const mainName = nameParts[0] || "";
           const mainValueType = valueTypeParts[0] || "object";
           const mainMandatory = (mandatoryParts[0] || "false") === "true";
 
           // Generate unique parent ID
-          const parentId = Date.now() + Math.random();
+          const parentId = crypto.randomUUID();
 
           // Create children array with proper structure and IDs
           const children = columnParts.slice(1).map((col, idx) => {
             const childIndex = idx + 1;
-            const childName = nameParts[childIndex];
-
             return {
-              id: Date.now() + Math.random() + childIndex, // ✅ Generate unique ID for each child
+              id: crypto.randomUUID(),
               prompt: promptParts[childIndex] || "",
               column: col || `child_col_${idx}`,
-              name: childName || "", // ✅ Fixed: Empty string if no name in SQL
+              name: nameParts[childIndex] || "",
               isMandatory: (mandatoryParts[childIndex] || "false") === "true",
               showIcon: false,
               result: "",
@@ -1410,7 +1439,7 @@ const PromptResultTable = () => {
 
           // Create parent table item with ID
           const tableItem = {
-            id: parentId, // ✅ Generate unique ID for parent
+            id: parentId,
             prompt: mainPrompt,
             column: mainColumn,
             name: mainName,
@@ -1425,12 +1454,13 @@ const PromptResultTable = () => {
 
           parsedItems.push(tableItem);
         } else {
+          console.log("Processing regular type");
           // Regular non-table item with ID
           const regularItem = {
-            id: Date.now() + Math.random(), // ✅ Generate unique ID
+            id: crypto.randomUUID(),
             prompt: prompt,
             column: dbColumn,
-            name: name || "", // ✅ Fixed: Empty string if no name in SQL
+            name: name || "",
             isMandatory: (mandatoryValue || "false") === "true",
             result: "",
             showIcon: false,
@@ -1445,13 +1475,216 @@ const PromptResultTable = () => {
       }
 
       console.log("Final parsed items:", parsedItems);
-      setItems(parsedItems);
+
+      // Sort by promptOrder
+      parsedItems.sort((a, b) => a.promptOrder - b.promptOrder);
+
+      // Set both parsedItems and items
+      if (
+        typeof setParsedItems === "function" &&
+        typeof setItems === "function"
+      ) {
+        setParsedItems(parsedItems);
+        setItems(parsedItems); // Set items directly for immediate display
+        console.log("Items set in global state");
+      } else {
+        console.error("setParsedItems or setItems is not a function");
+      }
+
       toast.success("SQL file parsed successfully!");
+      return parsedItems; // Return for potential use
     } catch (error) {
       console.error("Error parsing SQL file:", error);
       toast.error(`Error parsing SQL file: ${error.message}`);
+      return null;
     }
   };
+
+  const [hasParsedSQL, setHasParsedSQL] = useState(false);
+
+  useEffect(() => {
+    // Only initialize once when component first loads AND no SQL has been parsed
+    if (isInitialized && !hasParsedSQL) return;
+
+    // If we have parsed items from SQL, use them instead of defaults
+    if (parsedItems && parsedItems.length > 0 && !isInitialized) {
+      console.log("Using parsed items from SQL");
+      const formattedItems = formatItemsForService(
+        parsedItems,
+        selectedService
+      );
+      setItems(formattedItems);
+      setIsInitialized(true);
+      setHasParsedSQL(true);
+      return;
+    }
+
+    // Only set defaults if no SQL has been parsed
+    if (!hasParsedSQL) {
+      console.log("Setting default items");
+      const needsSingleQuotes = selectedService === "vision_quest;minicmp2_6";
+
+      const formatPrompt = (text) => {
+        if (needsSingleQuotes) {
+          return text; // Keep single quotes as they are for vision_quest;minicmp2_6
+        } else {
+          return text.replace(/'/g, ""); // Remove all single quotes for other services
+        }
+      };
+
+      const defaultItems = [
+        {
+          prompt: formatPrompt(
+            "Extract the vendor name from the invoice. It is typically located at the top of the document, near the logo."
+          ),
+          column: "vendor_name",
+          name: "vendor_name",
+          showIcon: false,
+          children: [],
+          isTablePrompt: false,
+          promptOrder: 1,
+          dataType: "string",
+          isMandatory: true,
+          id: crypto.randomUUID(),
+        },
+        {
+          prompt: formatPrompt(
+            "Extract the invoice number from the invoice. Look for the number immediately following or near labels such as 'Invoice #,' or 'Invoice'."
+          ),
+          column: "invoice_number",
+          name: "invoice_number",
+          showIcon: false,
+          children: [],
+          isTablePrompt: false,
+          promptOrder: 2,
+          dataType: "string",
+          isMandatory: true,
+          id: crypto.randomUUID(),
+        },
+        {
+          prompt: formatPrompt("Extract the 'invoice date'."),
+          column: "invoice_date",
+          name: "invoice_date",
+          showIcon: false,
+          children: [],
+          isTablePrompt: false,
+          promptOrder: 3,
+          dataType: "string",
+          isMandatory: true,
+          id: crypto.randomUUID(),
+        },
+        {
+          prompt: formatPrompt("What is 'Bill To address'?"),
+          column: "bill_to_address",
+          name: "bill_to_address",
+          showIcon: false,
+          children: [],
+          isTablePrompt: false,
+          promptOrder: 4,
+          dataType: "string",
+          isMandatory: true,
+          id: crypto.randomUUID(),
+        },
+        {
+          prompt: formatPrompt("What is 'Total'?"),
+          column: "amount",
+          name: "amount",
+          showIcon: false,
+          children: [],
+          isTablePrompt: false,
+          promptOrder: 5,
+          dataType: "string",
+          isMandatory: true,
+          id: crypto.randomUUID(),
+        },
+        {
+          prompt: formatPrompt("Extract 'items' from items table."),
+          column: "items_table",
+          name: "items_table",
+          showIcon: false,
+          children: [
+            {
+              prompt: formatPrompt("What is 'description'?"),
+              column: "description",
+              name: "description",
+              showIcon: false,
+              promptOrder: 7,
+              dataType: "string",
+              isMandatory: true,
+              id: crypto.randomUUID(),
+            },
+            {
+              prompt: formatPrompt("What is 'item_amount'?"),
+              column: "item_amount",
+              name: "item_amount",
+              showIcon: false,
+              promptOrder: 8,
+              dataType: "string",
+              isMandatory: true,
+              id: crypto.randomUUID(),
+            },
+            {
+              prompt: formatPrompt("What is 'unit_price' of each item?"),
+              column: "unit_price",
+              name: "unit_price",
+              showIcon: false,
+              promptOrder: 9,
+              dataType: "string",
+              isMandatory: true,
+              id: crypto.randomUUID(),
+            },
+          ],
+          isTablePrompt: true,
+          promptOrder: 6,
+          dataType: "array",
+          isMandatory: true,
+          id: crypto.randomUUID(),
+        },
+      ];
+
+      setItems(defaultItems);
+    }
+
+    setIsInitialized(true);
+  }, [
+    isInitialized,
+    selectedService,
+    selectedSubTab,
+    parsedItems,
+    hasParsedSQL,
+    setItems,
+  ]);
+
+  // Helper function to format items based on service
+  const formatItemsForService = (items, selectedService) => {
+    const needsSingleQuotes = selectedService === "vision_quest;minicmp2_6";
+
+    const formatPrompt = (text) => {
+      if (needsSingleQuotes) {
+        return text; // Keep single quotes as they are for vision_quest;minicmp2_6
+      } else {
+        return text.replace(/'/g, ""); // Remove all single quotes for other services
+      }
+    };
+
+    return items.map((item) => ({
+      ...item,
+      prompt: formatPrompt(item.prompt),
+      children:
+        item.children?.map((child) => ({
+          ...child,
+          prompt: formatPrompt(child.prompt),
+        })) || [],
+    }));
+  };
+
+  // Updated SQL parsing trigger function
+  // const handleSQLParse = (fileContent) => {
+  //   const result = parseSQLFile(fileContent);
+  //   if (result && result.length > 0) {
+  //     setHasParsedSQL(true);
+  //   }
+  // };
 
   const handleDelete = (fileName) => {
     // Using functional update for setFiles to ensure the state is updated correctly
