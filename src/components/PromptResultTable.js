@@ -1697,11 +1697,11 @@ const PromptResultTable = () => {
   };
 
   const handleDownload = () => {
-    if (traceIdResponse.length === 0) return;
+    if (playgroundCompareTraceIdsResponse.length === 0) return;
 
     const allRows = [];
 
-    traceIdResponse.forEach((item, index) => {
+    playgroundCompareTraceIdsResponse.forEach((item, index) => {
       const traceId = item.traceId;
       const filename = item.data?.files?.[0] || "N/A";
       const requestResponse =
