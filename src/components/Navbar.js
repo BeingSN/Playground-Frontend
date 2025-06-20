@@ -71,11 +71,13 @@ const Navbar = () => {
   };
 
   return (
-    <nav className="bg-brand text-black p-4 shadow-md">
+    <nav className="bg-brand text-black p-4 shadow-md ">
       <div className="flex items-center w-full">
         {/* Left (flex-1): Title */}
-        <div className="flex-1">
-          <h1 className="text-xl font-semibold">Playground 2.0</h1>
+        <div className="flex-1 flex items-center pl-2">
+          <h1 className="text-xl font-semibold tracking-tight text-gray-900">
+            Playground 2.0
+          </h1>
         </div>
 
         {/* Center (auto): Logo */}
