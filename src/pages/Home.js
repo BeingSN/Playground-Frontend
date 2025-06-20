@@ -31,7 +31,7 @@ import FreeFormPrompt from "../components/FreeFormPrompt";
 import ParsersTableInfo from "../components/ParsersTableInfo";
 
 const Home = () => {
-  const [activeTab, setActiveTab] = useState("Vendor's Name");
+  const [activeTab, setActiveTab] = useState("Vendor Identifier");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [nextTab, setNextTab] = useState("");
@@ -206,7 +206,7 @@ const Home = () => {
   }, []);
 
   const tabItems = [
-    { label: "Vendor's Name", icon: faUser },
+    { label: "Vendor Identifier", icon: faUser },
     { label: "Free Form", icon: faPenNib },
     { label: "Playground", icon: faPlayCircle },
     { label: "Stage DB Information", icon: faTable },
@@ -478,7 +478,7 @@ const Home = () => {
 
           {/* Main Area - 🔧 MODIFIED: Better flex behavior */}
           <div className="flex-1 min-w-0 bg-[#f9f9f6] text-black p-4 lg:p-6 mt-3 rounded-md shadow-lg overflow-y-auto">
-            {activeTab === "Vendor's Name" && (
+            {activeTab === "Vendor Identifier" && (
               <>
                 <UploadFile />
                 <Prompt />

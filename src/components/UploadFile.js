@@ -21,11 +21,11 @@ const UploadFile = () => {
     compareTabLoading,
   } = useContext(GlobalStateContext);
 
-  // ✅ Automatically reset to Schema when switching to Vendor's Name or Playground
+  // ✅ Automatically reset to Schema when switching to Vendor Identifier or Playground
   useEffect(() => {
     if (
       (activeTabName === "Playground" ||
-        activeTabName === "Vendor's Name" ||
+        activeTabName === "Vendor Identifier" ||
         activeTabName === "Free Form") &&
       selectedSubTab === "Compare"
     ) {
@@ -156,7 +156,7 @@ const UploadFile = () => {
 
   return (
     <>
-      {(activeTabName === "Vendor's Name" ||
+      {(activeTabName === "Vendor Identifier" ||
         activeTabName === "Free Form" ||
         activeTabName === "Playground") && (
         <div className="flex justify-center space-x-4 mb-6">

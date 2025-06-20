@@ -2139,7 +2139,7 @@ const PromptResultTable = () => {
                         <th className="p-2 md:p-4">Prompt</th>
                         <th className="p-2 md:p-4">DB Column</th>
                         <th className="p-2 md:p-4">Data Type</th>
-                        <th className="p-2 md:p-4">Required</th>
+                        <th className="p-2 md:p-4">Mandatory</th>
                         <th className="p-2 md:p-4">Prompt Order</th>
                       </tr>
                     </thead>

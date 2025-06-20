@@ -664,7 +664,7 @@ If a value is unavailable for any field, the corresponding key should have the v
 
   return (
     <>
-      {activeTabName === "Vendor's Name" && selectedSubTab === "Schema" && (
+      {activeTabName === "Vendor Identifier" && selectedSubTab === "Schema" && (
         <div className="flex flex-col justify-center items-center w-full">
           <div className="flex items-center justify-center my-5">
             {/* custom url  */}

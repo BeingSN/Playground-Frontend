@@ -88,7 +88,7 @@ const MainsResult = () => {
 
   return (
     <>
-      {activeTabName === "Vendor's Name" &&
+      {activeTabName === "Vendor Identifier" &&
         selectedSubTab === "Compare" &&
         Object.entries(traceIdsResponse)
           .filter(([_, { files }]) =>

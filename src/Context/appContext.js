@@ -8,7 +8,7 @@ export const GlobalStateProvider = ({ children }) => {
   const [freeFormtraceIdsResponse, setFreeFormTraceIdsResponse] = useState([]);
 
   const [secondaryFiles, setSecondaryFiles] = useState([]);
-  const [activeTabName, setActiveTabName] = useState("Vendor's Name");
+  const [activeTabName, setActiveTabName] = useState("Vendor Identifier");
   const [selectedSubTab, setSelectedSubTab] = useState("Schema");
   const [allPrimaryFiles, setAllPrimaryFiles] = useState([]);
   const [selectedFileForPreview, setselectedFileForPreview] = useState(null);
