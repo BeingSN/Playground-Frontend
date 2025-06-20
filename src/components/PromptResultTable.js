@@ -16,6 +16,7 @@ import { Listbox } from "@headlessui/react";
 import { ChevronDownIcon } from "@heroicons/react/20/solid";
 import ParserPopUp from "../components/Modals/ParserPopUp";
 import { generateUUID } from "../helpers";
+import { usePromptInitStore } from "../store/usePromptInitStore";
 
 const dataTypes = [
   { value: "string", label: "string" },
@@ -66,6 +67,9 @@ const PromptResultTable = () => {
     setItems,
     selectedSubTab,
   } = useContext(GlobalStateContext);
+
+  const { hasInitializedPromptItems, setPromptItemsInitialized } =
+    usePromptInitStore();
 
   console.log("service", selectedService);
 
@@ -241,132 +245,145 @@ const PromptResultTable = () => {
   const [isInitialized, setIsInitialized] = useState(false);
 
   useEffect(() => {
-    // Only initialize once when component first loads
-    if (isInitialized) return;
+    if (hasInitializedPromptItems) return; // ✅ Prevent rerun
 
-    const needsSingleQuotes = selectedService === "vision_quest;minicmp2_6";
+    // ✅ Only mark after doing initialization
+    setPromptItemsInitialized();
 
-    const formatPrompt = (text) => {
-      if (needsSingleQuotes) {
-        return text; // Keep single quotes as they are for vision_quest;minicmp2_6
-      } else {
-        return text.replace(/'/g, ""); // Remove all single quotes for other services
-      }
-    };
+    if (isInitialized && !hasParsedSQL) return;
 
-    const defaultItems = [
-      {
-        prompt: formatPrompt(
-          "Extract the vendor name from the invoice. It is typically located at the top of the document, near the logo."
-        ),
-        column: "vendor_name",
-        name: "vendor_name",
-        showIcon: false,
-        children: [],
-        isTablePrompt: false,
-        promptOrder: 1,
-        dataType: "string",
-        isMandatory: true,
-        id: generateUUID(),
-      },
-      {
-        prompt: formatPrompt(
-          "Extract the invoice number from the invoice. Look for the number immediately following or near labels such as 'Invoice #,' or 'Invoice'."
-        ),
-        column: "invoice_number",
-        name: "invoice_number",
-        showIcon: false,
-        children: [],
-        isTablePrompt: false,
-        promptOrder: 2,
-        dataType: "string",
-        isMandatory: true,
-        id: generateUUID(),
-      },
-      {
-        prompt: formatPrompt("Extract the 'invoice date'."),
-        column: "invoice_date",
-        name: "invoice_date",
-        showIcon: false,
-        children: [],
-        isTablePrompt: false,
-        promptOrder: 3,
-        dataType: "string",
-        isMandatory: true,
-        id: generateUUID(),
-      },
-      {
-        prompt: formatPrompt("What is 'Bill To address'?"),
-        column: "bill_to_address",
-        name: "bill_to_address",
-        showIcon: false,
-        children: [],
-        isTablePrompt: false,
-        promptOrder: 4,
-        dataType: "string",
-        isMandatory: true,
-        id: generateUUID(),
-      },
-      {
-        prompt: formatPrompt("What is 'Total'?"),
-        column: "amount",
-        name: "amount",
-        showIcon: false,
-        children: [],
-        isTablePrompt: false,
-        promptOrder: 5,
-        dataType: "string",
-        isMandatory: true,
-        id: generateUUID(),
-      },
-      {
-        prompt: formatPrompt("Extract 'items' from items table."),
-        column: "items_table",
-        name: "items_table",
-        showIcon: false,
-        children: [
-          {
-            prompt: formatPrompt("What is 'description'?"),
-            column: "description",
-            name: "description",
-            showIcon: false,
-            promptOrder: 7,
-            dataType: "string",
-            isMandatory: true,
-            id: generateUUID(),
-          },
-          {
-            prompt: formatPrompt("What is 'item_amount'?"),
-            column: "item_amount",
-            name: "item_amount",
-            showIcon: false,
-            promptOrder: 8,
-            dataType: "string",
-            isMandatory: true,
-            id: generateUUID(),
-          },
-          {
-            prompt: formatPrompt("What is 'unit_price' of each item?"),
-            column: "unit_price",
-            name: "unit_price",
-            showIcon: false,
-            promptOrder: 9,
-            dataType: "string",
-            isMandatory: true,
-            id: generateUUID(),
-          },
-        ],
-        isTablePrompt: true,
-        promptOrder: 6,
-        dataType: "array",
-        isMandatory: true,
-        id: generateUUID(),
-      },
-    ];
+    // ✅ Use parsed SQL items if available
+    if (parsedItems?.length > 0 && !isInitialized) {
+      console.log("Using parsed items from SQL");
+      const formattedItems = formatItemsForService(
+        parsedItems,
+        selectedService
+      );
+      setItems(formattedItems);
+      setIsInitialized(true);
+      setHasParsedSQL(true);
+      return;
+    }
 
-    setItems(defaultItems);
-    setIsInitialized(true);
-  }, [isInitialized, setItems, selectedService]);
+    // ✅ Fallback to default items
+    if (!hasParsedSQL) {
+      console.log("Setting default items");
+
+      const needsSingleQuotes = selectedService === "vision_quest;minicmp2_6";
+      const formatPrompt = (text) =>
+        needsSingleQuotes ? text : text.replace(/'/g, "");
+
+      const defaultItems = [
+        {
+          prompt: formatPrompt("Extract the vendor name from the invoice."),
+          column: "vendor_name",
+          name: "vendor_name",
+          showIcon: false,
+          children: [],
+          isTablePrompt: false,
+          promptOrder: 1,
+          dataType: "string",
+          isMandatory: true,
+          id: crypto.randomUUID(),
+        },
+        {
+          prompt: formatPrompt("Extract the invoice number from the invoice."),
+          column: "invoice_number",
+          name: "invoice_number",
+          showIcon: false,
+          children: [],
+          isTablePrompt: false,
+          promptOrder: 2,
+          dataType: "string",
+          isMandatory: true,
+          id: crypto.randomUUID(),
+        },
+        {
+          prompt: formatPrompt("Extract the 'invoice date'."),
+          column: "invoice_date",
+          name: "invoice_date",
+          showIcon: false,
+          children: [],
+          isTablePrompt: false,
+          promptOrder: 3,
+          dataType: "string",
+          isMandatory: true,
+          id: crypto.randomUUID(),
+        },
+        {
+          prompt: formatPrompt("What is 'Bill To address'?"),
+          column: "bill_to_address",
+          name: "bill_to_address",
+          showIcon: false,
+          children: [],
+          isTablePrompt: false,
+          promptOrder: 4,
+          dataType: "string",
+          isMandatory: true,
+          id: crypto.randomUUID(),
+        },
+        {
+          prompt: formatPrompt("What is 'Total'?"),
+          column: "amount",
+          name: "amount",
+          showIcon: false,
+          children: [],
+          isTablePrompt: false,
+          promptOrder: 5,
+          dataType: "string",
+          isMandatory: true,
+          id: crypto.randomUUID(),
+        },
+        {
+          prompt: formatPrompt("Extract 'items' from items table."),
+          column: "items_table",
+          name: "items_table",
+          showIcon: false,
+          children: [
+            {
+              prompt: formatPrompt("What is 'description'?"),
+              column: "description",
+              name: "description",
+              showIcon: false,
+              promptOrder: 7,
+              dataType: "string",
+              isMandatory: true,
+              id: crypto.randomUUID(),
+            },
+            {
+              prompt: formatPrompt("What is 'item_amount'?"),
+              column: "item_amount",
+              name: "item_amount",
+              showIcon: false,
+              promptOrder: 8,
+              dataType: "string",
+              isMandatory: true,
+              id: crypto.randomUUID(),
+            },
+            {
+              prompt: formatPrompt("What is 'unit_price' of each item?"),
+              column: "unit_price",
+              name: "unit_price",
+              showIcon: false,
+              promptOrder: 9,
+              dataType: "string",
+              isMandatory: true,
+              id: crypto.randomUUID(),
+            },
+          ],
+          isTablePrompt: true,
+          promptOrder: 6,
+          dataType: "array",
+          isMandatory: true,
+          id: crypto.randomUUID(),
+        },
+      ];
+
+      setItems(defaultItems);
+      setIsInitialized(true);
+    }
+    // eslint-disable-next-line
+  }, []);
 
   // Handle quote formatting when service changes
 
