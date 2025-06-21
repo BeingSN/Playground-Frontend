@@ -434,9 +434,9 @@ const PromptResultTable = () => {
       setLoading(true);
 
       // Configuration
-      const BATCH_SIZE = 5; // Process 5 files at a time
+      const BATCH_SIZE = 10; // Process 10 files at a time
       const CONCURRENT_UPLOADS = 5; // Limit concurrent uploads per batch
-      const BATCH_DELAY = 12000; // 12 seconds delay between batches
+      const BATCH_DELAY = 5000; // 5 seconds delay between batches
 
       // Clear previous failed trace IDs when starting new batch
       failedTraceIds.current.clear();
@@ -743,18 +743,6 @@ const PromptResultTable = () => {
             autoClose: 5000,
             theme: "colored",
             icon: "✅",
-          }
-        );
-
-        // Show info toast about polling
-        toast.info(
-          `Polling started for ${allTraceIds.length} trace IDs. Results will appear automatically when ready.`,
-          {
-            className: "bg-blue-100 text-blue-600",
-            position: "top-right",
-            autoClose: 4000,
-            theme: "colored",
-            icon: "📡",
           }
         );
       } else {
