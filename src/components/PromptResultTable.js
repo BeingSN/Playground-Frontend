@@ -77,6 +77,8 @@ const PromptResultTable = () => {
 
   const { baseUrl, apiKey } = useContext(GlobalStateContext);
 
+  const failedTraceIds = useRef(new Set());
+
   useEffect(() => {
     const userToken = localStorage.getItem("authToken");
     if (userToken) {
@@ -138,13 +140,14 @@ const PromptResultTable = () => {
       const limit = pLimit(10); // Limit concurrency to 10 requests
 
       const checkSingleTraceId = async (traceId) => {
-        let status = "in_progress";
+        const MAX_RETRIES = 3;
+        const BASE_DELAY = 1000; // Base delay for exponential backoff
 
-        const traceIdUrl = baseUrl
-          ? `${baseUrl.replace(/\/+$/, "")}/v1/trace_id/${traceId}`
-          : ENDPOINTS.TRACE_ID(traceId);
+        const pollTraceId = async (retryCount = 0) => {
+          const traceIdUrl = baseUrl
+            ? `${baseUrl.replace(/\/+$/, "")}/v1/trace_id/${traceId}`
+            : ENDPOINTS.TRACE_ID(traceId);
 
-        while (status === "in_progress") {
           try {
             const response = await fetch(traceIdUrl, {
               method: "GET",
@@ -156,6 +159,28 @@ const PromptResultTable = () => {
                 }`,
               },
             });
+
+            // Handle 403 Forbidden - immediately remove trace ID
+            if (response.status === 403) {
+              console.error(`Trace ID ${traceId}: Access forbidden (403)`);
+              toast.error(
+                `Access denied for trace ${traceId}. Removing from queue.`,
+                {
+                  className: "bg-red-100 text-red-600",
+                  position: "top-right",
+                  autoClose: 3000,
+                  theme: "colored",
+                  icon: "🚨",
+                }
+              );
+
+              setTraceIds((prevState) =>
+                prevState.filter((id) => id !== traceId)
+              );
+              inProgressTraceIds.current.delete(traceId);
+              failedTraceIds.current.add(traceId);
+              return;
+            }
 
             if (!response.ok) {
               throw new Error(`HTTP error! status: ${response.status}`);
@@ -191,34 +216,91 @@ const PromptResultTable = () => {
 
             // Update status and remove from traceIdsState if resolved
             if (["fulfilled", "failed"].includes(data.status)) {
-              status = data.status;
               setTraceIds((prevState) =>
                 prevState.filter((id) => id !== traceId)
               );
 
-              if (status === "failed") {
+              if (data.status === "failed") {
                 console.log(`Trace ID ${traceId} has failed.`);
+                failedTraceIds.current.add(traceId);
               }
 
               inProgressTraceIds.current.delete(traceId);
             } else {
               console.log(`Trace ID ${traceId} is still in progress.`);
+              // Continue polling with delay
+              await new Promise((resolve) => setTimeout(resolve, 30000));
+              await pollTraceId(0); // Reset retry count for next poll
             }
           } catch (error) {
-            console.error(`Error checking trace ID ${traceId}:`, error);
-            status = "failed";
-            inProgressTraceIds.current.delete(traceId);
-          }
+            const errorMessage = error.message || "Unknown error";
+            console.error(
+              `Error checking trace ID ${traceId} (attempt ${retryCount + 1}):`,
+              error
+            );
 
-          if (status === "in_progress") {
-            await new Promise((resolve) => setTimeout(resolve, 30000));
+            // Handle specific error types
+            if (
+              errorMessage.includes("Failed to fetch") ||
+              errorMessage.includes("CORS")
+            ) {
+              console.error(`Network/CORS error for trace ${traceId}`);
+              toast.error(
+                `Network error for trace ${traceId}. Check your connection.`,
+                {
+                  className: "bg-red-100 text-red-600",
+                  position: "top-right",
+                  autoClose: 3000,
+                  theme: "colored",
+                  icon: "🌐",
+                }
+              );
+            }
+
+            // Retry logic with exponential backoff
+            if (retryCount < MAX_RETRIES) {
+              const delay = BASE_DELAY * Math.pow(2, retryCount);
+              console.log(
+                `Retrying trace ${traceId} in ${delay}ms (attempt ${
+                  retryCount + 1
+                }/${MAX_RETRIES})`
+              );
+
+              await new Promise((resolve) => setTimeout(resolve, delay));
+              await pollTraceId(retryCount + 1);
+            } else {
+              // Max retries reached - permanently remove trace ID
+              console.error(
+                `Max retries reached for trace ${traceId}. Removing from queue.`
+              );
+              toast.error(
+                `Failed to process trace ${traceId} after ${MAX_RETRIES} attempts. Removing from queue.`,
+                {
+                  className: "bg-red-100 text-red-600",
+                  position: "top-right",
+                  autoClose: 5000,
+                  theme: "colored",
+                  icon: "❌",
+                }
+              );
+
+              setTraceIds((prevState) =>
+                prevState.filter((id) => id !== traceId)
+              );
+              inProgressTraceIds.current.delete(traceId);
+              failedTraceIds.current.add(traceId);
+            }
           }
-        }
+        };
+
+        await pollTraceId();
       };
 
-      // Create promises for new trace IDs not already in progress
+      // Create promises for new trace IDs not already in progress or failed
       const newTraceIds = traceIdsState.filter(
-        (traceId) => !inProgressTraceIds.current.has(traceId)
+        (traceId) =>
+          !inProgressTraceIds.current.has(traceId) &&
+          !failedTraceIds.current.has(traceId)
       );
 
       newTraceIds.forEach((traceId) => inProgressTraceIds.current.add(traceId));
@@ -243,7 +325,7 @@ const PromptResultTable = () => {
     setTraceIds,
   ]);
 
-  // Enhanced handleSubmit with batch processing
+  // Enhanced handleSubmit with batch processing and increased delay
   const handleSubmit = async () => {
     // Validation for items
     for (const item of items) {
@@ -277,6 +359,7 @@ const PromptResultTable = () => {
       // Configuration
       const BATCH_SIZE = 5; // Process 5 files at a time
       const CONCURRENT_UPLOADS = 5; // Limit concurrent uploads per batch
+      const BATCH_DELAY = 12000; // 12 seconds delay between batches (within 10-15 second range)
 
       // Split files into batches
       const fileBatches = [];
@@ -285,11 +368,16 @@ const PromptResultTable = () => {
       }
 
       console.log(
-        `Processing ${uploadedFiles.length} files in ${fileBatches.length} batches`
+        `Processing ${uploadedFiles.length} files in ${
+          fileBatches.length
+        } batches with ${BATCH_DELAY / 1000}s delay between batches`
       );
 
-      // Function to process a single file
-      const processFile = async (file) => {
+      // Function to process a single file with retry logic
+      const processFile = async (file, retryCount = 0) => {
+        const MAX_FILE_RETRIES = 3;
+        const FILE_RETRY_DELAY = 2000;
+
         if (!(file instanceof File)) {
           console.error("The file object is not a valid File instance");
           return null;
@@ -403,15 +491,53 @@ const PromptResultTable = () => {
           console.log(`Success for file ${file.name}:`, result);
           return result?.trace_id || null;
         } catch (error) {
-          console.log("error", error.response?.data?.error || error.message);
-          toast.error(`${error.response?.data?.error || "Request failed."}`, {
-            className: "bg-red-100 text-red-600",
-            position: "top-right",
-            autoClose: 3000,
-            theme: "colored",
-            icon: "🚨",
-          });
-          return null;
+          const errorMessage =
+            error.response?.data?.error || error.message || "Unknown error";
+          console.log(
+            `Error processing file ${file.name} (attempt ${retryCount + 1}):`,
+            errorMessage
+          );
+
+          // Handle specific error cases
+          if (error.response?.status === 403) {
+            toast.error(
+              `Access denied for file ${file.name}. Check your API key.`,
+              {
+                className: "bg-red-100 text-red-600",
+                position: "top-right",
+                autoClose: 3000,
+                theme: "colored",
+                icon: "🚨",
+              }
+            );
+            return null;
+          }
+
+          // Retry logic for file processing
+          if (retryCount < MAX_FILE_RETRIES) {
+            console.log(
+              `Retrying file ${file.name} in ${FILE_RETRY_DELAY}ms (attempt ${
+                retryCount + 1
+              }/${MAX_FILE_RETRIES})`
+            );
+            await new Promise((resolve) =>
+              setTimeout(resolve, FILE_RETRY_DELAY)
+            );
+            return processFile(file, retryCount + 1);
+          } else {
+            // Max retries reached for this file
+            toast.error(
+              `Failed to process ${file.name} after ${MAX_FILE_RETRIES} attempts.`,
+              {
+                className: "bg-red-100 text-red-600",
+                position: "top-right",
+                autoClose: 5000,
+                theme: "colored",
+                icon: "❌",
+              }
+            );
+            return null;
+          }
         }
       };
 
@@ -449,13 +575,28 @@ const PromptResultTable = () => {
           setTraceIds((prevState) => [...prevState, ...batchTraceIds]);
         }
 
-        // Optional: Add a small delay between batches to prevent API rate limiting
+        // Add enhanced delay between batches (except for the last batch)
         if (batchIndex < fileBatches.length - 1) {
-          await new Promise((resolve) => setTimeout(resolve, 1000)); // 1 second delay
+          console.log(
+            `Waiting ${
+              BATCH_DELAY / 1000
+            } seconds before processing next batch...`
+          );
+          await new Promise((resolve) => setTimeout(resolve, BATCH_DELAY));
         }
       }
 
       console.log("All batches processed successfully");
+      toast.success(
+        "All files have been processed and submitted for analysis.",
+        {
+          className: "bg-green-100 text-green-600",
+          position: "top-right",
+          autoClose: 3000,
+          theme: "colored",
+          icon: "✅",
+        }
+      );
     } catch (error) {
       console.error("Unexpected error:", error);
       toast.error("An unexpected error occurred. Please try again.", {

@@ -213,10 +213,9 @@ If a value is unavailable for any field, the corresponding key should have the v
   }, [traceIdsState, setTraceIdsResponse, apiKey, baseUrl, setTraceIds]);
 
   // const handleSubmit = async () => {
-  //   const traceIdsList = []; // Temporary array to collect all trace IDs.
-  //   const limit = pLimit(5); // Limit to 5 concurrent requests
+  //   const traceIdsList = [];
+  //   const limit = pLimit(5); // Limit concurrency to 5
 
-  //   // Validate inputs
   //   if (!inputValue.trim()) {
   //     toast.error("Please enter a valid prompt before executing.", {
   //       className: "bg-red-100 text-red-600",
@@ -239,12 +238,14 @@ If a value is unavailable for any field, the corresponding key should have the v
   //     return;
   //   }
 
-  //   // Set loading state before starting to disable button
   //   setLoading(true);
 
   //   try {
-  //     setLoading(true);
-  //     // Map files to a promise with `pLimit` to handle concurrency
+  //     const apiUrl =
+  //       baseUrl?.trim() && baseUrl !== ""
+  //         ? `${baseUrl.trim()}/v1/llm/qna/conversations/async`
+  //         : ENDPOINTS.QNA_CONVERSATION_ASYNC;
+
   //     const tasks = uploadedFiles.map((file) =>
   //       limit(async () => {
   //         const formData = new FormData();
@@ -254,26 +255,28 @@ If a value is unavailable for any field, the corresponding key should have the v
   //           throw new Error("Invalid file instance");
   //         }
 
-  //         formData.append("files", file); // Append the File object
+  //         formData.append("files", file);
   //         formData.append("prompt", inputValue);
   //         formData.append(
   //           "tags",
   //           JSON.stringify(["playground", "vendor-identifier"])
   //         );
 
-  //         // Debugging: Log the FormData contents to ensure correct structure
+  //         // Debug log (optional)
   //         for (const [key, value] of formData.entries()) {
   //           console.log(`${key}:`, value);
   //         }
 
-  //         // API request
-  //         const response = await fetch(`${ENDPOINTS.QNA_CONVERSATION_ASYNC}`, {
+  //         const response = await fetch(apiUrl, {
   //           method: "POST",
   //           headers: {
-  //             Authorization:
-  //               "Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm",
+  //             Authorization: `Bearer ${
+  //               apiKey?.trim()
+  //                 ? apiKey.trim()
+  //                 : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+  //             }`,
   //           },
-  //           body: formData, // Send the FormData object
+  //           body: formData,
   //         });
 
   //         if (!response.ok) {
@@ -282,7 +285,7 @@ If a value is unavailable for any field, the corresponding key should have the v
 
   //         const result = await response.json();
 
-  //         if (result && result.trace_id) {
+  //         if (result?.trace_id) {
   //           traceIdsList.push(result.trace_id);
   //         }
 
@@ -290,10 +293,9 @@ If a value is unavailable for any field, the corresponding key should have the v
   //       })
   //     );
 
-  //     // Wait for all promises to complete
   //     await Promise.all(tasks);
   //   } catch (error) {
-  //     console.error(`Error:`, error.message);
+  //     console.error("Error:", error.message);
   //     toast.error(`${error.message}`, {
   //       className: "bg-green-100 text-white",
   //       position: "top-right",
@@ -301,18 +303,17 @@ If a value is unavailable for any field, the corresponding key should have the v
   //       theme: "colored",
   //       icon: "🚀",
   //     });
-  //     setLoading(false);
   //   } finally {
-  //     // After processing all files, update state and stop loading
   //     setTraceIds((prevState) => [...prevState, ...traceIdsList]);
-  //     setLoading(false); // Ensure loading is set to false after completion
+  //     setLoading(false);
   //     console.log("All trace IDs:", traceIdsList);
   //   }
   // };
 
   const handleSubmit = async () => {
-    const traceIdsList = [];
+    const BATCH_SIZE = 5; // Process 5 files at a time
     const limit = pLimit(5); // Limit concurrency to 5
+    const BATCH_DELAY = 12000; // 12 seconds delay between batches (10-15 seconds range)
 
     if (!inputValue.trim()) {
       toast.error("Please enter a valid prompt before executing.", {
@@ -344,67 +345,131 @@ If a value is unavailable for any field, the corresponding key should have the v
           ? `${baseUrl.trim()}/v1/llm/qna/conversations/async`
           : ENDPOINTS.QNA_CONVERSATION_ASYNC;
 
-      const tasks = uploadedFiles.map((file) =>
-        limit(async () => {
-          const formData = new FormData();
+      // Helper function to upload a single file
+      const uploadFile = async (file) => {
+        const formData = new FormData();
 
-          if (!(file instanceof File)) {
-            console.error("The file object is not a valid File instance");
-            throw new Error("Invalid file instance");
-          }
+        if (!(file instanceof File)) {
+          console.error("The file object is not a valid File instance");
+          throw new Error("Invalid file instance");
+        }
 
-          formData.append("files", file);
-          formData.append("prompt", inputValue);
-          formData.append(
-            "tags",
-            JSON.stringify(["playground", "vendor-identifier"])
-          );
+        formData.append("files", file);
+        formData.append("prompt", inputValue);
+        formData.append(
+          "tags",
+          JSON.stringify(["playground", "vendor-identifier"])
+        );
 
-          // Debug log (optional)
-          for (const [key, value] of formData.entries()) {
-            console.log(`${key}:`, value);
-          }
+        const response = await fetch(apiUrl, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${
+              apiKey?.trim()
+                ? apiKey.trim()
+                : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+            }`,
+          },
+          body: formData,
+        });
 
-          const response = await fetch(apiUrl, {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${
-                apiKey?.trim()
-                  ? apiKey.trim()
-                  : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
-              }`,
-            },
-            body: formData,
-          });
+        if (!response.ok) {
+          throw new Error(`Failed to upload file: ${file.name}`);
+        }
 
-          if (!response.ok) {
-            throw new Error(`Failed to upload file: ${file.name}`);
-          }
+        const result = await response.json();
+        console.log(`Success for file ${file.name}:`, result);
 
-          const result = await response.json();
+        return result?.trace_id || null;
+      };
 
-          if (result?.trace_id) {
-            traceIdsList.push(result.trace_id);
-          }
+      // Split files into batches
+      const batches = [];
+      for (let i = 0; i < uploadedFiles.length; i += BATCH_SIZE) {
+        batches.push(uploadedFiles.slice(i, i + BATCH_SIZE));
+      }
 
-          console.log(`Success for file ${file.name}:`, result);
-        })
+      console.log(
+        `Processing ${uploadedFiles.length} files in ${
+          batches.length
+        } batches with ${BATCH_DELAY / 1000}s delay between batches`
       );
 
-      await Promise.all(tasks);
+      // Process batches sequentially, but with concurrent polling
+      for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
+        const batch = batches[batchIndex];
+        console.log(
+          `Processing batch ${batchIndex + 1}/${batches.length} with ${
+            batch.length
+          } files`
+        );
+
+        // Process current batch with concurrency limit
+        const batchTasks = batch.map((file) => limit(() => uploadFile(file)));
+
+        try {
+          const batchResults = await Promise.all(batchTasks);
+
+          // Filter out null trace IDs and add to state immediately
+          const validTraceIds = batchResults.filter(
+            (traceId) => traceId !== null
+          );
+
+          if (validTraceIds.length > 0) {
+            console.log(
+              `Batch ${batchIndex + 1} completed. Adding ${
+                validTraceIds.length
+              } trace IDs to polling:`,
+              validTraceIds
+            );
+
+            // Add trace IDs to state immediately - this will trigger polling via useEffect
+            setTraceIds((prevState) => [...prevState, ...validTraceIds]);
+          }
+        } catch (error) {
+          console.error(`Error in batch ${batchIndex + 1}:`, error);
+          toast.error(`Error processing: ${error.message}`, {
+            className: "bg-red-100 text-red-600",
+            position: "top-right",
+            autoClose: 3000,
+            theme: "colored",
+            icon: "🚨",
+          });
+        }
+
+        // Increased delay between batches (10-15 seconds)
+        if (batchIndex < batches.length - 1) {
+          console.log(
+            `Waiting ${BATCH_DELAY / 1000} seconds before next batch...`
+          );
+          await new Promise((resolve) => setTimeout(resolve, BATCH_DELAY));
+        }
+      }
+
+      toast.success(
+        `All ${uploadedFiles.length} files processed successfully!`,
+        {
+          className: "bg-green-100 text-green-600",
+          position: "top-right",
+          autoClose: 3000,
+          theme: "colored",
+          icon: "🚀",
+        }
+      );
     } catch (error) {
       console.error("Error:", error.message);
       toast.error(`${error.message}`, {
-        className: "bg-green-100 text-white",
+        className: "bg-red-100 text-red-600",
         position: "top-right",
         autoClose: 3000,
         theme: "colored",
-        icon: "🚀",
+        icon: "🚨",
       });
     } finally {
-      setTraceIds((prevState) => [...prevState, ...traceIdsList]);
       setLoading(false);
-      console.log("All trace IDs:", traceIdsList);
+      console.log(
+        "File processing completed. Polling will continue until all trace IDs are fulfilled."
+      );
     }
   };
 
