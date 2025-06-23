@@ -23,7 +23,7 @@ const dataTypes = [
   { value: "date-time", label: "date-time" },
   { value: "array", label: "array" },
 ];
-
+// eslint-disable-next-line
 const DataTypeSelect = ({ value, onChange, isTablePrompt }) => {
   const options = isTablePrompt
     ? [{ value: "array", label: "array" }]
