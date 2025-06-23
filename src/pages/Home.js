@@ -435,7 +435,6 @@ const Home = () => {
                     </div>
                   </div>
                 )}
-
                 {previewUrl ? (
                   <>
                     <div className="text-sm mb-2 truncate">
@@ -444,7 +443,8 @@ const Home = () => {
 
                     {previewFile?.type.includes("image") ? (
                       <div className="flex flex-col items-center gap-2">
-                        <div className="flex w-full justify-between items-center gap-4 mb-4">
+                        {/* Zoom Buttons */}
+                        <div className="flex w-full justify-between items-center gap-4 mb-2">
                           <button
                             className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-small py-2 rounded shadow text-xs transition"
                             onClick={zoomOut}
@@ -459,6 +459,12 @@ const Home = () => {
                           </button>
                         </div>
 
+                        {/* Zoom Percentage */}
+                        <div className="text-xs text-gray-600 mb-1 text-center">
+                          Zoom: {Math.round(zoom * 100)}%
+                        </div>
+
+                        {/* Image Preview */}
                         <div
                           ref={containerRef}
                           className="overflow-auto bg-gray-200 rounded max-h-[100vh] w-full p-2"
@@ -476,6 +482,7 @@ const Home = () => {
                         </div>
                       </div>
                     ) : (
+                      // PDF Preview
                       <div className="w-full h-full bg-white rounded">
                         <iframe
                           src={`${previewUrl}#zoom=page-width`}
