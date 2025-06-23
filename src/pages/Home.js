@@ -444,7 +444,7 @@ const Home = () => {
 
                     {previewFile?.type.includes("image") ? (
                       <div className="flex flex-col items-center gap-2">
-                        <div className="flex justify-between items-center gap-4 mb-4">
+                        <div className="flex w-full justify-between items-center gap-4 mb-4">
                           <button
                             className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-small py-2 rounded shadow text-xs transition"
                             onClick={zoomOut}
@@ -461,7 +461,7 @@ const Home = () => {
 
                         <div
                           ref={containerRef}
-                          className="overflow-auto bg-gray-200 rounded max-h-[70vh] w-full"
+                          className="overflow-auto bg-gray-200 rounded max-h-[100vh] w-full p-2"
                         >
                           <img
                             src={previewUrl}
