@@ -461,8 +461,7 @@ const Home = () => {
 
                         <div
                           ref={containerRef}
-                          className="overflow-auto bg-gray-200 rounded max-h-[70vh]"
-                          style={{ maxWidth: "100%" }}
+                          className="overflow-auto bg-gray-200 rounded max-h-[70vh] w-full"
                         >
                           <img
                             src={previewUrl}
@@ -470,7 +469,9 @@ const Home = () => {
                             style={{
                               transform: `scale(${zoom})`,
                               transformOrigin: "top left",
+                              transition: "transform 0.2s ease-in-out",
                             }}
+                            className="object-contain"
                           />
                         </div>
                       </div>
