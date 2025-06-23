@@ -85,6 +85,7 @@ const PromptResultTable = () => {
     usePromptInitStore();
 
   console.log("service", selectedService);
+  console.log("items", items);
 
   console.log(authToken);
 
@@ -2754,7 +2755,7 @@ const PromptResultTable = () => {
                                         (child, childIndex) => (
                                           <Draggable
                                             key={child.id}
-                                            draggableId={`child-${index}-${childIndex}`}
+                                            draggableId={child.id}
                                             index={childIndex}
                                           >
                                             {(provided) => (
