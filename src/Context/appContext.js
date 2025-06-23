@@ -1,4 +1,5 @@
 import React, { createContext, useState } from "react";
+import { generateUUID } from "../helpers";
 
 // Create a context
 export const GlobalStateContext = createContext();
@@ -41,7 +42,7 @@ export const GlobalStateProvider = ({ children }) => {
       promptOrder: 1, // Add promptOrder field
       isRequired: null, // Updated field name (was isMandatory)
       dataType: "string",
-      id: crypto.randomUUID(),
+      id: generateUUID(),
     },
   ]);
 

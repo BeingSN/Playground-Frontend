@@ -1128,7 +1128,7 @@ const PromptResultTable = () => {
           promptOrder: 1,
           dataType: "string",
           isMandatory: true,
-          id: crypto.randomUUID(),
+          id: generateUUID(),
         },
         {
           prompt: formatPrompt("Extract the invoice number from the invoice."),
@@ -1140,7 +1140,7 @@ const PromptResultTable = () => {
           promptOrder: 2,
           dataType: "string",
           isMandatory: true,
-          id: crypto.randomUUID(),
+          id: generateUUID(),
         },
         {
           prompt: formatPrompt("Extract the 'invoice date'."),
@@ -1152,7 +1152,7 @@ const PromptResultTable = () => {
           promptOrder: 3,
           dataType: "string",
           isMandatory: true,
-          id: crypto.randomUUID(),
+          id: generateUUID(),
         },
         {
           prompt: formatPrompt("What is 'Bill To address'?"),
@@ -1164,7 +1164,7 @@ const PromptResultTable = () => {
           promptOrder: 4,
           dataType: "string",
           isMandatory: true,
-          id: crypto.randomUUID(),
+          id: generateUUID(),
         },
         {
           prompt: formatPrompt("What is 'Total'?"),
@@ -1176,7 +1176,7 @@ const PromptResultTable = () => {
           promptOrder: 5,
           dataType: "string",
           isMandatory: true,
-          id: crypto.randomUUID(),
+          id: generateUUID(),
         },
         {
           prompt: formatPrompt("Extract 'items' from items table."),
@@ -1192,7 +1192,7 @@ const PromptResultTable = () => {
               promptOrder: 7,
               dataType: "string",
               isMandatory: true,
-              id: crypto.randomUUID(),
+              id: generateUUID(),
             },
             {
               prompt: formatPrompt("What is 'item_amount'?"),
@@ -1202,7 +1202,7 @@ const PromptResultTable = () => {
               promptOrder: 8,
               dataType: "string",
               isMandatory: true,
-              id: crypto.randomUUID(),
+              id: generateUUID(),
             },
             {
               prompt: formatPrompt("What is 'unit_price' of each item?"),
@@ -1212,14 +1212,14 @@ const PromptResultTable = () => {
               promptOrder: 9,
               dataType: "string",
               isMandatory: true,
-              id: crypto.randomUUID(),
+              id: generateUUID(),
             },
           ],
           isTablePrompt: true,
           promptOrder: 6,
           dataType: "array",
           isMandatory: true,
-          id: crypto.randomUUID(),
+          id: generateUUID(),
         },
       ];
 
@@ -1855,13 +1855,13 @@ const PromptResultTable = () => {
           const mainMandatory = (mandatoryParts[0] || "false") === "true";
 
           // Generate unique parent ID
-          const parentId = crypto.randomUUID();
+          const parentId = generateUUID();
 
           // Create children array with proper structure and IDs
           const children = columnParts.slice(1).map((col, idx) => {
             const childIndex = idx + 1;
             return {
-              id: crypto.randomUUID(),
+              id: generateUUID(),
               prompt: promptParts[childIndex] || "",
               column: col || `child_col_${idx}`,
               name: nameParts[childIndex] || "",
@@ -1895,7 +1895,7 @@ const PromptResultTable = () => {
           console.log("Processing regular type");
           // Regular non-table item with ID
           const regularItem = {
-            id: crypto.randomUUID(),
+            id: generateUUID(),
             prompt: prompt,
             column: dbColumn,
             name: name || "",
@@ -1983,7 +1983,7 @@ const PromptResultTable = () => {
           promptOrder: 1,
           dataType: "string",
           isMandatory: true,
-          id: crypto.randomUUID(),
+          id: generateUUID(),
         },
         {
           prompt: formatPrompt(
@@ -1997,7 +1997,7 @@ const PromptResultTable = () => {
           promptOrder: 2,
           dataType: "string",
           isMandatory: true,
-          id: crypto.randomUUID(),
+          id: generateUUID(),
         },
         {
           prompt: formatPrompt("Extract the 'invoice date'."),
@@ -2009,7 +2009,7 @@ const PromptResultTable = () => {
           promptOrder: 3,
           dataType: "string",
           isMandatory: true,
-          id: crypto.randomUUID(),
+          id: generateUUID(),
         },
         {
           prompt: formatPrompt("What is 'Bill To address'?"),
@@ -2021,7 +2021,7 @@ const PromptResultTable = () => {
           promptOrder: 4,
           dataType: "string",
           isMandatory: true,
-          id: crypto.randomUUID(),
+          id: generateUUID(),
         },
         {
           prompt: formatPrompt("What is 'Total'?"),
@@ -2033,7 +2033,7 @@ const PromptResultTable = () => {
           promptOrder: 5,
           dataType: "string",
           isMandatory: true,
-          id: crypto.randomUUID(),
+          id: generateUUID(),
         },
         {
           prompt: formatPrompt("Extract 'items' from items table."),
@@ -2049,7 +2049,7 @@ const PromptResultTable = () => {
               promptOrder: 7,
               dataType: "string",
               isMandatory: true,
-              id: crypto.randomUUID(),
+              id: generateUUID(),
             },
             {
               prompt: formatPrompt("What is 'item_amount'?"),
@@ -2059,7 +2059,7 @@ const PromptResultTable = () => {
               promptOrder: 8,
               dataType: "string",
               isMandatory: true,
-              id: crypto.randomUUID(),
+              id: generateUUID(),
             },
             {
               prompt: formatPrompt("What is 'unit_price' of each item?"),
@@ -2069,14 +2069,14 @@ const PromptResultTable = () => {
               promptOrder: 9,
               dataType: "string",
               isMandatory: true,
-              id: crypto.randomUUID(),
+              id: generateUUID(),
             },
           ],
           isTablePrompt: true,
           promptOrder: 6,
           dataType: "array",
           isMandatory: true,
-          id: crypto.randomUUID(),
+          id: generateUUID(),
         },
       ];
 
