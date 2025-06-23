@@ -95,6 +95,7 @@ const Home = () => {
     // eslint-disable-next-line
   }, [allPrimaryFiles]);
 
+  // eslint-disable-next-line
   const startDragging = useCallback(
     (e) => {
       if (isResizing) return;
@@ -103,11 +104,11 @@ const Home = () => {
     },
     [isResizing]
   );
-
+  // eslint-disable-next-line
   const stopDragging = useCallback(() => {
     isDraggingRef.current = false;
   }, []);
-
+  // eslint-disable-next-line
   const handleDragging = useCallback(
     (e) => {
       if (!isDraggingRef.current || !containerRef.current || isResizing) return;
@@ -121,6 +122,7 @@ const Home = () => {
   );
 
   // 🔧 NEW: Handle wheel events for smooth scrolling
+  // eslint-disable-next-line
   const handleWheel = useCallback(
     (e) => {
       if (!containerRef.current || isResizing) return;
@@ -248,6 +250,11 @@ const Home = () => {
       background: #a0aec0;
     }
   `;
+
+  const [zoom, setZoom] = useState(1);
+
+  const zoomIn = () => setZoom((prev) => Math.min(prev + 0.2, 3));
+  const zoomOut = () => setZoom((prev) => Math.max(prev - 0.2, 0.5));
 
   return (
     <>
@@ -383,7 +390,7 @@ const Home = () => {
                 }}
               />
 
-              <div className="flex-1 overflow-hidden flex flex-col">
+              <div className="flex-1 overflow-hidden flex flex-col p-6 pt-7">
                 <h3 className="text-md font-semibold mb-2">PDF Preview</h3>
 
                 {allPrimaryFiles && allPrimaryFiles.length > 0 && (
@@ -434,22 +441,40 @@ const Home = () => {
                     <div className="text-sm mb-2 truncate">
                       📄 {previewFileName}
                     </div>
-                    <div
-                      ref={containerRef}
-                      onMouseDown={startDragging}
-                      onMouseMove={handleDragging}
-                      onMouseUp={stopDragging}
-                      onMouseLeave={stopDragging}
-                      onWheel={handleWheel} // 🔧 NEW: Added wheel event handler
-                      className={`pdf-container overflow-auto flex-1 bg-gray-100 rounded ${
-                        isResizing
-                          ? "cursor-default"
-                          : "cursor-grab active:cursor-grabbing"
-                      }`}
-                      style={{
-                        scrollBehavior: "smooth", // 🔧 NEW: Smooth scrolling
-                      }}
-                    >
+
+                    {previewFile?.type.includes("image") ? (
+                      <div className="flex flex-col items-center gap-2">
+                        <div className="flex justify-between items-center gap-4 mb-4">
+                          <button
+                            className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-small py-2 rounded shadow text-xs transition"
+                            onClick={zoomOut}
+                          >
+                            ➖ Zoom Out
+                          </button>
+                          <button
+                            className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-small py-2 rounded shadow text-xs transition"
+                            onClick={zoomIn}
+                          >
+                            ➕ Zoom In
+                          </button>
+                        </div>
+
+                        <div
+                          ref={containerRef}
+                          className="overflow-auto bg-gray-200 rounded max-h-[70vh]"
+                          style={{ maxWidth: "100%" }}
+                        >
+                          <img
+                            src={previewUrl}
+                            alt="Preview"
+                            style={{
+                              transform: `scale(${zoom})`,
+                              transformOrigin: "top left",
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ) : (
                       <div className="w-full h-full bg-white rounded">
                         <iframe
                           src={`${previewUrl}#zoom=page-width`}
@@ -459,11 +484,10 @@ const Home = () => {
                             border: "none",
                             width: "100%",
                             minHeight: "calc(100vh - 280px)",
-                            pointerEvents: isResizing ? "none" : "auto",
                           }}
                         />
                       </div>
-                    </div>
+                    )}
                   </>
                 ) : (
                   <div className="flex-1 flex items-center justify-center text-gray-500 border rounded">

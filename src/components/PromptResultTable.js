@@ -2432,7 +2432,8 @@ const PromptResultTable = () => {
       setparserIdModal(false);
     } catch (err) {
       console.error("Error inserting prompts:", err);
-      toast.error("Error inserting prompts. Please try again.", {
+
+      toast.error(`${err}`, {
         className: "bg-red-100 text-red-600",
         position: "top-right",
         autoClose: 3000,
