@@ -2558,9 +2558,9 @@ const PromptResultTable = () => {
                         <th className="p-2 md:p-4">Name</th>
                         <th className="p-2 md:p-4">Prompt</th>
                         <th className="p-2 md:p-4">DB Column</th>
-                        <th className="p-2 md:p-4">Data Type</th>
+                        {/* <th className="p-2 md:p-4">Data Type</th>
                         <th className="p-2 md:p-4">Mandatory</th>
-                        <th className="p-2 md:p-4">Prompt Order</th>
+                        <th className="p-2 md:p-4">Prompt Order</th> */}
                       </tr>
                     </thead>
                     <tbody>
@@ -2602,6 +2602,7 @@ const PromptResultTable = () => {
                                 <td className="px-2 md:px-4 py-2 md:py-3 align-top">
                                   <textarea
                                     type="text"
+                                    className="border border-gray-300 p-2 w-32 rounded text-sm md:text-base"
                                     value={item.name}
                                     onChange={(e) =>
                                       handleInputChange(
@@ -2610,7 +2611,6 @@ const PromptResultTable = () => {
                                         e.target.value
                                       )
                                     }
-                                    className="border border-gray-300 p-2 w-full rounded text-sm md:text-base"
                                     placeholder={
                                       item.isTablePrompt
                                         ? "Enter Table Name"
@@ -2658,7 +2658,7 @@ const PromptResultTable = () => {
                                         e.target.value
                                       )
                                     }
-                                    className="border border-gray-300 p-2 w-full rounded text-sm md:text-base"
+                                    className="border border-gray-300 p-2 w-32 rounded text-sm md:text-base"
                                     placeholder={
                                       item.isTablePrompt
                                         ? "Enter Table Column"
@@ -2666,7 +2666,7 @@ const PromptResultTable = () => {
                                     }
                                   />
                                 </td>
-
+                                {/* 
                                 <td className="px-2 md:px-4 py-2 md:py-3 align-top">
                                   <DataTypeSelect
                                     value={item.dataType ?? ""}
@@ -2680,8 +2680,8 @@ const PromptResultTable = () => {
                                     }
                                     isTablePrompt={item.isTablePrompt}
                                   />
-                                </td>
-                                <td className="px-2 md:px-4 py-2 md:py-3 align-top">
+                                </td> */}
+                                {/* <td className="px-2 md:px-4 py-2 md:py-3 align-top">
                                   <div className="flex items-center">
                                     <label className="inline-flex items-center">
                                       <input
@@ -2701,9 +2701,9 @@ const PromptResultTable = () => {
                                       </span>
                                     </label>
                                   </div>
-                                </td>
+                                </td> */}
 
-                                <td className="px-2 md:px-4 py-2 md:py-3 align-top">
+                                {/* <td className="px-2 md:px-4 py-2 md:py-3 align-top">
                                   <input
                                     type="number"
                                     value={item.promptOrder}
@@ -2717,7 +2717,7 @@ const PromptResultTable = () => {
                                     className="border border-gray-300 p-2 w-20 rounded text-sm md:text-base"
                                     min="1"
                                   />
-                                </td>
+                                </td> */}
                               </tr>
                             )}
                           </Draggable>
@@ -2784,7 +2784,7 @@ const PromptResultTable = () => {
                                                       child.id // ✅ Use child.id instead
                                                     )
                                                   }
-                                                  className="border border-gray-300 p-2 flex-1 rounded"
+                                                  className="border border-gray-300 p-2 w-32 rounded text-sm md:text-base"
                                                   placeholder="Enter Child Name"
                                                 />
 
@@ -2832,12 +2832,12 @@ const PromptResultTable = () => {
                                                       child.id
                                                     )
                                                   }
-                                                  className="border border-gray-300 p-2 flex-1 rounded"
+                                                  className="border border-gray-300 p-2 w-32 rounded text-sm md:text-base"
                                                   placeholder="Enter Child Column"
                                                 />
 
                                                 {/* Child Data Type Dropdown */}
-                                                <div className="flex-shrink-0">
+                                                {/* <div className="flex-shrink-0">
                                                   <DataTypeSelect
                                                     value={child.dataType ?? ""}
                                                     onChange={(val) =>
@@ -2851,10 +2851,10 @@ const PromptResultTable = () => {
                                                     }
                                                     isTablePrompt={false}
                                                   />
-                                                </div>
+                                                </div> */}
 
                                                 {/* Child Mandatory/Optional Checkbox */}
-                                                <div className="flex items-start mt-2 flex-shrink-0">
+                                                {/* <div className="flex items-start mt-2 flex-shrink-0">
                                                   <label className="inline-flex items-center">
                                                     <input
                                                       type="checkbox"
@@ -2877,10 +2877,10 @@ const PromptResultTable = () => {
                                                       Mandatory
                                                     </span>
                                                   </label>
-                                                </div>
+                                                </div> */}
 
                                                 {/* Child Prompt Order Input */}
-                                                <input
+                                                {/* <input
                                                   type="number"
                                                   value={
                                                     child.promptOrder ||
@@ -2903,7 +2903,7 @@ const PromptResultTable = () => {
                                                     childIndex +
                                                     1
                                                   }
-                                                />
+                                                /> */}
                                               </div>
                                             )}
                                           </Draggable>
@@ -3032,6 +3032,7 @@ const PromptResultTable = () => {
   );
 };
 
+// eslint-disable-next-line
 const DataTypeSelect = ({ value, onChange, isTablePrompt }) => {
   const options = isTablePrompt
     ? [{ value: "array", label: "array" }]
