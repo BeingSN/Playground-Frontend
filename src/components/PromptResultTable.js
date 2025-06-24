@@ -2431,7 +2431,7 @@ const PromptResultTable = () => {
           promptOrder: 1,
           dataType: "string",
           isMandatory: true,
-          id: crypto.randomUUID(),
+          id: generateUUID(),
         },
         {
           prompt: formatPrompt("Extract the invoice number from the invoice."),
@@ -2443,7 +2443,7 @@ const PromptResultTable = () => {
           promptOrder: 2,
           dataType: "string",
           isMandatory: true,
-          id: crypto.randomUUID(),
+          id: generateUUID(),
         },
         {
           prompt: formatPrompt("Extract the 'invoice date'."),
@@ -2455,7 +2455,7 @@ const PromptResultTable = () => {
           promptOrder: 3,
           dataType: "string",
           isMandatory: true,
-          id: crypto.randomUUID(),
+          id: generateUUID(),
         },
         {
           prompt: formatPrompt("What is 'Bill To address'?"),
@@ -2467,7 +2467,7 @@ const PromptResultTable = () => {
           promptOrder: 4,
           dataType: "string",
           isMandatory: true,
-          id: crypto.randomUUID(),
+          id: generateUUID(),
         },
         {
           prompt: formatPrompt("What is 'Total'?"),
@@ -2479,7 +2479,7 @@ const PromptResultTable = () => {
           promptOrder: 5,
           dataType: "string",
           isMandatory: true,
-          id: crypto.randomUUID(),
+          id: generateUUID(),
         },
         {
           prompt: formatPrompt("Extract 'items' from items table."),
@@ -2495,7 +2495,7 @@ const PromptResultTable = () => {
               promptOrder: 7,
               dataType: "string",
               isMandatory: true,
-              id: crypto.randomUUID(),
+              id: generateUUID(),
             },
             {
               prompt: formatPrompt("What is 'item_amount'?"),
@@ -2505,7 +2505,7 @@ const PromptResultTable = () => {
               promptOrder: 8,
               dataType: "string",
               isMandatory: true,
-              id: crypto.randomUUID(),
+              id: generateUUID(),
             },
             {
               prompt: formatPrompt("What is 'unit_price' of each item?"),
@@ -2515,14 +2515,14 @@ const PromptResultTable = () => {
               promptOrder: 9,
               dataType: "string",
               isMandatory: true,
-              id: crypto.randomUUID(),
+              id: generateUUID(),
             },
           ],
           isTablePrompt: true,
           promptOrder: 6,
           dataType: "array",
           isMandatory: true,
-          id: crypto.randomUUID(),
+          id: generateUUID(),
         },
       ];
 
