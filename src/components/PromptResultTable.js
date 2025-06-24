@@ -2927,7 +2927,7 @@ const PromptResultTable = () => {
               .map((p) => p.trim())
               .filter(Boolean);
 
-            metadataJson.system_prompt = prompts.join("\n");
+            metadataJson.system_prompt = prompts.join("\\n");
           } else if (
             metadataJson.system_prompt &&
             metadataJson.system_prompt.includes(" | ")
