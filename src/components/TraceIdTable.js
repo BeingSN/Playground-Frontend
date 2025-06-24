@@ -1084,7 +1084,7 @@ const TraceIdTable = ({
                                             ? "Enter Table Name"
                                             : "Enter Name"
                                         }
-                                        className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-none text-sm min-h-[60px]"
+                                        className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-y text-sm min-h-[60px]"
                                       />
                                     </td>
 
@@ -1104,7 +1104,7 @@ const TraceIdTable = ({
                                             ? "Enter Table Prompt"
                                             : "Enter Prompt"
                                         }
-                                        className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-none text-sm min-h-[60px]"
+                                        className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-y text-sm min-h-[60px]"
                                       />
                                     </td>
 
@@ -1124,7 +1124,7 @@ const TraceIdTable = ({
                                             ? "Enter Table Column"
                                             : "Enter Column"
                                         }
-                                        className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-none text-sm min-h-[60px]"
+                                        className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-y text-sm min-h-[60px]"
                                       />
                                     </td>
 
@@ -1134,7 +1134,7 @@ const TraceIdTable = ({
                                         value={item.result || ""}
                                         readOnly
                                         placeholder="Result"
-                                        className="w-full border border-gray-200 bg-gray-50 p-2 rounded resize-none text-sm min-h-[60px]"
+                                        className="w-full border border-gray-200 bg-gray-50 p-2 resize-y rounded  text-sm min-h-[60px]"
                                       />
                                     </td>
                                   </tr>
@@ -1228,7 +1228,7 @@ const TraceIdTable = ({
                                                                 )
                                                               }
                                                               placeholder="Child Name"
-                                                              className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-none text-sm min-h-[60px]"
+                                                              className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-y text-sm min-h-[60px]"
                                                             />
                                                           </div>
 
@@ -1249,7 +1249,7 @@ const TraceIdTable = ({
                                                                 )
                                                               }
                                                               placeholder="Child Prompt"
-                                                              className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-none text-sm min-h-[60px]"
+                                                              className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-y text-sm min-h-[60px]"
                                                             />
                                                           </div>
 
@@ -1270,7 +1270,7 @@ const TraceIdTable = ({
                                                                 )
                                                               }
                                                               placeholder="Child Column"
-                                                              className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-none text-sm min-h-[60px]"
+                                                              className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-y text-sm min-h-[60px]"
                                                             />
                                                           </div>
 
@@ -1283,7 +1283,7 @@ const TraceIdTable = ({
                                                               }
                                                               readOnly
                                                               placeholder="Result"
-                                                              className="w-full border border-gray-200 bg-gray-50 p-2 rounded resize-none text-sm min-h-[60px]"
+                                                              className="w-full border border-gray-200 bg-gray-50 p-2 rounded resize-y text-sm min-h-[60px]"
                                                             />
                                                           </div>
                                                         </div>
@@ -1420,7 +1420,7 @@ const TraceIdTable = ({
                           onChange={(e) =>
                             handleInputChange(index, "prompt", e.target.value)
                           }
-                          className="border p-2 w-full"
+                          className="border p-2 w-full resize-y"
                           placeholder={"Enter Prompt"}
                         />
                       </td>
@@ -1431,7 +1431,7 @@ const TraceIdTable = ({
                           onChange={(e) =>
                             handleInputChange(index, "column", e.target.value)
                           }
-                          className="border p-2 w-full"
+                          className="border p-2 w-full resize-y"
                           placeholder={"Enter Column"}
                         />
                       </td>
@@ -1442,7 +1442,7 @@ const TraceIdTable = ({
                           onChange={(e) =>
                             handleInputChange(index, "column", e.target.value)
                           }
-                          className="border p-2 w-full"
+                          className="border p-2 w-full resize-y"
                           placeholder={"Result"}
                         />
                       </td>
