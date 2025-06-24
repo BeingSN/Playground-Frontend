@@ -1012,12 +1012,12 @@ const TraceIdTable = ({
                           {/* Actions column - fixed width */}
                           <col style={{ width: "120px" }} />{" "}
                           {/* Name - small fixed width */}
-                          <col style={{ width: "50%" }} />{" "}
-                          {/* Prompt - takes 50% of remaining space */}
+                          <col style={{ width: "35%" }} />{" "}
+                          {/* Prompt - reduced from 50% to 35% */}
                           <col style={{ width: "120px" }} />{" "}
                           {/* Column - small fixed width */}
-                          <col style={{ width: "25%" }} />{" "}
-                          {/* Result - takes 25% of remaining space */}
+                          <col style={{ width: "40%" }} />{" "}
+                          {/* Result - increased from 25% to 40% */}
                         </colgroup>
 
                         <thead className="bg-blue-50 text-left text-gray-700 font-medium sticky top-0 z-10">
@@ -1088,7 +1088,7 @@ const TraceIdTable = ({
                                       />
                                     </td>
 
-                                    {/* Prompt - This should now be much wider */}
+                                    {/* Prompt - This is now narrower */}
                                     <td className="p-3 align-top">
                                       <textarea
                                         value={item.prompt}
@@ -1128,7 +1128,7 @@ const TraceIdTable = ({
                                       />
                                     </td>
 
-                                    {/* Result */}
+                                    {/* Result - Now wider */}
                                     <td className="p-3 align-top">
                                       <textarea
                                         value={item.result || ""}
@@ -1232,8 +1232,8 @@ const TraceIdTable = ({
                                                             />
                                                           </div>
 
-                                                          {/* Child Prompt - Takes most space */}
-                                                          <div className="col-span-5">
+                                                          {/* Child Prompt - Reduced from 5 to 4 cols */}
+                                                          <div className="col-span-4">
                                                             <textarea
                                                               value={
                                                                 child.prompt
@@ -1274,8 +1274,8 @@ const TraceIdTable = ({
                                                             />
                                                           </div>
 
-                                                          {/* Child Result */}
-                                                          <div className="col-span-2">
+                                                          {/* Child Result - Increased from 2 to 3 cols */}
+                                                          <div className="col-span-3">
                                                             <textarea
                                                               value={
                                                                 child.result ||
