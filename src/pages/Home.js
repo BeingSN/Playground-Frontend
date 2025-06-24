@@ -22,6 +22,7 @@ import {
   faBars,
   faTimes,
   faTable,
+  faFileImage,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import SplitPdf from "../components/SplitPdf";
@@ -410,26 +411,31 @@ const Home = () => {
                           onClick={() => handleThumbnailClick(file)}
                           title={file.name}
                         >
-                          {/* <div className="w-16 h-20 bg-gray-100 rounded flex flex-col items-center justify-center">
-                            <FontAwesomeIcon
-                              icon={faFilePdf}
-                              className="text-red-500 text-lg mb-1"
-                            />
-                            <div className="text-xs text-gray-600 text-center leading-tight">
-                              {file.name.length > 12
-                                ? `${file.name.substring(0, 15)}...`
-                                : file.name}
-                            </div>
-                          </div> */}
-                          <div className="w-16 h-20 bg-gray-100 rounded flex flex-col items-center justify-center p-1 overflow-hidden">
-                            <FontAwesomeIcon
-                              icon={faFilePdf}
-                              className="text-red-500 text-lg mb-1"
-                            />
-                            <div className="text-[10px] text-gray-600 text-center break-words leading-tight w-full max-h-10 overflow-hidden">
-                              {file.name}
-                            </div>
-                          </div>
+                          {/** 🔽 NEW: compute isImage **inside** the map */}
+                          {(() => {
+                            const isImage =
+                              file.type.startsWith("image/") ||
+                              /\.(jpg|jpeg|png|gif)$/i.test(file.name);
+
+                            return (
+                              <div className="w-16 h-20 bg-gray-100 rounded flex flex-col items-center justify-center p-1 overflow-hidden">
+                                {isImage ? (
+                                  <FontAwesomeIcon
+                                    icon={faFileImage}
+                                    className="text-blue-500 text-lg mb-1"
+                                  />
+                                ) : (
+                                  <FontAwesomeIcon
+                                    icon={faFilePdf}
+                                    className="text-red-500 text-lg mb-1"
+                                  />
+                                )}
+                                <div className="text-[10px] text-gray-600 text-center break-words leading-tight w-full max-h-10 overflow-hidden">
+                                  {file.name}
+                                </div>
+                              </div>
+                            );
+                          })()}
                         </div>
                       ))}
                     </div>
