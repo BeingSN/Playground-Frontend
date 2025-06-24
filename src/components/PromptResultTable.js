@@ -2927,7 +2927,7 @@ const PromptResultTable = () => {
               .map((p) => p.trim())
               .filter(Boolean);
 
-            metadataJson.system_prompt = prompts.join("\\n");
+            metadataJson.system_prompt = prompts.join("\n");
           } else if (
             metadataJson.system_prompt &&
             metadataJson.system_prompt.includes(" | ")
@@ -2938,7 +2938,17 @@ const PromptResultTable = () => {
             );
           }
 
-          return { ...item, prompt: JSON.stringify(metadataJson) };
+          // ✅ Pretty-print JSON with newlines
+          const prettyJson = JSON.stringify(metadataJson, null, 2);
+
+          // ✅ Convert newlines to \r\n
+          const normalized = prettyJson.replace(/\n/g, "\r\n");
+
+          // ✅ Escape the entire JSON string
+          const escapedJson = JSON.stringify(normalized);
+          // e.g. "{\r\n  \"start_page\": 1\r\n}"
+
+          return { ...item, prompt: escapedJson };
         } catch (err) {
           console.error("Error parsing metadata JSON:", err);
           return item;

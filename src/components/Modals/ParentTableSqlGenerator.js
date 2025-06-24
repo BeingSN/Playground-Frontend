@@ -508,12 +508,12 @@ const ParentTableSqlGenerator = ({
             // Store with newlines instead of pipes
             metadataJson.system_prompt = prompts.join("\n");
 
-            // Double-escape newlines for proper SQL storage
-            const jsonString = JSON.stringify(metadataJson).replace(
-              /\\n/g,
-              "\\\\n"
-            );
-            sanitizedPrompt = jsonString.replace(/'/g, "''");
+            // ✅ FIXED: Pretty format JSON and escape properly for SQL
+            const prettyJson = JSON.stringify(metadataJson, null, 2);
+            // Convert newlines to \r\n for consistency
+            const formattedJson = prettyJson.replace(/\n/g, "\r\n");
+            // Properly escape single quotes for SQL
+            sanitizedPrompt = formattedJson.replace(/'/g, "''");
           }
         } catch (e) {
           // keep original prompt if JSON parse fails
@@ -613,6 +613,7 @@ const ParentTableSqlGenerator = ({
     setGeneratedQuery(combinedSqlQueries);
     setShowForm(false);
   };
+
   const handleDownload = () => {
     const blob = new Blob([generatedQuery], { type: "text/sql" });
     const downloadUrl = URL.createObjectURL(blob);
