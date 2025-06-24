@@ -1,5 +1,6 @@
 import React, { useContext } from "react";
 import { GlobalStateContext } from "../../Context/appContext";
+import { FiX } from "react-icons/fi";
 
 const CustomUrl = ({
   baseUrl,
@@ -9,88 +10,95 @@ const CustomUrl = ({
   closeCustomModal,
 }) => {
   const { apiKey, setApiKey } = useContext(GlobalStateContext);
-  console.log("apiKey", apiKey);
 
   return (
     <>
-      {/* Modal */}
       {isCustomUrlModal && (
-        <div
-          className="fixed inset-0 bg-gray-500 bg-opacity-50 flex justify-center items-center z-50"
-          onClick={closeCustomModal}
-        >
+        <>
+          {/* Backdrop with blur effect */}
+          <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-40" />
+
+          {/* Modal container */}
           <div
-            className="bg-white rounded-md shadow-lg p-6 w-[600px] h-72 flex flex-col"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 flex justify-center items-center z-50 transition-all duration-300"
+            onClick={closeCustomModal}
           >
-            <div className="flex justify-between mb-4">
-              <h2 className="text-lg font-semibold">Custom API URL</h2>
-              <button
-                onClick={closeCustomModal}
-                className="text-2xl text-red-500 hover:text-gray-700"
-              >
-                &times;
-              </button>
-            </div>
-
-            {/* Input Fields */}
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col">
-                <label
-                  htmlFor="baseUrl"
-                  className="mb-1 font-medium text-gray-700"
+            <div
+              className="bg-white rounded-2xl shadow-2xl p-8 w-[90%] max-w-xl h-auto animate-fadeIn flex flex-col gap-6"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Header */}
+              <div className="flex justify-between items-center border-b pb-4">
+                <h2 className="text-xl font-semibold text-gray-800">
+                  Custom API URL
+                </h2>
+                <button
+                  onClick={closeCustomModal}
+                  className="text-gray-500 hover:text-red-500 transition"
                 >
-                  API Base URL
-                </label>
-                <input
-                  id="baseUrl"
-                  type="text"
-                  value={baseUrl}
-                  onChange={(e) => setBaseUrl(e.target.value)}
-                  placeholder="Enter API Base URL"
-                  className="border p-2 rounded w-full"
-                />
+                  <FiX className="w-6 h-6" />
+                </button>
               </div>
 
-              <div className="flex flex-col">
-                <label
-                  htmlFor="apiKey"
-                  className="mb-1 font-medium text-gray-700"
-                >
-                  API Key
-                </label>
-                <input
-                  id="apiKey"
-                  type="text"
-                  value={apiKey}
-                  name="apiKey"
-                  onChange={(e) => setApiKey(e.target.value)}
-                  placeholder="Enter API Key"
-                  className="border p-2 rounded w-full"
-                />
-              </div>
-            </div>
+              {/* Input Fields */}
+              <div className="flex flex-col gap-5">
+                <div className="flex flex-col">
+                  <label
+                    htmlFor="baseUrl"
+                    className="mb-1 text-sm font-medium text-gray-700"
+                  >
+                    API Base URL
+                  </label>
+                  <input
+                    id="baseUrl"
+                    type="text"
+                    value={baseUrl}
+                    onChange={(e) => setBaseUrl(e.target.value)}
+                    placeholder="https://api.example.com"
+                    className="border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+                  />
+                </div>
 
-            {/* Buttons fixed at bottom */}
-            <div className="mt-auto pt-4 flex justify-between gap-2">
-              <button
-                onClick={closeCustomModal}
-                className="px-8 py-2 font-semibold rounded-md bg-blue-500 text-white hover:bg-blue-600"
-              >
-                Close
-              </button>
-              <button
-                onClick={() => {
-                  console.log("Saved base URL:", baseUrl);
-                  closeCustomModal();
-                }}
-                className="px-8 py-2 bg-teal-700 hover:bg-green-800 text-white font-semibold rounded-md"
-              >
-                Save
-              </button>
+                <div className="flex flex-col">
+                  <label
+                    htmlFor="apiKey"
+                    className="mb-1 text-sm font-medium text-gray-700"
+                  >
+                    API Key
+                  </label>
+                  <input
+                    id="apiKey"
+                    type="text"
+                    value={apiKey}
+                    name="apiKey"
+                    onChange={(e) => setApiKey(e.target.value)}
+                    placeholder="Enter your API key"
+                    className="border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+                  />
+                </div>
+              </div>
+
+              {/* Buttons */}
+              <div className="flex justify-end gap-4 pt-4 border-t">
+                <button
+                  onClick={closeCustomModal}
+                  className="px-5 py-2 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-100 transition font-medium"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => {
+                    console.log("Saved base URL:", baseUrl);
+                    closeCustomModal();
+                  }}
+                  className="px-6 py-2 rounded-lg bg-gradient-to-r from-blue-600 to-teal-500 text-white hover:from-blue-700 hover:to-teal-600 transition font-semibold"
+                >
+                  Save
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        </>
       )}
     </>
   );
