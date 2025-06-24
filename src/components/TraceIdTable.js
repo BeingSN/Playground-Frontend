@@ -1019,7 +1019,7 @@ const TraceIdTable = ({
                             <th className="p-3"></th>
                             <th className="p-3">Name</th>
                             <th className="p-3">Prompt</th>
-                            <th className="p-3">Column</th>
+                            <th className="p-3">Db Column</th>
                             <th className="p-3">Result</th>
                           </tr>
                         </thead>
@@ -1042,26 +1042,6 @@ const TraceIdTable = ({
                                     } transition-colors`}
                                   >
                                     {/* Delete + Drag Icons */}
-                                    <td className="p-3 align-top w-12">
-                                      <div className="flex items-center space-x-2">
-                                        <button
-                                          onClick={() =>
-                                            handleDeleteItem(index)
-                                          }
-                                          className="text-red-500 hover:text-red-700"
-                                          title="Delete Row"
-                                        >
-                                          <FaMinusCircle size={16} />
-                                        </button>
-                                        <span
-                                          {...provided.dragHandleProps}
-                                          className="cursor-move text-gray-500 hover:text-gray-700"
-                                        >
-                                          <RiDragMove2Line size={18} />
-                                        </span>
-                                      </div>
-                                    </td>
-
                                     {/* Name */}
                                     <td className="p-3 align-top">
                                       <textarea
@@ -1078,7 +1058,7 @@ const TraceIdTable = ({
                                             ? "Enter Table Name"
                                             : "Enter Name"
                                         }
-                                        className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-y text-sm"
+                                        className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-none text-sm"
                                       />
                                     </td>
 
@@ -1098,7 +1078,7 @@ const TraceIdTable = ({
                                             ? "Enter Table Prompt"
                                             : "Enter Prompt"
                                         }
-                                        className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-y text-sm"
+                                        className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-none text-sm"
                                       />
                                     </td>
 
@@ -1118,7 +1098,7 @@ const TraceIdTable = ({
                                             ? "Enter Table Column"
                                             : "Enter Column"
                                         }
-                                        className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-y text-sm"
+                                        className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-none text-sm"
                                       />
                                     </td>
 
@@ -1128,7 +1108,7 @@ const TraceIdTable = ({
                                         value={item.result || ""}
                                         readOnly
                                         placeholder="Result"
-                                        className="w-full border border-gray-200 bg-gray-50 p-2 rounded resize-y text-sm min-h-[48px]"
+                                        className="w-full border border-gray-200 bg-gray-50 p-2 rounded resize-none text-sm min-h-[48px]"
                                       />
                                     </td>
                                   </tr>
