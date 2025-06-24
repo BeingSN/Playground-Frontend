@@ -753,10 +753,340 @@ const PromptResultTable = () => {
   };
 
   // Modified handleSubmit with two-phase approach
+  // const handleSubmit = useCallback(async () => {
+  //   const allTraceIds = [];
+
+  //   // Validation for items - same as your original
+  //   for (const item of items) {
+  //     if (!item.prompt || !item.column) {
+  //       toast.error("Please fill the prompt and column before executing.", {
+  //         className: "bg-red-100 text-red-600",
+  //         position: "top-right",
+  //         autoClose: 3000,
+  //         theme: "colored",
+  //         icon: "🚨",
+  //       });
+  //       return;
+  //     }
+  //   }
+
+  //   // Validation for uploaded files - same as your original
+  //   if (!uploadedFiles || uploadedFiles.length === 0) {
+  //     toast.error("Please upload at least one file before executing.", {
+  //       className: "bg-red-100 text-red-600",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "🚨",
+  //     });
+  //     return;
+  //   }
+
+  //   if (loading) {
+  //     toast.warning("Processing is already in progress. Please wait.", {
+  //       className: "bg-yellow-100 text-yellow-600",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "⏳",
+  //     });
+  //     return;
+  //   }
+
+  //   try {
+  //     setLoading(true);
+  //     setCompareTabLoading(true);
+
+  //     // Reset control flags
+  //     shouldStartContinuousPolling.current = false;
+  //     batchProcessingComplete.current = false;
+  //     firstCallsComplete.current = false;
+
+  //     // Clear previous state
+  //     failedTraceIds.current.clear();
+  //     circuitBreaker.current.failures = 0;
+  //     circuitBreaker.current.isOpen = false;
+
+  //     // Create batches
+  //     const batches = createBatches(uploadedFiles, BATCH_CONFIG.BATCH_SIZE);
+
+  //     console.log(
+  //       `🚀 PHASE 1: Starting ${batches.length} batches of ${BATCH_CONFIG.BATCH_SIZE} files each`
+  //     );
+
+  //     // PHASE 1: Process batches and make first calls
+  //     for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
+  //       const batch = batches[batchIndex];
+  //       const batchNumber = batchIndex + 1;
+
+  //       console.log(
+  //         `📦 BATCH ${batchNumber}/${batches.length}: Processing ${batch.length} files`
+  //       );
+
+  //       // toast.info(
+  //       //   `Phase 1: Batch ${batchNumber}/${batches.length} (${batch.length} files)`,
+  //       //   {
+  //       //     className: "bg-blue-100 text-blue-600",
+  //       //     position: "top-right",
+  //       //     autoClose: 3000,
+  //       //     theme: "colored",
+  //       //     icon: "📦",
+  //       //   }
+  //       // );
+
+  //       // Process all files in current batch simultaneously
+  //       const limit = pLimit(5); // Same concurrency limit as original
+  //       const batchTraceIds = [];
+
+  //       const batchPromises = batch.map((file) =>
+  //         limit(async () => {
+  //           if (!(file instanceof File)) {
+  //             console.error("The file object is not a valid File instance");
+  //             return;
+  //           }
+
+  //           // Use EXACT same payload structure as your original code
+  //           const metadataItems = items.filter(
+  //             (item) => item.Alias === "metadata" || item.column === "metadata"
+  //           );
+  //           const nonMetadataItems = items.filter(
+  //             (item) => item.Alias !== "metadata" && item.column !== "metadata"
+  //           );
+
+  //           // Create merged metadata object - same as your original
+  //           const mergedMetadata = {};
+
+  //           // Add system prompt if it exists - same as your original
+  //           if (systemPrompt.trim()) {
+  //             mergedMetadata.system_prompt = systemPrompt.trim();
+  //           }
+
+  //           // Add metadata items by parsing their JSON and merging - same as your original
+  //           metadataItems.forEach((item) => {
+  //             if (item.prompt && item.prompt.trim()) {
+  //               try {
+  //                 const parsedJson = JSON.parse(item.prompt.trim());
+  //                 Object.assign(mergedMetadata, parsedJson);
+  //               } catch (error) {
+  //                 console.warn("Invalid JSON in metadata item:", item.prompt);
+  //               }
+  //             }
+  //           });
+
+  //           // Use EXACT same payload structure as your original
+  //           const payload = {
+  //             Queries: [
+  //               // Add metadata as first item if we have any metadata
+  //               ...(Object.keys(mergedMetadata).length > 0
+  //                 ? [
+  //                     {
+  //                       Text: JSON.stringify(mergedMetadata),
+  //                       Alias: "metadata",
+  //                     },
+  //                   ]
+  //                 : []),
+  //               // Map non-metadata items
+  //               ...nonMetadataItems.map((item) => {
+  //                 if (item.isTablePrompt) {
+  //                   return {
+  //                     Table: {
+  //                       query: {
+  //                         Text: item.prompt,
+  //                         Alias: item.column,
+  //                         Key: item.name,
+  //                         IsRequired: item.isMandatory === true,
+  //                         Type: item.dataType || "string",
+  //                       },
+  //                       queries: item.children.map((child) => ({
+  //                         Text: child.prompt,
+  //                         Alias: child.column,
+  //                         Key: child.name,
+  //                         IsRequired: child.isMandatory === true,
+  //                         Type: child.dataType || "string",
+  //                       })),
+  //                     },
+  //                   };
+  //                 } else {
+  //                   return {
+  //                     Text: item.prompt,
+  //                     Alias: item.column,
+  //                     Key: item.name,
+  //                     IsRequired: item.isMandatory === true,
+  //                     Type: item.dataType || "string",
+  //                   };
+  //                 }
+  //               }),
+  //             ],
+  //           };
+
+  //           // Use EXACT same FormData structure as your original
+  //           const formData = new FormData();
+  //           formData.append("files", file);
+  //           formData.append("query", JSON.stringify(payload));
+  //           formData.append("tags", JSON.stringify(["playground", "qna"]));
+  //           formData.append("service_type", selectedService);
+
+  //           if (secondaryFiles && secondaryFiles.length > 0) {
+  //             secondaryFiles.forEach((secondaryFile) => {
+  //               if (secondaryFile instanceof File) {
+  //                 formData.append("example_files", secondaryFile);
+  //               }
+  //             });
+  //           }
+
+  //           // Use EXACT same API URL as your original
+  //           const apiUrl =
+  //             baseUrl?.trim() && baseUrl !== ""
+  //               ? `${baseUrl.trim()}/v1/llm/qna/async`
+  //               : ENDPOINTS.QNA_ASYNC;
+
+  //           try {
+  //             console.log(
+  //               `🔄 Batch ${batchNumber}: Processing file: ${file.name}`
+  //             );
+
+  //             // Use axios same as your original
+  //             const response = await axios.post(apiUrl, formData, {
+  //               headers: {
+  //                 Authorization: `Bearer ${
+  //                   apiKey?.trim()
+  //                     ? apiKey.trim()
+  //                     : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+  //                 }`,
+  //                 "Content-Type": "multipart/form-data",
+  //               },
+  //             });
+
+  //             const result = response.data;
+  //             if (result && result.trace_id) {
+  //               batchTraceIds.push(result.trace_id);
+  //               allTraceIds.push(result.trace_id);
+  //               console.log(
+  //                 `✅ Batch ${batchNumber}: File ${file.name} processed successfully. Trace ID: ${result.trace_id}`
+  //               );
+  //             }
+  //           } catch (error) {
+  //             console.log(
+  //               "Batch error",
+  //               error.response?.data?.error || error.message
+  //             );
+  //             toast.error(
+  //               `${error.response?.data?.error || "Request failed."}`,
+  //               {
+  //                 className: "bg-red-100 text-red-600",
+  //                 position: "top-right",
+  //                 autoClose: 3000,
+  //                 theme: "colored",
+  //                 icon: "🚨",
+  //               }
+  //             );
+  //           }
+  //         })
+  //       );
+
+  //       // Wait for current batch to complete
+  //       await Promise.allSettled(batchPromises);
+
+  //       console.log(
+  //         `✅ BATCH ${batchNumber} COMPLETE: ${batchTraceIds.length} trace IDs generated`
+  //       );
+
+  //       // Add batch trace IDs to state
+  //       if (batchTraceIds.length > 0) {
+  //         setTraceIds((prevTraceIds) => {
+  //           const newTraceIds = batchTraceIds.filter(
+  //             (id) => !prevTraceIds.includes(id)
+  //           );
+  //           if (newTraceIds.length > 0) {
+  //             console.log(
+  //               `📝 BATCH ${batchNumber}: Adding ${newTraceIds.length} trace IDs to state`
+  //             );
+  //             return [...prevTraceIds, ...newTraceIds];
+  //           }
+  //           return prevTraceIds;
+  //         });
+
+  //         // Make first calls for all trace IDs in this batch
+  //         console.log(
+  //           `🔍 BATCH ${batchNumber}: Making first calls for ${batchTraceIds.length} trace IDs`
+  //         );
+  //         const firstCallPromises = batchTraceIds.map((traceId) =>
+  //           makeFirstCall(traceId)
+  //         );
+  //         await Promise.allSettled(firstCallPromises);
+  //         console.log(`✅ BATCH ${batchNumber}: First calls completed`);
+  //       }
+
+  //       // Wait between batches (except for the last batch)
+  //       if (batchIndex < batches.length - 1) {
+  //         console.log(
+  //           `⏳ BATCH DELAY: Waiting ${BATCH_CONFIG.BATCH_DELAY}ms before next batch...`
+  //         );
+  //         await new Promise((resolve) =>
+  //           setTimeout(resolve, BATCH_CONFIG.BATCH_DELAY)
+  //         );
+  //       }
+  //     }
+
+  //     // Mark Phase 1 complete
+  //     batchProcessingComplete.current = true;
+  //     firstCallsComplete.current = true;
+
+  //     console.log(
+  //       `🎉 PHASE 1 COMPLETE: ${allTraceIds.length} total trace IDs generated and first calls made`
+  //     );
+
+  //     // Show Phase 1 completion
+  //     // toast.success(
+  //     //   `✅ Phase 1 complete! Starting continuous polling for ${allTraceIds.length} trace IDs`,
+  //     //   {
+  //     //     className: "bg-green-100 text-green-600",
+  //     //     position: "top-right",
+  //     //     autoClose: 4000,
+  //     //     theme: "colored",
+  //     //     icon: "🎉",
+  //     //   }
+  //     // );
+
+  //     // PHASE 2: Start continuous polling for all accumulated trace IDs
+  //     console.log(
+  //       `🚀 PHASE 2: Starting continuous polling for all ${allTraceIds.length} trace IDs`
+  //     );
+
+  //     // Enable continuous polling
+  //     shouldStartContinuousPolling.current = true;
+
+  //     // Trigger the useEffect to start continuous polling
+  //     setTraceIds((prev) => [...prev]); // Force re-render to trigger polling useEffect
+  //   } catch (error) {
+  //     console.error("🚨 Unexpected error during two-phase processing:", error);
+  //     toast.error("An unexpected error occurred. Please try again.", {
+  //       className: "bg-red-100 text-red-600",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "🚨",
+  //     });
+  //   } finally {
+  //     setLoading(false);
+  //     setCompareTabLoading(false);
+  //   }
+  // }, [
+  //   items,
+  //   uploadedFiles,
+  //   loading,
+  //   systemPrompt,
+  //   apiKey,
+  //   baseUrl,
+  //   selectedService,
+  //   secondaryFiles,
+  //   setTraceIds,
+  // ]);
+
   const handleSubmit = useCallback(async () => {
     const allTraceIds = [];
 
-    // Validation for items - same as your original
+    // Validation for items - basic presence check
     for (const item of items) {
       if (!item.prompt || !item.column) {
         toast.error("Please fill the prompt and column before executing.", {
@@ -770,7 +1100,26 @@ const PromptResultTable = () => {
       }
     }
 
-    // Validation for uploaded files - same as your original
+    // JSON validation for metadata items
+    for (const item of items) {
+      const isMetadata =
+        item.Alias === "metadata" || item.column === "metadata";
+      if (isMetadata && item.prompt?.trim()) {
+        try {
+          JSON.parse(item.prompt.trim());
+        } catch (error) {
+          toast.error("Invalid JSON in metadata prompt. Please correct it.", {
+            className: "bg-red-100 text-red-600",
+            position: "top-right",
+            autoClose: 3000,
+            theme: "colored",
+            icon: "🚨",
+          });
+          return;
+        }
+      }
+    }
+
     if (!uploadedFiles || uploadedFiles.length === 0) {
       toast.error("Please upload at least one file before executing.", {
         className: "bg-red-100 text-red-600",
@@ -797,24 +1146,19 @@ const PromptResultTable = () => {
       setLoading(true);
       setCompareTabLoading(true);
 
-      // Reset control flags
       shouldStartContinuousPolling.current = false;
       batchProcessingComplete.current = false;
       firstCallsComplete.current = false;
-
-      // Clear previous state
       failedTraceIds.current.clear();
       circuitBreaker.current.failures = 0;
       circuitBreaker.current.isOpen = false;
 
-      // Create batches
       const batches = createBatches(uploadedFiles, BATCH_CONFIG.BATCH_SIZE);
 
       console.log(
         `🚀 PHASE 1: Starting ${batches.length} batches of ${BATCH_CONFIG.BATCH_SIZE} files each`
       );
 
-      // PHASE 1: Process batches and make first calls
       for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
         const batch = batches[batchIndex];
         const batchNumber = batchIndex + 1;
@@ -823,19 +1167,7 @@ const PromptResultTable = () => {
           `📦 BATCH ${batchNumber}/${batches.length}: Processing ${batch.length} files`
         );
 
-        // toast.info(
-        //   `Phase 1: Batch ${batchNumber}/${batches.length} (${batch.length} files)`,
-        //   {
-        //     className: "bg-blue-100 text-blue-600",
-        //     position: "top-right",
-        //     autoClose: 3000,
-        //     theme: "colored",
-        //     icon: "📦",
-        //   }
-        // );
-
-        // Process all files in current batch simultaneously
-        const limit = pLimit(5); // Same concurrency limit as original
+        const limit = pLimit(5);
         const batchTraceIds = [];
 
         const batchPromises = batch.map((file) =>
@@ -845,7 +1177,6 @@ const PromptResultTable = () => {
               return;
             }
 
-            // Use EXACT same payload structure as your original code
             const metadataItems = items.filter(
               (item) => item.Alias === "metadata" || item.column === "metadata"
             );
@@ -853,15 +1184,11 @@ const PromptResultTable = () => {
               (item) => item.Alias !== "metadata" && item.column !== "metadata"
             );
 
-            // Create merged metadata object - same as your original
             const mergedMetadata = {};
-
-            // Add system prompt if it exists - same as your original
             if (systemPrompt.trim()) {
               mergedMetadata.system_prompt = systemPrompt.trim();
             }
 
-            // Add metadata items by parsing their JSON and merging - same as your original
             metadataItems.forEach((item) => {
               if (item.prompt && item.prompt.trim()) {
                 try {
@@ -873,10 +1200,8 @@ const PromptResultTable = () => {
               }
             });
 
-            // Use EXACT same payload structure as your original
             const payload = {
               Queries: [
-                // Add metadata as first item if we have any metadata
                 ...(Object.keys(mergedMetadata).length > 0
                   ? [
                       {
@@ -885,7 +1210,6 @@ const PromptResultTable = () => {
                       },
                     ]
                   : []),
-                // Map non-metadata items
                 ...nonMetadataItems.map((item) => {
                   if (item.isTablePrompt) {
                     return {
@@ -919,7 +1243,6 @@ const PromptResultTable = () => {
               ],
             };
 
-            // Use EXACT same FormData structure as your original
             const formData = new FormData();
             formData.append("files", file);
             formData.append("query", JSON.stringify(payload));
@@ -934,7 +1257,6 @@ const PromptResultTable = () => {
               });
             }
 
-            // Use EXACT same API URL as your original
             const apiUrl =
               baseUrl?.trim() && baseUrl !== ""
                 ? `${baseUrl.trim()}/v1/llm/qna/async`
@@ -944,8 +1266,6 @@ const PromptResultTable = () => {
               console.log(
                 `🔄 Batch ${batchNumber}: Processing file: ${file.name}`
               );
-
-              // Use axios same as your original
               const response = await axios.post(apiUrl, formData, {
                 headers: {
                   Authorization: `Bearer ${
@@ -984,14 +1304,12 @@ const PromptResultTable = () => {
           })
         );
 
-        // Wait for current batch to complete
         await Promise.allSettled(batchPromises);
 
         console.log(
           `✅ BATCH ${batchNumber} COMPLETE: ${batchTraceIds.length} trace IDs generated`
         );
 
-        // Add batch trace IDs to state
         if (batchTraceIds.length > 0) {
           setTraceIds((prevTraceIds) => {
             const newTraceIds = batchTraceIds.filter(
@@ -1006,10 +1324,6 @@ const PromptResultTable = () => {
             return prevTraceIds;
           });
 
-          // Make first calls for all trace IDs in this batch
-          console.log(
-            `🔍 BATCH ${batchNumber}: Making first calls for ${batchTraceIds.length} trace IDs`
-          );
           const firstCallPromises = batchTraceIds.map((traceId) =>
             makeFirstCall(traceId)
           );
@@ -1017,7 +1331,6 @@ const PromptResultTable = () => {
           console.log(`✅ BATCH ${batchNumber}: First calls completed`);
         }
 
-        // Wait between batches (except for the last batch)
         if (batchIndex < batches.length - 1) {
           console.log(
             `⏳ BATCH DELAY: Waiting ${BATCH_CONFIG.BATCH_DELAY}ms before next batch...`
@@ -1028,7 +1341,6 @@ const PromptResultTable = () => {
         }
       }
 
-      // Mark Phase 1 complete
       batchProcessingComplete.current = true;
       firstCallsComplete.current = true;
 
@@ -1036,28 +1348,12 @@ const PromptResultTable = () => {
         `🎉 PHASE 1 COMPLETE: ${allTraceIds.length} total trace IDs generated and first calls made`
       );
 
-      // Show Phase 1 completion
-      // toast.success(
-      //   `✅ Phase 1 complete! Starting continuous polling for ${allTraceIds.length} trace IDs`,
-      //   {
-      //     className: "bg-green-100 text-green-600",
-      //     position: "top-right",
-      //     autoClose: 4000,
-      //     theme: "colored",
-      //     icon: "🎉",
-      //   }
-      // );
-
-      // PHASE 2: Start continuous polling for all accumulated trace IDs
       console.log(
         `🚀 PHASE 2: Starting continuous polling for all ${allTraceIds.length} trace IDs`
       );
 
-      // Enable continuous polling
       shouldStartContinuousPolling.current = true;
-
-      // Trigger the useEffect to start continuous polling
-      setTraceIds((prev) => [...prev]); // Force re-render to trigger polling useEffect
+      setTraceIds((prev) => [...prev]);
     } catch (error) {
       console.error("🚨 Unexpected error during two-phase processing:", error);
       toast.error("An unexpected error occurred. Please try again.", {
