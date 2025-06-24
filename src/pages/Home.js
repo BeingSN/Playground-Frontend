@@ -32,7 +32,7 @@ import ParsersTableInfo from "../components/ParsersTableInfo";
 
 const Home = () => {
   const [activeTab, setActiveTab] = useState("Vendor Identifier");
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [nextTab, setNextTab] = useState("");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
