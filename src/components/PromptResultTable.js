@@ -3612,10 +3612,10 @@ const PromptResultTable = () => {
                 <button
                   disabled={loading}
                   onClick={handleSubmit}
-                  className={`px-4 py-2 font-small rounded-lg transition-all duration-200 shadow-sm hover:shadow-md text-white ${
+                  className={`min-w-[120px] px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 shadow-sm ${
                     loading
-                      ? "bg-blue-400 cursor-not-allowed"
-                      : "bg-blue-600 hover:bg-blue-500"
+                      ? "bg-indigo-400 text-white cursor-not-allowed"
+                      : "bg-indigo-600 hover:bg-indigo-700 text-white hover:shadow-md"
                   }`}
                 >
                   {loading ? "Executing..." : "Execute"}
