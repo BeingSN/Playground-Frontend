@@ -400,7 +400,6 @@ const ParentTableSqlGenerator = ({
       return;
     }
 
-    // Merge system prompt into metadata JSON if needed
     const mergedSystemPrompt = systemPrompt || "";
     console.log("systemPrompt in generateSqlQuery:", mergedSystemPrompt);
 
@@ -424,8 +423,6 @@ const ParentTableSqlGenerator = ({
       }
       return queryItem;
     });
-
-    console.log("mergedItems after system prompt merge:", mergedItems);
 
     const seenColumns = new Set();
     const duplicateColumns = new Set();
@@ -490,7 +487,7 @@ const ParentTableSqlGenerator = ({
       const promptOrder = queryItem.promptOrder || 1;
       const parentNameValue = escapeQuotes(queryItem.name || "");
 
-      // Handle metadata column with JSON that contains system_prompt
+      // ✅ Fix: Metadata prompt JSON pretty-print and escape
       if (
         queryItem.column === "metadata" &&
         queryItem.prompt &&
@@ -498,25 +495,12 @@ const ParentTableSqlGenerator = ({
       ) {
         try {
           const metadataJson = JSON.parse(queryItem.prompt);
-          if (metadataJson.system_prompt) {
-            const prompts = metadataJson.system_prompt
-              .replace(/\|/g, "\n")
-              .split("\n")
-              .map((prompt) => prompt.trim())
-              .filter((prompt) => prompt);
 
-            // Store with newlines instead of pipes
-            metadataJson.system_prompt = prompts.join("\n");
-
-            // ✅ FIXED: Pretty format JSON and escape properly for SQL
-            const prettyJson = JSON.stringify(metadataJson, null, 2);
-            // Convert newlines to \r\n for consistency
-            const formattedJson = prettyJson.replace(/\n/g, "\r\n");
-            // Properly escape single quotes for SQL
-            sanitizedPrompt = formattedJson.replace(/'/g, "''");
-          }
-        } catch (e) {
-          // keep original prompt if JSON parse fails
+          const prettyJson = JSON.stringify(metadataJson, null, 2); // 2-space indent
+          const formattedJson = prettyJson.replace(/\n/g, "\r\n"); // replace newline
+          sanitizedPrompt = formattedJson.replace(/'/g, "''"); // escape single quotes
+        } catch (err) {
+          // fallback to raw if JSON parse fails
         }
       }
 
@@ -525,17 +509,13 @@ const ParentTableSqlGenerator = ({
         const prompts = systemPrompt
           .replace(/\|/g, "\n")
           .split("\n")
-          .map((prompt) => prompt.trim())
-          .filter((prompt) => prompt);
+          .map((p) => p.trim())
+          .filter((p) => p);
 
         systemPrompt = escapeQuotes(prompts.join(" | "));
       }
 
-      if (
-        queryItem.isTablePrompt &&
-        queryItem.children &&
-        queryItem.children.length > 0
-      ) {
+      if (queryItem.isTablePrompt && queryItem.children?.length > 0) {
         const parentValueType = escapeQuotes(queryItem.dataType || "string");
         const parentMandatoryValue = queryItem.isMandatory ? "true" : "false";
 
@@ -569,7 +549,6 @@ const ParentTableSqlGenerator = ({
         const fullPrompt = systemPrompt
           ? `${systemPrompt} | ${sanitizedPrompt} | ${childPrompts}`
           : `${sanitizedPrompt} | ${childPrompts}`;
-
         const fullName = [parentNameValue, childNames]
           .filter(Boolean)
           .join(", ");
@@ -584,7 +563,6 @@ const ParentTableSqlGenerator = ({
 
         sqlQueries.push(tableQuery);
       } else {
-        // non-table prompt
         const valueType = escapeQuotes(queryItem.dataType || "string");
         const mandatoryValue = queryItem.isMandatory ? "true" : "false";
 
