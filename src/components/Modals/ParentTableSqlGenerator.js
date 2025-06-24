@@ -403,6 +403,7 @@ const ParentTableSqlGenerator = ({
     const mergedSystemPrompt = systemPrompt || "";
     console.log("systemPrompt in generateSqlQuery:", mergedSystemPrompt);
 
+    // Merge systemPrompt into items where column = metadata
     const mergedItems = item.map((queryItem) => {
       if (
         queryItem.column === "metadata" &&
@@ -415,7 +416,7 @@ const ParentTableSqlGenerator = ({
           metadataJson.system_prompt = mergedSystemPrompt;
           return {
             ...queryItem,
-            prompt: JSON.stringify(metadataJson),
+            prompt: JSON.stringify(metadataJson), // raw JSON
           };
         } catch (e) {
           return queryItem;
@@ -447,7 +448,6 @@ const ParentTableSqlGenerator = ({
           if (!child.column || child.column.trim() === "") {
             emptyColumns.push(child.column);
           }
-
           if (
             child.column.toLowerCase() !== "metadata" &&
             seenColumns.has(child.column)
@@ -461,11 +461,7 @@ const ParentTableSqlGenerator = ({
     });
 
     if (emptyColumns.length > 0) {
-      setInvalidColumns([
-        `Empty column name(s) found: ${emptyColumns.join(
-          ", "
-        )}. Please ensure all column names are filled in.`,
-      ]);
+      setInvalidColumns([`Empty column name(s) found.`]);
       return;
     }
 
@@ -473,7 +469,7 @@ const ParentTableSqlGenerator = ({
       setInvalidColumns([
         `Duplicate columns found: ${Array.from(duplicateColumns).join(
           ", "
-        )}. All columns should be unique, except for 'metadata'.`,
+        )}. Columns must be unique, except for 'metadata'.`,
       ]);
       return;
     }
@@ -487,11 +483,8 @@ const ParentTableSqlGenerator = ({
       const promptOrder = queryItem.promptOrder || 1;
       const parentNameValue = escapeQuotes(queryItem.name || "");
 
-      if (
-        queryItem.column === "metadata" &&
-        queryItem.prompt &&
-        queryItem.prompt.trim().startsWith("{")
-      ) {
+      // ✅ Handle JSON metadata escaping
+      if (queryItem.column === "metadata" && queryItem.prompt) {
         try {
           const metadataJson = JSON.parse(queryItem.prompt);
 
@@ -501,27 +494,26 @@ const ParentTableSqlGenerator = ({
               .split("\n")
               .map((p) => p.trim())
               .filter((p) => p);
-
             metadataJson.system_prompt = prompts.join("\n");
           }
 
-          const prettyJson = JSON.stringify(metadataJson, null, 2);
-          const formattedJson = prettyJson.replace(/\n/g, "\r\n");
-          sanitizedPrompt = escapeQuotes(formattedJson);
+          const prettyJson = JSON.stringify(metadataJson, null, 2); // Pretty print
+          const newlinesEscaped = prettyJson.replace(/\n/g, "\\r\\n"); // Escape newlines
+          sanitizedPrompt = newlinesEscaped.replace(/"/g, '\\"'); // Escape double quotes
         } catch (err) {
-          // fallback to original
+          console.error("Error parsing metadata JSON:", err);
         }
       }
 
-      let systemPrompt = formData.systemPrompt || queryItem.systemPrompt || "";
-      if (systemPrompt) {
-        const prompts = systemPrompt
+      let systemPromptVal =
+        formData.systemPrompt || queryItem.systemPrompt || "";
+      if (systemPromptVal) {
+        const prompts = systemPromptVal
           .replace(/\|/g, "\n")
           .split("\n")
           .map((p) => p.trim())
           .filter((p) => p);
-
-        systemPrompt = escapeQuotes(prompts.join(" | "));
+        systemPromptVal = escapeQuotes(prompts.join(" | "));
       }
 
       if (queryItem.isTablePrompt && queryItem.children?.length > 0) {
@@ -544,7 +536,12 @@ const ParentTableSqlGenerator = ({
           .map((child) => escapeQuotes(child.name || ""))
           .join(", ");
 
-        const combinedPromptOrders = `${promptOrder}`;
+        const combinedPrompt = systemPromptVal
+          ? `${systemPromptVal} | ${sanitizedPrompt} | ${childPrompts}`
+          : `${sanitizedPrompt} | ${childPrompts}`;
+        const fullName = [parentNameValue, childNames]
+          .filter(Boolean)
+          .join(", ");
         const combinedValueTypes = [parentValueType, childValueTypes]
           .filter(Boolean)
           .join(",");
@@ -555,29 +552,20 @@ const ParentTableSqlGenerator = ({
           .filter(Boolean)
           .join(",");
 
-        const fullPrompt = systemPrompt
-          ? `${systemPrompt} | ${sanitizedPrompt} | ${childPrompts}`
-          : `${sanitizedPrompt} | ${childPrompts}`;
-        const fullName = [parentNameValue, childNames]
-          .filter(Boolean)
-          .join(", ");
-
         const tableQuery = `INSERT INTO llm_parser_prompt (
           id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order, name
         ) VALUES (
-          NULL, '${fullPrompt}', '${sanitizedColumn}, ${childColumns}', '${columnType}', '${escapeQuotes(
+          NULL, '${combinedPrompt}', '${sanitizedColumn}, ${childColumns}', 'table', '${escapeQuotes(
           formData.parser_id
-        )}', NOW(), NOW(), '${combinedValueTypes}', '${combinedMandatoryValues}', '${combinedPromptOrders}', '${fullName}'
+        )}', NOW(), NOW(), '${combinedValueTypes}', '${combinedMandatoryValues}', ${promptOrder}, '${fullName}'
         );`;
-
         sqlQueries.push(tableQuery);
       } else {
         const valueType = escapeQuotes(queryItem.dataType || "string");
         const mandatoryValue = queryItem.isMandatory ? "true" : "false";
-
         const fullPrompt =
-          systemPrompt && queryItem.column !== "metadata"
-            ? `${systemPrompt} | ${sanitizedPrompt}`
+          systemPromptVal && queryItem.column !== "metadata"
+            ? `${systemPromptVal} | ${sanitizedPrompt}`
             : sanitizedPrompt;
 
         const query = `INSERT INTO llm_parser_prompt (
@@ -587,16 +575,13 @@ const ParentTableSqlGenerator = ({
           formData.parser_id
         )}', NOW(), NOW(), '${valueType}', '${mandatoryValue}', ${promptOrder}, '${parentNameValue}'
         );`;
-
         sqlQueries.push(query);
       }
     };
 
-    mergedItems.forEach((queryItem) => {
-      generateQueryForItem(queryItem);
-    });
+    mergedItems.forEach((queryItem) => generateQueryForItem(queryItem));
+    const combinedSqlQueries = sqlQueries.join("\n\n");
 
-    const combinedSqlQueries = sqlQueries.join("\n");
     setGeneratedQuery(combinedSqlQueries);
     setShowForm(false);
   };
