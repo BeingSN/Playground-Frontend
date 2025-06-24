@@ -487,7 +487,6 @@ const ParentTableSqlGenerator = ({
       const promptOrder = queryItem.promptOrder || 1;
       const parentNameValue = escapeQuotes(queryItem.name || "");
 
-      // ✅ Fix: Metadata prompt JSON pretty-print and escape
       if (
         queryItem.column === "metadata" &&
         queryItem.prompt &&
@@ -496,11 +495,21 @@ const ParentTableSqlGenerator = ({
         try {
           const metadataJson = JSON.parse(queryItem.prompt);
 
-          const prettyJson = JSON.stringify(metadataJson, null, 2); // 2-space indent
-          const formattedJson = prettyJson.replace(/\n/g, "\r\n"); // replace newline
-          sanitizedPrompt = formattedJson.replace(/'/g, "''"); // escape single quotes
+          if (metadataJson.system_prompt) {
+            const prompts = metadataJson.system_prompt
+              .replace(/\|/g, "\n")
+              .split("\n")
+              .map((p) => p.trim())
+              .filter((p) => p);
+
+            metadataJson.system_prompt = prompts.join("\n");
+          }
+
+          const prettyJson = JSON.stringify(metadataJson, null, 2);
+          const formattedJson = prettyJson.replace(/\n/g, "\r\n");
+          sanitizedPrompt = escapeQuotes(formattedJson);
         } catch (err) {
-          // fallback to raw if JSON parse fails
+          // fallback to original
         }
       }
 
