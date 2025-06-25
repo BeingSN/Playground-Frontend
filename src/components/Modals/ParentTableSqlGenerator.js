@@ -387,6 +387,204 @@ const ParentTableSqlGenerator = ({
   //   setShowForm(false);
   // };
 
+  // const generateSqlQuery = (e) => {
+  //   e.preventDefault();
+
+  //   if (!formData.parser_id) {
+  //     setErrors({ parser_id: "Parser ID is required." });
+  //     return;
+  //   }
+
+  //   if (!item || !Array.isArray(item) || item.length === 0) {
+  //     setGeneratedQuery("No valid data available.");
+  //     return;
+  //   }
+
+  //   const mergedSystemPrompt = systemPrompt || "";
+  //   console.log("systemPrompt in generateSqlQuery:", mergedSystemPrompt);
+
+  //   // Merge systemPrompt into items where column = metadata
+  //   const mergedItems = item.map((queryItem) => {
+  //     if (
+  //       queryItem.column === "metadata" &&
+  //       queryItem.prompt &&
+  //       queryItem.prompt.trim().startsWith("{") &&
+  //       mergedSystemPrompt.trim()
+  //     ) {
+  //       try {
+  //         const metadataJson = JSON.parse(queryItem.prompt);
+  //         metadataJson.system_prompt = mergedSystemPrompt;
+  //         return {
+  //           ...queryItem,
+  //           prompt: JSON.stringify(metadataJson), // raw JSON
+  //         };
+  //       } catch (e) {
+  //         return queryItem;
+  //       }
+  //     }
+  //     return queryItem;
+  //   });
+
+  //   const seenColumns = new Set();
+  //   const duplicateColumns = new Set();
+  //   const emptyColumns = [];
+
+  //   mergedItems.forEach((queryItem) => {
+  //     if (!queryItem.column || queryItem.column.trim() === "") {
+  //       emptyColumns.push(queryItem.column);
+  //     }
+
+  //     if (
+  //       queryItem.column.toLowerCase() !== "metadata" &&
+  //       seenColumns.has(queryItem.column)
+  //     ) {
+  //       duplicateColumns.add(queryItem.column);
+  //     } else {
+  //       seenColumns.add(queryItem.column);
+  //     }
+
+  //     if (queryItem.isTablePrompt && queryItem.children) {
+  //       queryItem.children.forEach((child) => {
+  //         if (!child.column || child.column.trim() === "") {
+  //           emptyColumns.push(child.column);
+  //         }
+  //         if (
+  //           child.column.toLowerCase() !== "metadata" &&
+  //           seenColumns.has(child.column)
+  //         ) {
+  //           duplicateColumns.add(child.column);
+  //         } else {
+  //           seenColumns.add(child.column);
+  //         }
+  //       });
+  //     }
+  //   });
+
+  //   if (emptyColumns.length > 0) {
+  //     setInvalidColumns([`Empty column name(s) found.`]);
+  //     return;
+  //   }
+
+  //   if (duplicateColumns.size > 0) {
+  //     setInvalidColumns([
+  //       `Duplicate columns found: ${Array.from(duplicateColumns).join(
+  //         ", "
+  //       )}. Columns must be unique, except for 'metadata'.`,
+  //     ]);
+  //     return;
+  //   }
+
+  //   let sqlQueries = [];
+
+  //   const generateQueryForItem = (queryItem) => {
+  //     let sanitizedPrompt = escapeQuotes(queryItem.prompt);
+  //     const sanitizedColumn = sanitizeColumnName(queryItem.column);
+  //     const columnType = queryItem.isTablePrompt ? "table" : "common";
+  //     const promptOrder = queryItem.promptOrder || 1;
+  //     const parentNameValue = escapeQuotes(queryItem.name || "");
+
+  //     // ✅ Handle JSON metadata escaping
+  //     if (queryItem.column === "metadata" && queryItem.prompt) {
+  //       try {
+  //         const metadataJson = JSON.parse(queryItem.prompt);
+
+  //         if (metadataJson.system_prompt) {
+  //           const prompts = metadataJson.system_prompt
+  //             .replace(/\|/g, "\n")
+  //             .split("\n")
+  //             .map((p) => p.trim())
+  //             .filter((p) => p);
+  //           metadataJson.system_prompt = prompts.join("\n");
+  //         }
+
+  //         const prettyJson = JSON.stringify(metadataJson, null, 2); // Pretty print
+  //         const newlinesEscaped = prettyJson.replace(/\n/g, "\\r\\n"); // Escape newlines
+  //         sanitizedPrompt = newlinesEscaped.replace(/"/g, '\\"'); // Escape double quotes
+  //       } catch (err) {
+  //         console.error("Error parsing metadata JSON:", err);
+  //       }
+  //     }
+
+  //     let systemPromptVal =
+  //       formData.systemPrompt || queryItem.systemPrompt || "";
+  //     if (systemPromptVal) {
+  //       const prompts = systemPromptVal
+  //         .replace(/\|/g, "\n")
+  //         .split("\n")
+  //         .map((p) => p.trim())
+  //         .filter((p) => p);
+  //       systemPromptVal = escapeQuotes(prompts.join(" | "));
+  //     }
+
+  //     if (queryItem.isTablePrompt && queryItem.children?.length > 0) {
+  //       const parentValueType = escapeQuotes(queryItem.dataType || "string");
+  //       const parentMandatoryValue = queryItem.isMandatory ? "true" : "false";
+
+  //       const childPrompts = queryItem.children
+  //         .map((child) => escapeQuotes(child.prompt))
+  //         .join(" | ");
+  //       const childColumns = queryItem.children
+  //         .map((child) => sanitizeColumnName(child.column))
+  //         .join(", ");
+  //       const childValueTypes = queryItem.children
+  //         .map((child) => escapeQuotes(child.dataType || "string"))
+  //         .join(",");
+  //       const childMandatoryValues = queryItem.children
+  //         .map((child) => (child.isMandatory ? "true" : "false"))
+  //         .join(",");
+  //       const childNames = queryItem.children
+  //         .map((child) => escapeQuotes(child.name || ""))
+  //         .join(", ");
+
+  //       const combinedPrompt = systemPromptVal
+  //         ? `${systemPromptVal} | ${sanitizedPrompt} | ${childPrompts}`
+  //         : `${sanitizedPrompt} | ${childPrompts}`;
+  //       const fullName = [parentNameValue, childNames]
+  //         .filter(Boolean)
+  //         .join(", ");
+  //       const combinedValueTypes = [parentValueType, childValueTypes]
+  //         .filter(Boolean)
+  //         .join(",");
+  //       const combinedMandatoryValues = [
+  //         parentMandatoryValue,
+  //         childMandatoryValues,
+  //       ]
+  //         .filter(Boolean)
+  //         .join(",");
+
+  //       const tableQuery = `INSERT INTO llm_parser_prompt (
+  //         id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order, name
+  //       ) VALUES (
+  //         NULL, '${combinedPrompt}', '${sanitizedColumn}, ${childColumns}', 'table', '${escapeQuotes(
+  //         formData.parser_id
+  //       )}', NOW(), NOW(), '${combinedValueTypes}', '${combinedMandatoryValues}', ${promptOrder}, '${fullName}'
+  //       );`;
+  //       sqlQueries.push(tableQuery);
+  //     } else {
+  //       const valueType = escapeQuotes(queryItem.dataType || "string");
+  //       const mandatoryValue = queryItem.isMandatory ? "true" : "false";
+  //       const fullPrompt =
+  //         systemPromptVal && queryItem.column !== "metadata"
+  //           ? `${systemPromptVal} | ${sanitizedPrompt}`
+  //           : sanitizedPrompt;
+
+  //       const query = `INSERT INTO llm_parser_prompt (
+  //         id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order, name
+  //       ) VALUES (
+  //         NULL, '${fullPrompt}', '${sanitizedColumn}', '${columnType}', '${escapeQuotes(
+  //         formData.parser_id
+  //       )}', NOW(), NOW(), '${valueType}', '${mandatoryValue}', ${promptOrder}, '${parentNameValue}'
+  //       );`;
+  //       sqlQueries.push(query);
+  //     }
+  //   };
+
+  //   mergedItems.forEach((queryItem) => generateQueryForItem(queryItem));
+  //   const combinedSqlQueries = sqlQueries.join("\n\n");
+
+  //   setGeneratedQuery(combinedSqlQueries);
+  //   setShowForm(false);
+  // };
   const generateSqlQuery = (e) => {
     e.preventDefault();
 
@@ -403,7 +601,6 @@ const ParentTableSqlGenerator = ({
     const mergedSystemPrompt = systemPrompt || "";
     console.log("systemPrompt in generateSqlQuery:", mergedSystemPrompt);
 
-    // Merge systemPrompt into items where column = metadata
     const mergedItems = item.map((queryItem) => {
       if (
         queryItem.column === "metadata" &&
@@ -414,10 +611,7 @@ const ParentTableSqlGenerator = ({
         try {
           const metadataJson = JSON.parse(queryItem.prompt);
           metadataJson.system_prompt = mergedSystemPrompt;
-          return {
-            ...queryItem,
-            prompt: JSON.stringify(metadataJson), // raw JSON
-          };
+          return { ...queryItem, prompt: JSON.stringify(metadataJson) };
         } catch (e) {
           return queryItem;
         }
@@ -433,7 +627,6 @@ const ParentTableSqlGenerator = ({
       if (!queryItem.column || queryItem.column.trim() === "") {
         emptyColumns.push(queryItem.column);
       }
-
       if (
         queryItem.column.toLowerCase() !== "metadata" &&
         seenColumns.has(queryItem.column)
@@ -442,7 +635,6 @@ const ParentTableSqlGenerator = ({
       } else {
         seenColumns.add(queryItem.column);
       }
-
       if (queryItem.isTablePrompt && queryItem.children) {
         queryItem.children.forEach((child) => {
           if (!child.column || child.column.trim() === "") {
@@ -467,9 +659,7 @@ const ParentTableSqlGenerator = ({
 
     if (duplicateColumns.size > 0) {
       setInvalidColumns([
-        `Duplicate columns found: ${Array.from(duplicateColumns).join(
-          ", "
-        )}. Columns must be unique, except for 'metadata'.`,
+        `Duplicate columns found: ${Array.from(duplicateColumns).join(", ")}.`,
       ]);
       return;
     }
@@ -483,23 +673,21 @@ const ParentTableSqlGenerator = ({
       const promptOrder = queryItem.promptOrder || 1;
       const parentNameValue = escapeQuotes(queryItem.name || "");
 
-      // ✅ Handle JSON metadata escaping
+      // ✅ SPECIAL HANDLING FOR METADATA
       if (queryItem.column === "metadata" && queryItem.prompt) {
         try {
           const metadataJson = JSON.parse(queryItem.prompt);
 
           if (metadataJson.system_prompt) {
-            const prompts = metadataJson.system_prompt
-              .replace(/\|/g, "\n")
-              .split("\n")
-              .map((p) => p.trim())
-              .filter((p) => p);
-            metadataJson.system_prompt = prompts.join("\n");
+            // Escape newlines properly
+            metadataJson.system_prompt = metadataJson.system_prompt.replace(
+              /\n/g,
+              "\\\\n"
+            );
           }
 
-          const prettyJson = JSON.stringify(metadataJson, null, 2); // Pretty print
-          const newlinesEscaped = prettyJson.replace(/\n/g, "\\r\\n"); // Escape newlines
-          sanitizedPrompt = newlinesEscaped.replace(/"/g, '\\"'); // Escape double quotes
+          const prettyJson = JSON.stringify(metadataJson, null, 2); // Pretty-print
+          sanitizedPrompt = prettyJson.replace(/"/g, '\\"'); // Escape all double quotes
         } catch (err) {
           console.error("Error parsing metadata JSON:", err);
         }
@@ -519,7 +707,6 @@ const ParentTableSqlGenerator = ({
       if (queryItem.isTablePrompt && queryItem.children?.length > 0) {
         const parentValueType = escapeQuotes(queryItem.dataType || "string");
         const parentMandatoryValue = queryItem.isMandatory ? "true" : "false";
-
         const childPrompts = queryItem.children
           .map((child) => escapeQuotes(child.prompt))
           .join(" | ");
@@ -542,24 +729,19 @@ const ParentTableSqlGenerator = ({
         const fullName = [parentNameValue, childNames]
           .filter(Boolean)
           .join(", ");
-        const combinedValueTypes = [parentValueType, childValueTypes]
-          .filter(Boolean)
-          .join(",");
+        const combinedValueTypes = [parentValueType, childValueTypes].join(",");
         const combinedMandatoryValues = [
           parentMandatoryValue,
           childMandatoryValues,
-        ]
-          .filter(Boolean)
-          .join(",");
+        ].join(",");
 
-        const tableQuery = `INSERT INTO llm_parser_prompt (
+        sqlQueries.push(`INSERT INTO llm_parser_prompt (
           id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order, name
         ) VALUES (
           NULL, '${combinedPrompt}', '${sanitizedColumn}, ${childColumns}', 'table', '${escapeQuotes(
           formData.parser_id
         )}', NOW(), NOW(), '${combinedValueTypes}', '${combinedMandatoryValues}', ${promptOrder}, '${fullName}'
-        );`;
-        sqlQueries.push(tableQuery);
+        );`);
       } else {
         const valueType = escapeQuotes(queryItem.dataType || "string");
         const mandatoryValue = queryItem.isMandatory ? "true" : "false";
@@ -568,21 +750,18 @@ const ParentTableSqlGenerator = ({
             ? `${systemPromptVal} | ${sanitizedPrompt}`
             : sanitizedPrompt;
 
-        const query = `INSERT INTO llm_parser_prompt (
+        sqlQueries.push(`INSERT INTO llm_parser_prompt (
           id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order, name
         ) VALUES (
           NULL, '${fullPrompt}', '${sanitizedColumn}', '${columnType}', '${escapeQuotes(
           formData.parser_id
         )}', NOW(), NOW(), '${valueType}', '${mandatoryValue}', ${promptOrder}, '${parentNameValue}'
-        );`;
-        sqlQueries.push(query);
+        );`);
       }
     };
 
     mergedItems.forEach((queryItem) => generateQueryForItem(queryItem));
-    const combinedSqlQueries = sqlQueries.join("\n\n");
-
-    setGeneratedQuery(combinedSqlQueries);
+    setGeneratedQuery(sqlQueries.join("\n\n"));
     setShowForm(false);
   };
 
