@@ -32,7 +32,7 @@ const ParentTableSqlGenerator = ({
       return updatedFormData;
     });
   };
-
+  // eslint-disable-next-line
   const escapeQuotes = (str) => {
     return str
       .trim() // Remove leading and trailing spaces
@@ -43,7 +43,7 @@ const ParentTableSqlGenerator = ({
       .replace(/"/g, '\\"')
       .replace(/\0/g, "\\0");
   };
-
+  // eslint-disable-next-line
   const sanitizeColumnName = (column) => {
     return column
       .trim()
