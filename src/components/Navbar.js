@@ -71,7 +71,7 @@ const Navbar = () => {
   };
 
   return (
-    <nav className="bg-brand text-black p-4 shadow-md ">
+    <nav className="bg-[#f4f4f4] text-black p-4 shadow-md ">
       <div className="flex items-center w-full">
         {/* Left (flex-1): Title */}
         <div className="flex-1 flex items-center pl-2">

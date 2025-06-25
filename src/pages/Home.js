@@ -391,7 +391,7 @@ const Home = () => {
                 }}
               />
 
-              <div className="flex-1 overflow-hidden flex flex-col p-6 pt-7">
+              <div className="flex-1 overflow-hidden flex flex-col">
                 <h3 className="text-md font-semibold mb-2">PDF Preview</h3>
 
                 {allPrimaryFiles && allPrimaryFiles.length > 0 && (
@@ -399,7 +399,7 @@ const Home = () => {
                     <div className="text-xs text-gray-600 mb-2">
                       Uploaded Files ({allPrimaryFiles.length})
                     </div>
-                    <div className="flex gap-2 overflow-x-auto pb-2">
+                    <div className="flex gap-2 overflow-x-auto">
                       {allPrimaryFiles.map((file, index) => (
                         <div
                           key={index}
@@ -411,7 +411,6 @@ const Home = () => {
                           onClick={() => handleThumbnailClick(file)}
                           title={file.name}
                         >
-                          {/** 🔽 NEW: compute isImage **inside** the map */}
                           {(() => {
                             const isImage =
                               file.type.startsWith("image/") ||
@@ -441,10 +440,17 @@ const Home = () => {
                     </div>
                   </div>
                 )}
+
                 {previewUrl ? (
                   <>
-                    <div className="text-sm mb-2 truncate">
-                      📄 {previewFileName}
+                    {/* ✅ Fixed File Name Display */}
+                    <div className="text-sm mb-2 w-full">
+                      <div
+                        className="truncate max-w-full text-gray-800"
+                        title={previewFileName}
+                      >
+                        📄 {previewFileName}
+                      </div>
                     </div>
 
                     {previewFile?.type.includes("image") ? (
