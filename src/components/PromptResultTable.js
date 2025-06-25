@@ -3086,7 +3086,7 @@ const PromptResultTable = () => {
               <div>
                 <textarea
                   className="border w-full h-32 border-gray-400 rounded p-4 resize-none"
-                  placeholder={`- Dates should be parsed in MM/DD/YYYY format\n- When numbers are in parentheses (e.g., (100)), they should be considered negative values`}
+                  placeholder={`Dates should be parsed in MM/DD/YYYY format\nWhen numbers are in parentheses (e.g., (100)), they should be considered negative values`}
                   value={systemPrompt}
                   onChange={(e) => setSystemPrompt(e.target.value)}
                 />
