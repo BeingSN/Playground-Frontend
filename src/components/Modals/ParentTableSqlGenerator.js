@@ -702,8 +702,13 @@ const ParentTableSqlGenerator = ({
             );
           }
 
-          // Stringify and escape for SQL
-          sanitizedPrompt = JSON.stringify(metadataJson).replace(/'/g, "\\'");
+          // Stringify with proper formatting and escape for SQL
+          sanitizedPrompt = JSON.stringify(metadataJson, null, 2)
+            .replace(/\n\s*/g, "  ") // Replace newlines and indentation with double spaces
+            .replace(/^{\s*/, "{") // Remove spaces after opening brace
+            .replace(/\s*}$/, "}") // Remove spaces before closing brace
+            .replace(/"/g, '\\"') // Escape double quotes
+            .replace(/'/g, "\\'"); // Escape single quotes
 
           queryItem.name = "metadata"; // force column's name
         } catch (err) {
