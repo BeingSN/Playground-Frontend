@@ -16,7 +16,7 @@ const CustomUrl = ({
       {isCustomUrlModal && (
         <>
           {/* Backdrop with blur effect */}
-          <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-40" />
+          <div className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm  z-40" />
 
           {/* Modal container */}
           <div
@@ -79,7 +79,7 @@ const CustomUrl = ({
               </div>
 
               {/* Buttons */}
-              <div className="flex justify-end gap-4 pt-4 border-t">
+              <div className="flex justify-between gap-4 pt-4 border-t">
                 <button
                   onClick={closeCustomModal}
                   className="px-5 py-2 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-100 transition font-medium"
@@ -91,7 +91,7 @@ const CustomUrl = ({
                     console.log("Saved base URL:", baseUrl);
                     closeCustomModal();
                   }}
-                  className="px-6 py-2 rounded-lg bg-gradient-to-r from-blue-600 to-teal-500 text-white hover:from-blue-700 hover:to-teal-600 transition font-semibold"
+                  className={`min-w-[120px] px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 shadow-sm ${"bg-indigo-600 hover:bg-indigo-700 text-white hover:shadow-md"}`}
                 >
                   Save
                 </button>
