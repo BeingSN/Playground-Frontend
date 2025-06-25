@@ -818,7 +818,7 @@ const ParentTableSqlGenerator = ({
 
   return (
     <div
-      className="fixed inset-0 bg-gray-500 bg-opacity-75 flex justify-center items-center z-50"
+      className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm  flex justify-center items-center z-50"
       onClick={closeModal}
     >
       <div
