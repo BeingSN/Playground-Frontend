@@ -515,7 +515,7 @@ const Home = () => {
           )}
 
           {/* Main Area - 🔧 MODIFIED: Better flex behavior */}
-          <div className="flex-1 min-w-0 bg-[#f9f9f6] text-black p-4 lg:p-6 mt-3 rounded-md shadow-lg overflow-y-auto">
+          <div className="flex-1 min-w-0 bg-white text-black p-4 lg:p-6 mt-3 rounded-md shadow-lg overflow-y-auto border-l border-[#e0e0e0] flex-shrink-0">
             {activeTab === "Vendor Identifier" && (
               <>
                 <UploadFile />
