@@ -1,4 +1,5 @@
 import React, { createContext, useState } from "react";
+import { generateUUID } from "../helpers";
 
 // Create a context
 export const GlobalStateContext = createContext();
@@ -8,14 +9,42 @@ export const GlobalStateProvider = ({ children }) => {
   const [freeFormtraceIdsResponse, setFreeFormTraceIdsResponse] = useState([]);
 
   const [secondaryFiles, setSecondaryFiles] = useState([]);
-  const [activeTabName, setActiveTabName] = useState("Vendor's Name");
+  const [activeTabName, setActiveTabName] = useState("Vendor Identifier");
+  const [selectedSubTab, setSelectedSubTab] = useState("Schema");
+  const [allPrimaryFiles, setAllPrimaryFiles] = useState([]);
+  const [selectedFileForPreview, setselectedFileForPreview] = useState(null);
+  const [compareTabLoading, setCompareTabLoading] = useState(false);
+  const [
+    playgroundCompareTraceIdsResponse,
+    setplaygroundCompareTraceIdsResponse,
+  ] = useState([]);
+  const [selectedService, setSelectedService] = useState(
+    "vision_quest;minicmp2_6"
+  );
+  const [systemPrompt, setSystemPrompt] = useState("");
+  const [files, setFiles] = useState([]);
 
   const [baseUrl, setBaseUrl] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [isCustomUrlModal, setIsCustomUrlModal] = useState(false);
-  const [selectedService, setSelectedService] = useState(
-    "vision_quest;minicmp2_6"
-  );
+  const [parsedItems, setParsedItems] = useState([]);
+
+  const [items, setItems] = useState([
+    {
+      prompt: "",
+      column: "",
+      name: "",
+      isMandatory: null, // New field for mandatory/optional (true=mandatory, false=optional, null=unselected)
+      result: "",
+      showIcon: false,
+      isTablePrompt: false,
+      children: [],
+      promptOrder: 1, // Add promptOrder field
+      isRequired: null, // Updated field name (was isMandatory)
+      dataType: "string",
+      id: generateUUID(),
+    },
+  ]);
 
   const addSecondaryFiles = (newFiles) => {
     setSecondaryFiles((prev) => [...prev, ...newFiles]);
@@ -49,8 +78,26 @@ export const GlobalStateProvider = ({ children }) => {
         closeCustomModal,
         apiKey,
         setApiKey,
+        selectedSubTab,
+        setSelectedSubTab,
+        selectedFileForPreview,
+        setselectedFileForPreview,
+        allPrimaryFiles,
+        setAllPrimaryFiles,
+        playgroundCompareTraceIdsResponse,
+        setplaygroundCompareTraceIdsResponse,
         selectedService,
         setSelectedService,
+        systemPrompt,
+        setSystemPrompt,
+        compareTabLoading,
+        setCompareTabLoading,
+        files,
+        setFiles,
+        items,
+        setItems,
+        parsedItems,
+        setParsedItems,
       }}
     >
       {children}

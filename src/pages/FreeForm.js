@@ -12,8 +12,14 @@ const FreeForm = () => {
   const [loading, setLoading] = useState(false);
   console.log(loading, setLoading);
 
-  const { freeFormtraceIdsResponse, setFreeFormTraceIdsResponse, baseUrl } =
-    useContext(GlobalStateContext);
+  const {
+    freeFormtraceIdsResponse,
+    setFreeFormTraceIdsResponse,
+    baseUrl,
+    activeTabName,
+    selectedSubTab,
+    selectedFileForPreview,
+  } = useContext(GlobalStateContext);
 
   console.log("freeForm data", freeFormtraceIdsResponse);
 
@@ -85,40 +91,59 @@ const FreeForm = () => {
 
   return (
     <>
-      {Object.entries(freeFormtraceIdsResponse).map(
-        (
-          [
-            traceId,
-            {
-              status,
-              step,
-              value,
-              files,
-              request_response,
-              request_response_md5,
-              estimated_time,
-            },
-          ],
-          index
-        ) => {
-          return (
-            <FreeFormMainPromptResult
-              key={traceId}
-              traceId={traceId}
-              status={status}
-              step={step}
-              value={value}
-              file={files}
-              fulfilledData={request_response} // Pass the fulfilled data
-              md5Hash={request_response_md5} // Pass the MD5 hash
-              data={freeFormtraceIdsResponse}
-              index={index} // Pass the index as a prop
-              setFreeFormTraceIdsResponse={setFreeFormTraceIdsResponse}
-              estimated_time={estimated_time}
-            />
+      {activeTabName === "Free Form" &&
+        selectedSubTab === "Compare" &&
+        (() => {
+          if (!selectedFileForPreview?.name) return null;
+
+          const filteredTraces = Object.entries(
+            freeFormtraceIdsResponse
+          ).filter(([traceId, traceData]) => {
+            const traceFiles = Array.isArray(traceData?.files)
+              ? traceData.files
+              : [];
+            return traceFiles.includes(selectedFileForPreview.name);
+          });
+
+          return filteredTraces.map(
+            (
+              [
+                traceId,
+                {
+                  status,
+                  step,
+                  value,
+                  files,
+                  request_response,
+                  request_response_md5,
+                  estimated_time,
+                },
+              ],
+              filteredIndex
+            ) => {
+              // Calculate the correct original index for the traceId
+              const allKeys = Object.keys(freeFormtraceIdsResponse);
+              const originalIndex = allKeys.indexOf(traceId);
+
+              return (
+                <FreeFormMainPromptResult
+                  key={traceId}
+                  traceId={traceId}
+                  status={status}
+                  step={step}
+                  value={value}
+                  file={files}
+                  fulfilledData={request_response}
+                  md5Hash={request_response_md5}
+                  data={freeFormtraceIdsResponse}
+                  index={originalIndex} // Pass the correct original index
+                  setFreeFormTraceIdsResponse={setFreeFormTraceIdsResponse}
+                  estimated_time={estimated_time}
+                />
+              );
+            }
           );
-        }
-      )}
+        })()}
     </>
   );
 };
