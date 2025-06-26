@@ -41,31 +41,42 @@ const ParserPopUp = ({
   return (
     <>
       {parserIdModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded-lg shadow-lg max-w-lg w-full">
-            <h3 className="text-xl font-semibold mb-4">Enter Parser ID</h3>
+        <div className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm flex items-center justify-center z-50 px-4">
+          <div className="bg-white p-6 rounded-xl shadow-2xl max-w-md w-full relative">
+            <h3 className="text-md font-semibold mb-6 text-center text-black">
+              Enter Parser ID
+            </h3>
             <form onSubmit={handleSubmit}>
-              <label className="block mb-2 text-gray-700">Parser ID:</label>
-              <input
-                type="number"
-                value={parserId}
-                onChange={(e) => setParserId(e.target.value)}
-                className="w-full p-2 border border-gray-300 rounded-md"
-                placeholder="Enter parser ID"
-                disabled={isSubmitting}
-              />
-              <div className="mt-4 flex justify-between">
+              <div className="mb-4">
+                <label
+                  htmlFor="parserId"
+                  className="block mb-2 text-sm font-medium text-gray-700"
+                >
+                  Parser ID:
+                </label>
+                <input
+                  id="parserId"
+                  type="number"
+                  value={parserId}
+                  onChange={(e) => setParserId(e.target.value)}
+                  className="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="Enter Parser ID"
+                  disabled={isSubmitting}
+                />
+              </div>
+
+              <div className="flex justify-between gap-4 mt-6">
                 <button
                   type="button"
                   onClick={() => setParserIdModal(false)}
-                  className="bg-gray-500 text-white px-4 py-2 rounded-md"
+                  className="w-full bg-gray-500 text-white py-2 px-4 rounded-md hover:bg-gray-600 transition"
                   disabled={isSubmitting}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="bg-blue-500 text-white px-4 py-2 rounded-md"
+                  className="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
                   disabled={isSubmitting}
                 >
                   {isSubmitting ? "Processing..." : "Create Prompts"}

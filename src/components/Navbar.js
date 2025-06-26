@@ -71,32 +71,28 @@ const Navbar = () => {
   };
 
   return (
-    <nav className="bg-brand text-black p-4 shadow-md">
-      <div className="container mx-auto flex justify-between items-center">
-        {/* Left section with title and logo */}
-        <div className="flex items-center space-x-4">
-          {/* Playground 2.0 Text */}
-          <h1 className="text-xl font-semibold">Playground 2.0</h1>
-
-          {/* Bee Logo */}
-          <div className="bee-logo">
-            <Link to="#">
-              <img
-                src={logo}
-                alt="bee logo"
-                className="h-12 w-12 bg-transparent"
-              />
-            </Link>
-          </div>
+    <nav className="bg-[#f4f4f4] text-black p-4 shadow-md ">
+      <div className="flex items-center w-full">
+        {/* Left (flex-1): Title */}
+        <div className="flex-1 flex items-center pl-2">
+          <h1 className="text-xl font-semibold tracking-tight text-gray-900">
+            Playground 2.0
+          </h1>
         </div>
 
-        {/* Right section with icons (Settings, Notifications, User Avatar) */}
-        <div className="flex items-center space-x-6">
-          {/* Settings Icon - Only visible on large screens and above */}
-          <div className="cursor-pointer hover:text-blue-500  lg:block">
+        {/* Center (auto): Logo */}
+        <div>
+          <Link to="#">
+            <img src={logo} alt="bee logo" className="h-12 w-12" />
+          </Link>
+        </div>
+
+        {/* Right (flex-1): Icons, justified to end */}
+        <div className="flex-1 flex justify-end items-center space-x-6">
+          <div className="cursor-pointer hover:text-blue-500 lg:block">
             <FiSettings size={24} onClick={() => setIsCustomUrlModal(true)} />
           </div>
-          {isCustomUrlModal ? (
+          {isCustomUrlModal && (
             <CustomUrl
               baseUrl={baseUrl}
               setBaseUrl={setBaseUrl}
@@ -104,13 +100,10 @@ const Navbar = () => {
               isCustomUrlModal={isCustomUrlModal}
               closeCustomModal={closeCustomModal}
             />
-          ) : null}
-          {/* Notifications Icon - Only visible on large screens and above */}
+          )}
           <div className="cursor-pointer hover:text-blue-500 hidden lg:block">
             <FiBell size={24} />
           </div>
-
-          {/* User Avatar */}
           <div
             className="cursor-pointer hover:text-blue-500 relative"
             onClick={handleAvatarClick}
