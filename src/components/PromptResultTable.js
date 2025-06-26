@@ -3166,12 +3166,12 @@ const PromptResultTable = () => {
                     <thead>
                       <tr className="bg-gray-200">
                         <th className="w-10 hidden md:table-cell"></th>
-                        <th className="p-2 md:p-4">Name</th>
-                        <th className="p-2 md:p-4">Prompt</th>
-                        <th className="p-2 md:p-4">DB Column</th>
-                        <th className="p-2 md:p-4">Data Type</th>
-                        <th className="p-2 md:p-4">Mandatory</th>
-                        <th className="p-2 md:p-4">Prompt Order</th>
+                        <th className="p-2 md:p-4 w-32">Name</th>
+                        <th className="p-2 md:p-4 w-96">Prompt</th>
+                        <th className="p-2 md:p-4 w-32">DB Column</th>
+                        <th className="p-2 md:p-4 w-28">Data Type</th>
+                        <th className="p-2 md:p-4 w-20">Mandatory</th>
+                        <th className="p-2 md:p-4 w-24">Prompt Order</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -3248,7 +3248,7 @@ const PromptResultTable = () => {
                                           e.target.value
                                         )
                                       }
-                                      className="border border-gray-300 p-2 w-full rounded text-sm md:text-base flex-1"
+                                      className="border border-gray-300 p-2 w-full min-w-80 rounded text-sm md:text-base flex-1"
                                       placeholder={
                                         item.isTablePrompt
                                           ? "Enter Table Prompt"
@@ -3293,24 +3293,19 @@ const PromptResultTable = () => {
                                   />
                                 </td>
                                 <td className="px-2 md:px-4 py-2 md:py-3 align-top">
-                                  <div className="flex items-center">
-                                    <label className="inline-flex items-center">
-                                      <input
-                                        type="checkbox"
-                                        checked={item.isMandatory === true}
-                                        onChange={(e) =>
-                                          handleInputChange(
-                                            index,
-                                            "isMandatory",
-                                            e.target.checked
-                                          )
-                                        }
-                                        className="form-checkbox h-4 w-4 text-blue-600"
-                                      />
-                                      <span className="ml-2 text-sm text-gray-700">
-                                        Mandatory
-                                      </span>
-                                    </label>
+                                  <div className="flex items-center justify-center">
+                                    <input
+                                      type="checkbox"
+                                      checked={item.isMandatory === true}
+                                      onChange={(e) =>
+                                        handleInputChange(
+                                          index,
+                                          "isMandatory",
+                                          e.target.checked
+                                        )
+                                      }
+                                      className="form-checkbox h-4 w-4 text-blue-600"
+                                    />
                                   </div>
                                 </td>
 
@@ -3425,7 +3420,7 @@ const PromptResultTable = () => {
                                                         child.id
                                                       )
                                                     }
-                                                    className="border border-gray-300 p-2 flex-1 rounded"
+                                                    className="border border-gray-300 p-2 flex-1 min-w-80 rounded"
                                                     placeholder="Enter Child Prompt"
                                                   />
                                                 </div>
@@ -3465,29 +3460,23 @@ const PromptResultTable = () => {
                                                 </div>
 
                                                 {/* Child Mandatory/Optional Checkbox */}
-                                                <div className="flex items-start mt-2 flex-shrink-0">
-                                                  <label className="inline-flex items-center">
-                                                    <input
-                                                      type="checkbox"
-                                                      checked={
-                                                        child.isMandatory ===
-                                                        true
-                                                      }
-                                                      onChange={(e) =>
-                                                        handleInputChange(
-                                                          index,
-                                                          "isMandatory",
-                                                          e.target.checked,
-                                                          true,
-                                                          child.id
-                                                        )
-                                                      }
-                                                      className="form-checkbox h-4 w-4 text-blue-600"
-                                                    />
-                                                    <span className="ml-2 text-sm text-gray-700">
-                                                      Mandatory
-                                                    </span>
-                                                  </label>
+                                                <div className="flex items-start mt-2 flex-shrink-0 justify-center">
+                                                  <input
+                                                    type="checkbox"
+                                                    checked={
+                                                      child.isMandatory === true
+                                                    }
+                                                    onChange={(e) =>
+                                                      handleInputChange(
+                                                        index,
+                                                        "isMandatory",
+                                                        e.target.checked,
+                                                        true,
+                                                        child.id
+                                                      )
+                                                    }
+                                                    className="form-checkbox h-4 w-4 text-blue-600"
+                                                  />
                                                 </div>
 
                                                 {/* Child Prompt Order Input */}
@@ -3654,12 +3643,20 @@ const DataTypeSelect = ({ value, onChange, isTablePrompt }) => {
     <Listbox value={value || defaultValue} onChange={onChange}>
       <div className="relative w-fit">
         <Listbox.Button className="flex items-center gap-2 focus:outline-none">
-          <span className="inline-block border border-purple-400 bg-purple-50 text-purple-700 rounded-md px-3 py-1 text-sm transition">
+          <span
+            className="inline-block rounded-md px-3 py-1 text-sm transition"
+            style={{
+              border: "1px solid #059669",
+              backgroundColor: "#D1FAE5",
+              color: "#059669",
+            }}
+          >
             {options.find((dt) => dt.value === (value || defaultValue))
               ?.label || "Select"}
           </span>
-          <ChevronDownIcon className="h-5 w-5 text-gray-400" />
+          <ChevronDownIcon className="h-5 w-5" style={{ color: "#2563EB" }} />
         </Listbox.Button>
+
         <Listbox.Options
           className="absolute z-10 w-28 bg-white border border-gray-200 rounded-md shadow-lg"
           style={{
@@ -3677,7 +3674,7 @@ const DataTypeSelect = ({ value, onChange, isTablePrompt }) => {
               value={dt.value}
               className={({ active }) =>
                 `cursor-pointer select-none py-2 px-4 ${
-                  active ? "bg-purple-100 text-purple-700" : "text-gray-900"
+                  active ? "bg-[#D1FAE5] text-[#059669]" : "text-gray-900"
                 }`
               }
             >
