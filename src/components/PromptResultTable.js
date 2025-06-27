@@ -1276,6 +1276,7 @@ const PromptResultTable = () => {
                       : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
                   }`,
                   "Content-Type": "multipart/form-data",
+                  "Access-Control-Allow-Origin": "*",
                 },
               });
 
