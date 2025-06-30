@@ -69,23 +69,6 @@ const ParsersTableInfo = () => {
     setEditModalOpen(true);
   };
 
-  const handleDeletePrompt = (id) => {
-    setConfirmDelete({ isOpen: true, id });
-  };
-
-  const confirmDeleteHandler = async () => {
-    try {
-      await axios.delete("/delete-stagedbData", {
-        data: { table: "llm_parser_prompt", id: confirmDelete.id },
-      });
-      setConfirmDelete({ isOpen: false, id: null });
-      fetchData(); // refresh table
-    } catch (err) {
-      console.error("Delete failed:", err);
-      setConfirmDelete({ isOpen: false, id: null });
-    }
-  };
-
   const fetchData = async () => {
     const defaultSortBy = "id";
     const defaultSortOrder = "asc";
@@ -109,14 +92,16 @@ const ParsersTableInfo = () => {
       console.log("Response received:", response.data);
 
       if (response.data && response.data.status === 200) {
-        toast.success(`${response?.data?.message}`, {
-          className:
-            "bg-white text-green-600 border border-green-300 shadow-md",
-          position: "top-right",
-          autoClose: 3000,
-          theme: "light",
-          icon: "✅",
-        });
+        setTimeout(() => {
+          toast.success(`${response?.data?.message}`, {
+            className:
+              "bg-white text-green-600 border border-green-300 shadow-md",
+            position: "top-right",
+            autoClose: 3000,
+            theme: "light",
+            icon: "✅",
+          });
+        }, 2000);
 
         setData((prevData) => ({
           ...prevData,
@@ -1132,6 +1117,22 @@ const ParsersTableInfo = () => {
       });
     };
 
+    // Format date helper function
+    const formatDate = (dateString) => {
+      if (!dateString) return "N/A";
+      try {
+        return new Date(dateString).toLocaleDateString("en-US", {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      } catch (error) {
+        return "Invalid Date";
+      }
+    };
+
     return (
       <div className="w-full px-6 py-4">
         {/* Header Section */}
@@ -1179,21 +1180,44 @@ const ParsersTableInfo = () => {
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
               <div className="overflow-x-auto">
                 <div className="max-h-[600px] overflow-y-auto">
-                  <table className="w-full divide-y divide-gray-200 min-w-[1200px]">
+                  <table className="w-full divide-y divide-gray-200 min-w-[1800px]">
                     {/* Enhanced Headers */}
-                    <thead className="bg-gray-50 sticky top-0 z-10">
+                    <thead className="bg-gray-200 sticky top-0 z-10">
                       <tr>
                         <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[80px]">
                           ID
                         </th>
-                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[300px]">
-                          Prompt
-                        </th>
                         <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[150px]">
                           Name
                         </th>
+
+                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[300px]">
+                          Prompt
+                        </th>
+
                         <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[150px]">
                           DB Column
+                        </th>
+                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[120px]">
+                          Column Type
+                        </th>
+                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[100px]">
+                          Parser ID
+                        </th>
+                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[140px]">
+                          Date Created
+                        </th>
+                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[140px]">
+                          Date Updated
+                        </th>
+                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[110px]">
+                          Prompt Order
+                        </th>
+                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[110px]">
+                          Value Type
+                        </th>
+                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[130px]">
+                          Mandatory Value
                         </th>
                         <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[200px]">
                           Actions
@@ -1215,6 +1239,12 @@ const ParsersTableInfo = () => {
                               {prompt.id}
                             </span>
                           </td>
+                          <td className="px-4 py-4 border-r border-gray-100 min-w-[150px]">
+                            <div className="font-medium text-gray-900 break-words">
+                              {prompt.name || "N/A"}
+                            </div>
+                          </td>
+
                           <td className="px-4 py-4 border-r border-gray-100 min-w-[300px]">
                             <div className="bg-gray-50 rounded-lg border border-gray-200 p-3">
                               <textarea
@@ -1224,16 +1254,100 @@ const ParsersTableInfo = () => {
                               />
                             </div>
                           </td>
-                          <td className="px-4 py-4 border-r border-gray-100 min-w-[150px]">
-                            <div className="font-medium text-gray-900 break-words">
-                              {prompt.name}
-                            </div>
-                          </td>
+
                           <td className="px-4 py-4 border-r border-gray-100 min-w-[150px]">
                             <span className="text-sm font-mono text-gray-900">
-                              {prompt.db_column}
+                              {prompt.db_column || "N/A"}
                             </span>
                           </td>
+                          <td className="px-4 py-4 border-r border-gray-100 min-w-[120px]">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                              {prompt.column_type || "N/A"}
+                            </span>
+                          </td>
+                          <td className="px-4 py-4 border-r border-gray-100 min-w-[100px]">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
+                              {prompt.parser_id || "N/A"}
+                            </span>
+                          </td>
+                          <td className="px-4 py-4 border-r border-gray-100 min-w-[140px]">
+                            <span className="text-xs text-gray-600">
+                              {formatDate(prompt.date_created)}
+                            </span>
+                          </td>
+                          <td className="px-4 py-4 border-r border-gray-100 min-w-[140px]">
+                            <span className="text-xs text-gray-600">
+                              {formatDate(prompt.date_updated)}
+                            </span>
+                          </td>
+                          <td className="px-4 py-4 border-r border-gray-100 min-w-[110px]">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                              {prompt.prompt_order !== undefined
+                                ? prompt.prompt_order
+                                : "N/A"}
+                            </span>
+                          </td>
+                          <td className="px-4 py-4 border-r border-gray-100 min-w-[110px]">
+                            <span className="inline-flex items-center justify-center px-3.5 py-1 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800 leading-none">
+                              {prompt.value_type || "N/A"}
+                            </span>
+                          </td>
+
+                          <td className="px-4 py-4 border-r border-gray-100 min-w-[130px]">
+                            {(() => {
+                              const mandatoryValue = prompt.mandatory_value;
+
+                              // Handle null/undefined case
+                              if (
+                                !mandatoryValue &&
+                                mandatoryValue !== false &&
+                                mandatoryValue !== 0
+                              ) {
+                                return (
+                                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                                    N/A
+                                  </span>
+                                );
+                              }
+
+                              // Convert to string and check if it contains comma (multiple values)
+                              const valueStr = String(mandatoryValue).trim();
+                              const hasMultipleValues = valueStr.includes(",");
+
+                              if (hasMultipleValues) {
+                                // Multiple values - use blue background
+                                return (
+                                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-gray-800">
+                                    {mandatoryValue}
+                                  </span>
+                                );
+                              } else {
+                                // Single value - check if it's true/false
+                                const lowerValue = valueStr.toLowerCase();
+                                if (lowerValue === "true") {
+                                  return (
+                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-200 text-gray-800">
+                                      {mandatoryValue}
+                                    </span>
+                                  );
+                                } else if (lowerValue === "false") {
+                                  return (
+                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-gray-800">
+                                      {mandatoryValue}
+                                    </span>
+                                  );
+                                } else {
+                                  // Other single values
+                                  return (
+                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-gray-800">
+                                      {valueStr}
+                                    </span>
+                                  );
+                                }
+                              }
+                            })()}
+                          </td>
+
                           {/* Actions Column */}
                           <td className="px-4 py-4 min-w-[200px]">
                             <div className="flex space-x-2">
@@ -1318,7 +1432,7 @@ const ParsersTableInfo = () => {
           onConfirm={confirmDeleteHandler}
         />
 
-        {/* Update Modal */}
+        {/* Update Modal - Only editable fields: Prompt, Name, DB Column */}
         {editModalOpen && selectedPrompt && (
           <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center">
             <div className="relative bg-white rounded-lg shadow-xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
@@ -1396,7 +1510,7 @@ const ParsersTableInfo = () => {
                   </div>
                 </div>
 
-                {/* Prompt Field - Full Width */}
+                {/* Editable Prompt Field - Full Width */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Prompt *
@@ -1673,7 +1787,7 @@ const ParsersTableInfo = () => {
                 <div className="max-h-[600px] overflow-y-auto">
                   <table className="w-full divide-y divide-gray-200 min-w-[1600px]">
                     {/* Enhanced Headers */}
-                    <thead className="bg-gray-50 sticky top-0 z-10">
+                    <thead className="bg-gray-200 sticky top-0 z-10">
                       <tr>
                         <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[80px]">
                           ID
