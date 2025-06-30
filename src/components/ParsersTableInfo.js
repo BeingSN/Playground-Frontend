@@ -47,14 +47,8 @@ const ParsersTableInfo = () => {
     template_name: "",
     template_matching_text: "",
   });
+  const [selectedConfig, setSelectedConfig] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
-
-  //common modal
-  const [modalInfo, setModalInfo] = useState({
-    isOpen: false,
-    title: "",
-    message: "",
-  });
 
   const [confirmDelete, setConfirmDelete] = useState({
     isOpen: false,
@@ -63,12 +57,6 @@ const ParsersTableInfo = () => {
 
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [selectedPrompt, setSelectedPrompt] = useState(null);
-
-  // Trigger edit modal
-  const handleEditPrompt = (prompt) => {
-    setSelectedPrompt({ ...prompt }); // clone to avoid direct mutation
-    setEditModalOpen(true);
-  };
 
   const fetchData = async () => {
     const defaultSortBy = "id";
@@ -151,16 +139,20 @@ const ParsersTableInfo = () => {
     }
   };
 
-  useEffect(() => {
-    fetchData();
-  }, [
-    activeTab,
-    pagination.currentPage,
-    pagination.limit,
-    debouncedSearchQuery,
-    navigate,
-    API_BASE_URL,
-  ]);
+  useEffect(
+    () => {
+      fetchData();
+    },
+    // eslint-disable-next-line
+    [
+      activeTab,
+      pagination.currentPage,
+      pagination.limit,
+      debouncedSearchQuery,
+      navigate,
+      API_BASE_URL,
+    ]
+  );
 
   const handleTabChange = (tabName) => {
     setActiveTab(tabName);
@@ -255,10 +247,138 @@ const ParsersTableInfo = () => {
     </div>
   );
 
+  //tables
   const renderParserConfigTable = () => {
+    const API_BASE_URL =
+      window.env?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
+      process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT;
+
     const hasParserType = data.parser_config?.some(
       (config) => config.parser_type
     );
+
+    // Handle delete operation
+    const handleDeleteConfig = async (configId) => {
+      setConfirmDelete({ isOpen: true, id: configId });
+    };
+
+    const confirmDeleteHandler = async () => {
+      const configId = confirmDelete.id;
+      setIsLoading(true);
+      setConfirmDelete({ isOpen: false, id: null });
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/delete-stagedbData`, {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            tableName: "parser_config",
+            id: configId,
+          }),
+        });
+
+        if (response.ok) {
+          toast.success("Configuration deleted successfully!");
+          await fetchData();
+        } else {
+          throw new Error("Failed to delete configuration");
+        }
+      } catch (error) {
+        console.error("Delete error:", error);
+        toast.error("Failed to delete configuration.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    // Handle edit modal open
+    const handleEditConfig = (config) => {
+      let parsedConfig;
+      try {
+        parsedConfig =
+          typeof config.config === "string"
+            ? JSON.parse(config.config)
+            : config.config;
+      } catch (error) {
+        console.error("Error parsing config:", error);
+        parsedConfig = {};
+      }
+
+      setSelectedConfig(config);
+      setUpdateFormData({
+        name: config.name || "",
+        table: parsedConfig.table || "",
+        fileNameColumn: parsedConfig.fileNameColumn || "",
+        originalConfig: parsedConfig,
+      });
+      setEditModalOpen(true);
+    };
+
+    // Handle update form change
+    const handleUpdateFormChange = (field, value) => {
+      setUpdateFormData((prev) => ({
+        ...prev,
+        [field]: value,
+      }));
+    };
+
+    // Handle update submission
+    const handleUpdateSubmit = async () => {
+      if (!selectedConfig) return;
+
+      setIsLoading(true);
+      try {
+        // Create updated config object
+        const updatedConfig = {
+          ...updateFormData.originalConfig,
+          table: updateFormData.table,
+          fileNameColumn: updateFormData.fileNameColumn,
+        };
+
+        const response = await fetch(`${API_BASE_URL}/update-stagedbData`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            tableName: "parser_config",
+            id: selectedConfig.id,
+            updates: {
+              name: updateFormData.name,
+              config: JSON.stringify(updatedConfig),
+            },
+          }),
+        });
+
+        if (response.ok) {
+          toast.success("Configuration updated successfully!");
+          setEditModalOpen(false);
+          setSelectedConfig(null);
+          await fetchData();
+        } else {
+          throw new Error("Failed to update configuration");
+        }
+      } catch (error) {
+        console.error("Update error:", error);
+        toast.error("Failed to update configuration.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    // Close modal
+    const closeModal = () => {
+      setEditModalOpen(false);
+      setSelectedConfig(null);
+      setUpdateFormData({
+        name: "",
+        table: "",
+        fileNameColumn: "",
+        originalConfig: {},
+      });
+    };
 
     return (
       <div className="w-full px-6 py-4">
@@ -330,7 +450,7 @@ const ParsersTableInfo = () => {
                 <div className="max-h-[600px] overflow-y-auto">
                   <table
                     className="w-full divide-y divide-gray-200"
-                    style={{ minWidth: "1300px" }}
+                    style={{ minWidth: "1500px" }}
                   >
                     {/* Enhanced Table Headers */}
                     <thead className="bg-gray-200 sticky top-0 z-10">
@@ -361,8 +481,11 @@ const ParsersTableInfo = () => {
                         <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[120px]">
                           Service Type
                         </th>
-                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[300px]">
+                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[300px]">
                           Config
+                        </th>
+                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[200px]">
+                          Actions
                         </th>
                       </tr>
                     </thead>
@@ -462,7 +585,7 @@ const ParsersTableInfo = () => {
                                 {config.service_type || "N/A"}
                               </span>
                             </td>
-                            <td className="px-4 py-4 min-w-[300px]">
+                            <td className="px-4 py-4 border-r border-gray-100 min-w-[300px]">
                               <div className="bg-gray-50 rounded-lg border border-gray-200 p-3 max-h-44 overflow-y-auto">
                                 {parsedConfig &&
                                 typeof parsedConfig === "object" ? (
@@ -509,6 +632,51 @@ const ParsersTableInfo = () => {
                                 )}
                               </div>
                             </td>
+                            {/* Actions Column */}
+                            <td className="px-4 py-4 min-w-[200px]">
+                              <div className="flex space-x-2">
+                                <button
+                                  onClick={() => handleEditConfig(config)}
+                                  disabled={isLoading}
+                                  className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+                                >
+                                  <svg
+                                    className="w-3 h-3 mr-1"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      strokeWidth={2}
+                                      d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                                    />
+                                  </svg>
+                                  Update
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteConfig(config.id)}
+                                  disabled={isLoading}
+                                  className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+                                >
+                                  <svg
+                                    className="w-3 h-3 mr-1"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      strokeWidth={2}
+                                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                                    />
+                                  </svg>
+                                  Delete
+                                </button>
+                              </div>
+                            </td>
                           </tr>
                         );
                       })}
@@ -548,6 +716,191 @@ const ParsersTableInfo = () => {
             </p>
           </div>
         )}
+
+        {/* Delete Confirmation Modal */}
+        <DeleteConfirmationModal
+          isOpen={confirmDelete.isOpen}
+          title="Confirm Deletion"
+          message="Are you sure you want to delete this configuration? This action cannot be undone."
+          onCancel={() => setConfirmDelete({ isOpen: false, id: null })}
+          onConfirm={confirmDeleteHandler}
+        />
+
+        {/* Update Modal */}
+        {editModalOpen && selectedConfig && (
+          <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center">
+            <div className="relative bg-white rounded-lg shadow-xl max-w-6xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+              {/* Modal Header */}
+              <div className="flex items-center justify-between p-6 border-b border-gray-200">
+                <h3 className="text-lg font-semibold text-gray-900">
+                  Update Configuration - ID: {selectedConfig.id}
+                </h3>
+                <button
+                  onClick={closeModal}
+                  className="text-gray-400 hover:text-gray-600 focus:outline-none"
+                >
+                  <svg
+                    className="w-6 h-6"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+              </div>
+
+              {/* Modal Body */}
+              <div className="p-6 space-y-6">
+                {/* Editable Fields Section */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Name Field */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={updateFormData.name}
+                      onChange={(e) =>
+                        handleUpdateFormChange("name", e.target.value)
+                      }
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      placeholder="Enter configuration name"
+                    />
+                  </div>
+
+                  {/* Table Field */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Table *
+                    </label>
+                    <input
+                      type="text"
+                      value={updateFormData.table}
+                      onChange={(e) =>
+                        handleUpdateFormChange("table", e.target.value)
+                      }
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      placeholder="Enter table name"
+                    />
+                  </div>
+
+                  {/* File Name Column Field */}
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      File Name Column *
+                    </label>
+                    <input
+                      type="text"
+                      value={updateFormData.fileNameColumn}
+                      onChange={(e) =>
+                        handleUpdateFormChange("fileNameColumn", e.target.value)
+                      }
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      placeholder="Enter file name column"
+                    />
+                  </div>
+                </div>
+
+                {/* Read-only Config Display */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Current Configuration (Read-only)
+                  </label>
+                  <div className="bg-gray-50 rounded-lg border border-gray-200 p-4 max-h-60 overflow-y-auto">
+                    {updateFormData.originalConfig &&
+                    Object.keys(updateFormData.originalConfig).length > 0 ? (
+                      <div className="space-y-3">
+                        {Object.entries(updateFormData.originalConfig).map(
+                          ([key, value]) => (
+                            <div key={key} className="flex flex-col space-y-1">
+                              <div className="flex items-center space-x-2">
+                                <span
+                                  className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
+                                    key === "table" || key === "fileNameColumn"
+                                      ? "bg-green-100 text-green-700"
+                                      : "bg-blue-100 text-blue-700"
+                                  }`}
+                                >
+                                  {key}
+                                  {(key === "table" ||
+                                    key === "fileNameColumn") && (
+                                    <span className="ml-1 text-xs">
+                                      (Editable)
+                                    </span>
+                                  )}
+                                </span>
+                              </div>
+                              <div className="text-sm text-gray-700 font-mono bg-white rounded px-3 py-2 border border-gray-200">
+                                {typeof value === "object"
+                                  ? JSON.stringify(value, null, 2)
+                                  : String(value)}
+                              </div>
+                            </div>
+                          )
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-gray-500 text-sm">
+                        No configuration data available
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Modal Footer */}
+              <div className="flex items-center justify-end px-6 py-4 border-t border-gray-200 space-x-3">
+                <button
+                  onClick={closeModal}
+                  disabled={isLoading}
+                  className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleUpdateSubmit}
+                  disabled={
+                    isLoading ||
+                    !updateFormData.name.trim() ||
+                    !updateFormData.table.trim() ||
+                    !updateFormData.fileNameColumn.trim()
+                  }
+                  className="px-4 py-2 border border-transparent rounded-md text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
+                >
+                  {isLoading && (
+                    <svg
+                      className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      ></circle>
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      ></path>
+                    </svg>
+                  )}
+                  {isLoading ? "Updating..." : "Update Configuration"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   };
@@ -581,11 +934,11 @@ const ParsersTableInfo = () => {
 
         if (response.ok) {
           toast.success("Prompt deleted successfully!");
-          setModalInfo({
-            isOpen: true,
-            title: "Success",
-            message: "The prompt was deleted successfully.",
-          });
+          // setModalInfo({
+          //   isOpen: true,
+          //   title: "Success",
+          //   message: "The prompt was deleted successfully.",
+          // });
           await fetchData();
         } else {
           throw new Error("Failed to delete prompt");
@@ -593,11 +946,11 @@ const ParsersTableInfo = () => {
       } catch (error) {
         console.error("Delete error:", error);
         toast.error("Failed to delete prompt.");
-        setModalInfo({
-          isOpen: true,
-          title: "Error",
-          message: "Something went wrong while deleting the prompt.",
-        });
+        // setModalInfo({
+        //   isOpen: true,
+        //   title: "Error",
+        //   message: "Something went wrong while deleting the prompt.",
+        // });
       } finally {
         setIsLoading(false);
       }
@@ -646,11 +999,11 @@ const ParsersTableInfo = () => {
 
         if (response.ok) {
           toast.success("Prompt updated successfully!");
-          setModalInfo({
-            isOpen: true,
-            title: "Success",
-            message: "The prompt has been updated successfully!",
-          });
+          // setModalInfo({
+          //   isOpen: true,
+          //   title: "Success",
+          //   message: "The prompt has been updated successfully!",
+          // });
           setEditModalOpen(false);
           setSelectedPrompt(null);
           await fetchData();
@@ -660,12 +1013,12 @@ const ParsersTableInfo = () => {
       } catch (error) {
         console.error("Update error:", error);
         toast.error("Failed to update prompt.");
-        setModalInfo({
-          isOpen: true,
-          title: "Error",
-          message:
-            "Something went wrong while updating the prompt. Please try again.",
-        });
+        // setModalInfo({
+        //   isOpen: true,
+        //   title: "Error",
+        //   message:
+        //     "Something went wrong while updating the prompt. Please try again.",
+        // });
       } finally {
         setIsLoading(false);
       }
@@ -846,7 +1199,7 @@ const ParsersTableInfo = () => {
                             </span>
                           </td>
                           <td className="px-4 py-4 border-r border-gray-100 min-w-[110px]">
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium  text-gray-800">
                               {prompt.prompt_order !== undefined
                                 ? prompt.prompt_order
                                 : "N/A"}
@@ -882,7 +1235,7 @@ const ParsersTableInfo = () => {
                               if (hasMultipleValues) {
                                 // Multiple values - use blue background
                                 return (
-                                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-gray-800">
+                                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-200 text-gray-800">
                                     {mandatoryValue}
                                   </span>
                                 );
@@ -1170,11 +1523,11 @@ const ParsersTableInfo = () => {
 
         if (response.ok) {
           toast.success("Template deleted successfully!");
-          setModalInfo({
-            isOpen: true,
-            title: "Success",
-            message: "The template was deleted successfully.",
-          });
+          // setModalInfo({
+          //   isOpen: true,
+          //   title: "Success",
+          //   message: "The template was deleted successfully.",
+          // });
           await fetchData();
         } else {
           throw new Error("Failed to delete template");
@@ -1182,11 +1535,11 @@ const ParsersTableInfo = () => {
       } catch (error) {
         console.error("Delete error:", error);
         toast.error("Failed to delete template.");
-        setModalInfo({
-          isOpen: true,
-          title: "Error",
-          message: "Something went wrong while deleting the template.",
-        });
+        // setModalInfo({
+        //   isOpen: true,
+        //   title: "Error",
+        //   message: "Something went wrong while deleting the template.",
+        // });
       } finally {
         setIsLoading(false);
       }
@@ -1233,11 +1586,11 @@ const ParsersTableInfo = () => {
 
         if (response.ok) {
           toast.success("Template updated successfully!");
-          setModalInfo({
-            isOpen: true,
-            title: "Success",
-            message: "The template has been updated successfully!",
-          });
+          // setModalInfo({
+          //   isOpen: true,
+          //   title: "Success",
+          //   message: "The template has been updated successfully!",
+          // });
           setIsUpdateModalOpen(false);
           setSelectedTemplate(null);
           await fetchData();
@@ -1247,12 +1600,12 @@ const ParsersTableInfo = () => {
       } catch (error) {
         console.error("Update error:", error);
         toast.error("Failed to update template.");
-        setModalInfo({
-          isOpen: true,
-          title: "Error",
-          message:
-            "Something went wrong while updating the template. Please try again.",
-        });
+        // setModalInfo({
+        //   isOpen: true,
+        //   title: "Error",
+        //   message:
+        //     "Something went wrong while updating the template. Please try again.",
+        // });
       } finally {
         setIsLoading(false);
       }
