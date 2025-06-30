@@ -782,7 +782,7 @@ const ParsersTableInfo = () => {
                     </label>
                     <input
                       type="text"
-                      value={updateFormData.table}
+                      value={updateFormData.table || ""}
                       onChange={(e) =>
                         handleUpdateFormChange("table", e.target.value)
                       }
