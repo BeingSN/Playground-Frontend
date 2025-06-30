@@ -40,87 +40,132 @@ const ParsersTableInfo = () => {
 
   console.log(loading, error);
 
-  useEffect(() => {
-    const defaultSortBy = "id"; // ✅ Define default sort column
-    const defaultSortOrder = "asc"; // ✅ Changed to ascending order
+  const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
+  const [selectedTemplate, setSelectedTemplate] = useState(null);
+  const [updateFormData, setUpdateFormData] = useState({
+    template_name: "",
+    template_matching_text: "",
+  });
+  const [isLoading, setIsLoading] = useState(false);
 
-    const fetchData = async () => {
-      setLoading(true);
-      try {
-        const params = new URLSearchParams();
-        params.set("table", activeTab);
-        params.set("page", pagination.currentPage.toString());
-        params.set("limit", pagination.limit.toString());
-        params.set("sortBy", defaultSortBy);
-        params.set("sortOrder", defaultSortOrder);
+  //common modal
+  const [modalInfo, setModalInfo] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+  });
 
-        if (debouncedSearchQuery.trim()) {
-          params.set("search", debouncedSearchQuery);
-        }
+  const [confirmDelete, setConfirmDelete] = useState({
+    isOpen: false,
+    id: null,
+  });
 
-        const API_URL = `${API_BASE_URL}/get-all-tables-info?${params.toString()}`;
-        console.log("Fetching data from:", API_URL);
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [selectedPrompt, setSelectedPrompt] = useState(null);
 
-        const response = await axios.get(API_URL);
-        console.log("Response received:", response.data);
+  // Trigger edit modal
+  const handleEditPrompt = (prompt) => {
+    setSelectedPrompt({ ...prompt }); // clone to avoid direct mutation
+    setEditModalOpen(true);
+  };
 
-        if (response.data && response.data.status === 200) {
-          toast.success(`${response?.data?.message}`, {
-            className:
-              "bg-white text-green-600 border border-green-300 shadow-md",
-            position: "top-right",
-            autoClose: 3000,
-            theme: "light",
-            icon: "✅",
-          });
+  const handleDeletePrompt = (id) => {
+    setConfirmDelete({ isOpen: true, id });
+  };
 
-          setData((prevData) => ({
-            ...prevData,
-            [activeTab]: response.data.data || [],
-          }));
+  const confirmDeleteHandler = async () => {
+    try {
+      await axios.delete("/delete-stagedbData", {
+        data: { table: "llm_parser_prompt", id: confirmDelete.id },
+      });
+      setConfirmDelete({ isOpen: false, id: null });
+      fetchData(); // refresh table
+    } catch (err) {
+      console.error("Delete failed:", err);
+      setConfirmDelete({ isOpen: false, id: null });
+    }
+  };
 
-          if (response.data.pagination) {
-            setPagination((prev) => ({
-              ...prev,
-              currentPage: response.data.pagination.currentPage || 1,
-              totalPages: response.data.pagination.totalPages || 1,
-              totalRecords: response.data.pagination.totalRecords || 0,
-            }));
-          }
+  const fetchData = async () => {
+    const defaultSortBy = "id";
+    const defaultSortOrder = "asc";
+    setLoading(true);
+    try {
+      const params = new URLSearchParams();
+      params.set("table", activeTab);
+      params.set("page", pagination.currentPage.toString());
+      params.set("limit", pagination.limit.toString());
+      params.set("sortBy", defaultSortBy);
+      params.set("sortOrder", defaultSortOrder);
 
-          const urlParams = new URLSearchParams();
-          urlParams.set("table", activeTab);
-          urlParams.set("page", pagination.currentPage.toString());
-          urlParams.set("limit", pagination.limit.toString());
-          urlParams.set("sortBy", defaultSortBy);
-          urlParams.set("sortOrder", defaultSortOrder);
+      if (debouncedSearchQuery.trim()) {
+        params.set("search", debouncedSearchQuery);
+      }
 
-          if (debouncedSearchQuery.trim()) {
-            urlParams.set("search", debouncedSearchQuery);
-          }
+      const API_URL = `${API_BASE_URL}/get-all-tables-info?${params.toString()}`;
+      console.log("Fetching data from:", API_URL);
 
-          navigate(`?${urlParams.toString()}`, { replace: true });
-        } else {
-          console.error("Invalid response structure:", response.data);
-          setError("Invalid response structure from API");
-        }
-      } catch (err) {
-        console.error("Error fetching data:", err);
-        setError(err.message || "An error occurred while fetching data");
-        toast.error(err.message || "An error occurred while fetching data", {
+      const response = await axios.get(API_URL);
+      console.log("Response received:", response.data);
+
+      if (response.data && response.data.status === 200) {
+        toast.success(`${response?.data?.message}`, {
+          className:
+            "bg-white text-green-600 border border-green-300 shadow-md",
           position: "top-right",
           autoClose: 3000,
-          hideProgressBar: false,
-          closeOnClick: true,
-          pauseOnHover: true,
-          draggable: true,
-          theme: "dark",
+          theme: "light",
+          icon: "✅",
         });
-      } finally {
-        setLoading(false);
-      }
-    };
 
+        setData((prevData) => ({
+          ...prevData,
+          [activeTab]: response.data.data || [],
+        }));
+
+        if (response.data.pagination) {
+          setPagination((prev) => ({
+            ...prev,
+            currentPage: response.data.pagination.currentPage || 1,
+            totalPages: response.data.pagination.totalPages || 1,
+            totalRecords: response.data.pagination.totalRecords || 0,
+          }));
+        }
+
+        const urlParams = new URLSearchParams();
+        urlParams.set("table", activeTab);
+        urlParams.set("page", pagination.currentPage.toString());
+        urlParams.set("limit", pagination.limit.toString());
+        urlParams.set("sortBy", defaultSortBy);
+        urlParams.set("sortOrder", defaultSortOrder);
+
+        if (debouncedSearchQuery.trim()) {
+          urlParams.set("search", debouncedSearchQuery);
+        }
+
+        navigate(`?${urlParams.toString()}`, { replace: true });
+      } else {
+        console.error("Invalid response structure:", response.data);
+        setError("Invalid response structure from API");
+      }
+    } catch (err) {
+      console.error("Error fetching data:", err);
+      setError(err.message || "An error occurred while fetching data");
+      toast.error(err.message || "An error occurred while fetching data", {
+        position: "top-right",
+        autoClose: 3000,
+        hideProgressBar: false,
+        closeOnClick: true,
+        pauseOnHover: true,
+        draggable: true,
+        theme: "dark",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetchData();
   }, [
     activeTab,
@@ -956,51 +1001,155 @@ const ParsersTableInfo = () => {
       </div>
     );
   };
-  const renderLlmParserPromptTable = () => (
-    <div className="w-full px-6 py-4">
-      {/* Header Section */}
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h2 className="text-md font-semibold text-gray-900 mb-1">
-            LLM Parser Prompt
-          </h2>
-          <p className="text-sm text-gray-600">
-            Manage and view your llm parser prompts
-          </p>
-        </div>
 
-        <div className="flex justify-end">
-          <div className="relative w-72">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <svg
-                className="h-4 w-4 text-gray-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                />
-              </svg>
-            </div>
-            <input
-              type="text"
-              placeholder={`Search ${activeTab.replace(/_/g, " ")}`}
-              value={searchQuery}
-              onChange={handleSearchChange}
-              className="block w-full pl-10 pr-10 py-2.5 border border-gray-300 rounded-lg bg-white text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 transition-colors duration-200"
-              >
+  const renderLlmParserPromptTable = () => {
+    const API_BASE_URL =
+      window.env?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
+      process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT;
+
+    // Handle delete operation
+    const handleDeletePrompt = async (promptId) => {
+      setConfirmDelete({ isOpen: true, id: promptId });
+    };
+
+    const confirmDeleteHandler = async () => {
+      const promptId = confirmDelete.id;
+      setIsLoading(true);
+      setConfirmDelete({ isOpen: false, id: null });
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/delete-stagedbData`, {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            tableName: "llm_parser_prompt",
+            id: promptId,
+          }),
+        });
+
+        if (response.ok) {
+          toast.success("Prompt deleted successfully!");
+          setModalInfo({
+            isOpen: true,
+            title: "Success",
+            message: "The prompt was deleted successfully.",
+          });
+          await fetchData();
+        } else {
+          throw new Error("Failed to delete prompt");
+        }
+      } catch (error) {
+        console.error("Delete error:", error);
+        toast.error("Failed to delete prompt.");
+        setModalInfo({
+          isOpen: true,
+          title: "Error",
+          message: "Something went wrong while deleting the prompt.",
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    // Handle edit modal open
+    const handleEditPrompt = (prompt) => {
+      setSelectedPrompt(prompt);
+      setUpdateFormData({
+        prompt: prompt.prompt || "",
+        name: prompt.name || "",
+        db_column: prompt.db_column || "",
+      });
+      setEditModalOpen(true);
+    };
+
+    // Handle update form change
+    const handleUpdateFormChange = (field, value) => {
+      setUpdateFormData((prev) => ({
+        ...prev,
+        [field]: value,
+      }));
+    };
+
+    // Handle update submission
+    const handleUpdateSubmit = async () => {
+      if (!selectedPrompt) return;
+
+      setIsLoading(true);
+      try {
+        const response = await fetch(`${API_BASE_URL}/update-stagedbData`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            tableName: "llm_parser_prompt",
+            id: selectedPrompt.id,
+            updates: {
+              prompt: updateFormData.prompt,
+              name: updateFormData.name,
+              db_column: updateFormData.db_column,
+            },
+          }),
+        });
+
+        if (response.ok) {
+          toast.success("Prompt updated successfully!");
+          setModalInfo({
+            isOpen: true,
+            title: "Success",
+            message: "The prompt has been updated successfully!",
+          });
+          setEditModalOpen(false);
+          setSelectedPrompt(null);
+          await fetchData();
+        } else {
+          throw new Error("Failed to update prompt");
+        }
+      } catch (error) {
+        console.error("Update error:", error);
+        toast.error("Failed to update prompt.");
+        setModalInfo({
+          isOpen: true,
+          title: "Error",
+          message:
+            "Something went wrong while updating the prompt. Please try again.",
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    // Close modal
+    const closeModal = () => {
+      setEditModalOpen(false);
+      setSelectedPrompt(null);
+      setUpdateFormData({
+        prompt: "",
+        name: "",
+        db_column: "",
+      });
+    };
+
+    return (
+      <div className="w-full px-6 py-4">
+        {/* Header Section */}
+        <div className="flex justify-between items-center mb-6">
+          <div>
+            <h2 className="text-md font-semibold text-gray-900 mb-1">
+              LLM Parser Prompt
+            </h2>
+            <p className="text-sm text-gray-600">
+              Manage and view your llm parser prompts
+            </p>
+          </div>
+
+          <div className="flex justify-end">
+            <div className="relative w-72">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <svg
-                  className="h-4 w-4"
+                  className="h-4 w-4 text-gray-400"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -1009,461 +1158,995 @@ const ParsersTableInfo = () => {
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     strokeWidth={2}
-                    d="M6 18L18 6M6 6l12 12"
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
                   />
                 </svg>
-              </button>
-            )}
+              </div>
+              <input
+                type="text"
+                placeholder={`Search ${activeTab.replace(/_/g, " ")}`}
+                value={searchQuery}
+                onChange={handleSearchChange}
+                className="block w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg bg-white text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+              />
+            </div>
           </div>
         </div>
-      </div>
 
-      {data.llm_parser_prompt && data.llm_parser_prompt.length > 0 ? (
-        <>
-          {/* Table Container */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-            <div className="overflow-x-auto">
-              <div className="max-h-[600px] overflow-y-auto">
-                <table
-                  className="w-full divide-y divide-gray-200"
-                  style={{ minWidth: "1200px" }}
-                >
-                  {/* Enhanced Table Headers */}
-                  <thead className="bg-gray-50 sticky top-0 z-10">
-                    <tr>
-                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[80px] border-r border-gray-200">
-                        ID
-                      </th>
-                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[320px] border-r border-gray-200">
-                        Prompt
-                      </th>
-                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[160px] border-r border-gray-200">
-                        Name
-                      </th>
-                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[140px] border-r border-gray-200">
-                        DB Column
-                      </th>
-                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[140px] border-r border-gray-200">
-                        Column Type
-                      </th>
-                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[120px] border-r border-gray-200">
-                        Parser ID
-                      </th>
-                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[140px] border-r border-gray-200">
-                        Date Created
-                      </th>
-                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[140px] border-r border-gray-200">
-                        Date Updated
-                      </th>
+        {data.llm_parser_prompt && data.llm_parser_prompt.length > 0 ? (
+          <>
+            {/* Table Container */}
+            <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+              <div className="overflow-x-auto">
+                <div className="max-h-[600px] overflow-y-auto">
+                  <table className="w-full divide-y divide-gray-200 min-w-[1200px]">
+                    {/* Enhanced Headers */}
+                    <thead className="bg-gray-50 sticky top-0 z-10">
+                      <tr>
+                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[80px]">
+                          ID
+                        </th>
+                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[300px]">
+                          Prompt
+                        </th>
+                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[150px]">
+                          Name
+                        </th>
+                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[150px]">
+                          DB Column
+                        </th>
+                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[200px]">
+                          Actions
+                        </th>
+                      </tr>
+                    </thead>
 
-                      {/* Dynamic Headers */}
-                      {data.llm_parser_prompt[0] &&
-                        Object.keys(data.llm_parser_prompt[0])
-                          .filter(
-                            (key) =>
-                              ![
-                                "id",
-                                "prompt",
-                                "name",
-                                "db_column",
-                                "column_type",
-                                "parser_id",
-                                "date_created",
-                                "date_updated",
-                              ].includes(key)
-                          )
-                          .map((key, index, array) => (
-                            <th
-                              key={key}
-                              className={`px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[160px] ${
-                                index < array.length - 1
-                                  ? "border-r border-gray-200"
-                                  : ""
-                              }`}
-                            >
-                              {key
-                                .replace(/_/g, " ")
-                                .replace(/\b\w/g, (l) => l.toUpperCase())}
-                            </th>
-                          ))}
-                    </tr>
-                  </thead>
-
-                  {/* Enhanced Table Body */}
-                  <tbody className="bg-white divide-y divide-gray-100">
-                    {data.llm_parser_prompt.map((prompt, rowIndex) => (
-                      <tr
-                        key={prompt.id}
-                        className={`hover:bg-blue-50 transition-colors duration-150 ${
-                          rowIndex % 2 === 0 ? "bg-white" : "bg-gray-50/50"
-                        }`}
-                      >
-                        <td className="px-4 py-4 text-sm font-medium text-gray-900 min-w-[80px] border-r border-gray-100">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                            {prompt.id}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4 min-w-[320px] border-r border-gray-100">
-                          <div className="bg-gray-50 rounded-lg p-3 border border-gray-200 max-h-36 overflow-y-auto">
-                            <pre className="whitespace-pre-wrap break-words text-xs leading-relaxed text-gray-700 font-mono">
-                              {prompt.prompt}
-                            </pre>
-                          </div>
-                        </td>
-
-                        <td className="px-4 py-4 min-w-[160px] border-r border-gray-100">
-                          <div className="break-words overflow-wrap-anywhere">
-                            <span className="text-sm text-gray-900 font-medium">
-                              {String(prompt.name || "N/A")}
+                    {/* Enhanced Body */}
+                    <tbody className="bg-white divide-y divide-gray-100">
+                      {data.llm_parser_prompt.map((prompt, rowIndex) => (
+                        <tr
+                          key={prompt.id}
+                          className={`hover:bg-blue-50 transition-colors duration-150 ${
+                            rowIndex % 2 === 0 ? "bg-white" : "bg-gray-50/50"
+                          }`}
+                        >
+                          <td className="px-4 py-4 border-r border-gray-100 min-w-[80px]">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                              {prompt.id}
                             </span>
-                          </div>
-                        </td>
+                          </td>
+                          <td className="px-4 py-4 border-r border-gray-100 min-w-[300px]">
+                            <div className="bg-gray-50 rounded-lg border border-gray-200 p-3">
+                              <textarea
+                                readOnly
+                                className="w-full h-24 text-xs bg-transparent border-none resize-none focus:outline-none text-gray-700 font-mono leading-relaxed"
+                                value={prompt.prompt || "N/A"}
+                              />
+                            </div>
+                          </td>
+                          <td className="px-4 py-4 border-r border-gray-100 min-w-[150px]">
+                            <div className="font-medium text-gray-900 break-words">
+                              {prompt.name}
+                            </div>
+                          </td>
+                          <td className="px-4 py-4 border-r border-gray-100 min-w-[150px]">
+                            <span className="text-sm font-mono text-gray-900">
+                              {prompt.db_column}
+                            </span>
+                          </td>
+                          {/* Actions Column */}
+                          <td className="px-4 py-4 min-w-[200px]">
+                            <div className="flex space-x-2">
+                              <button
+                                onClick={() => handleEditPrompt(prompt)}
+                                disabled={isLoading}
+                                className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+                              >
+                                <svg
+                                  className="w-3 h-3 mr-1"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                                  />
+                                </svg>
+                                Update
+                              </button>
+                              <button
+                                onClick={() => handleDeletePrompt(prompt.id)}
+                                disabled={isLoading}
+                                className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+                              >
+                                <svg
+                                  className="w-3 h-3 mr-1"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                                  />
+                                </svg>
+                                Delete
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            {renderPagination()}
+          </>
+        ) : (
+          <div className="text-center py-12 bg-white rounded-xl border-2 border-dashed border-gray-300">
+            <svg
+              className="mx-auto h-12 w-12 text-gray-400 mb-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1}
+                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+              />
+            </svg>
+            <p className="text-gray-500 text-lg">
+              No LLM parser prompts available.
+            </p>
+          </div>
+        )}
 
-                        <td className="px-4 py-4 text-sm text-gray-700 min-w-[140px] border-r border-gray-100">
-                          <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-green-100 text-green-800">
-                            {prompt.db_column}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4 text-sm text-gray-700 min-w-[140px] border-r border-gray-100">
-                          <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-purple-100 text-purple-800">
-                            {prompt.column_type}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4 text-sm text-gray-900 font-mono min-w-[120px] border-r border-gray-100">
-                          {prompt.parser_id}
-                        </td>
-                        <td className="px-4 py-4 text-sm text-gray-600 min-w-[140px] border-r border-gray-100">
-                          {prompt.date_created
-                            ? new Date(prompt.date_created).toLocaleDateString(
-                                "en-US",
-                                {
-                                  year: "numeric",
-                                  month: "short",
-                                  day: "numeric",
-                                }
-                              )
-                            : "N/A"}
-                        </td>
-                        <td className="px-4 py-4 text-sm text-gray-600 min-w-[140px] border-r border-gray-100">
-                          {prompt.date_updated
-                            ? new Date(prompt.date_updated).toLocaleDateString(
-                                "en-US",
-                                {
-                                  year: "numeric",
-                                  month: "short",
-                                  day: "numeric",
-                                }
-                              )
-                            : "N/A"}
-                        </td>
+        {/* Delete Confirmation Modal */}
+        <DeleteConfirmationModal
+          isOpen={confirmDelete.isOpen}
+          title="Confirm Deletion"
+          message="Are you sure you want to delete this prompt? This action cannot be undone."
+          onCancel={() => setConfirmDelete({ isOpen: false, id: null })}
+          onConfirm={confirmDeleteHandler}
+        />
 
-                        {/* Dynamic Columns */}
-                        {Object.keys(prompt)
-                          .filter(
-                            (key) =>
-                              ![
-                                "id",
-                                "prompt",
-                                "name",
-                                "db_column",
-                                "column_type",
-                                "parser_id",
-                                "date_created",
-                                "date_updated",
-                              ].includes(key)
-                          )
-                          .map((key, index, array) => (
-                            <td
-                              key={key}
-                              className={`px-4 py-4 text-sm min-w-[160px] ${
-                                index < array.length - 1
-                                  ? "border-r border-gray-100"
-                                  : ""
-                              }`}
-                            >
-                              <div className="break-words overflow-wrap-anywhere">
-                                {typeof prompt[key] === "object" ? (
-                                  <div className="bg-gray-50 rounded-md p-2 border border-gray-200 text-xs font-mono text-gray-700">
-                                    <pre className="whitespace-pre-wrap">
-                                      {JSON.stringify(prompt[key], null, 2)}
-                                    </pre>
-                                  </div>
-                                ) : (
-                                  <span className="text-gray-900">
-                                    {String(prompt[key] || "N/A")}
-                                  </span>
-                                )}
-                              </div>
-                            </td>
-                          ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+        {/* Update Modal */}
+        {editModalOpen && selectedPrompt && (
+          <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center">
+            <div className="relative bg-white rounded-lg shadow-xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+              {/* Modal Header */}
+              <div className="flex items-center justify-between p-6 border-b border-gray-200">
+                <h3 className="text-lg font-semibold text-gray-900">
+                  Update Prompt - ID: {selectedPrompt.id}
+                </h3>
+                <button
+                  onClick={closeModal}
+                  className="text-gray-400 hover:text-gray-600 focus:outline-none"
+                >
+                  <svg
+                    className="w-6 h-6"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+              </div>
+
+              {/* Modal Body */}
+              <div className="p-6 space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Read-only ID Field */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      ID
+                    </label>
+                    <input
+                      type="text"
+                      value={selectedPrompt.id}
+                      readOnly
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-gray-500 cursor-not-allowed"
+                    />
+                  </div>
+
+                  {/* Editable Name Field */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={updateFormData.name}
+                      onChange={(e) =>
+                        handleUpdateFormChange("name", e.target.value)
+                      }
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      placeholder="Enter name"
+                    />
+                  </div>
+
+                  {/* Editable DB Column Field */}
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      DB Column *
+                    </label>
+                    <input
+                      type="text"
+                      value={updateFormData.db_column}
+                      onChange={(e) =>
+                        handleUpdateFormChange("db_column", e.target.value)
+                      }
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      placeholder="Enter DB column"
+                    />
+                  </div>
+                </div>
+
+                {/* Prompt Field - Full Width */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Prompt *
+                  </label>
+                  <textarea
+                    value={updateFormData.prompt}
+                    onChange={(e) =>
+                      handleUpdateFormChange("prompt", e.target.value)
+                    }
+                    rows={6}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono text-sm"
+                    placeholder="Enter prompt"
+                  />
+                </div>
+              </div>
+
+              {/* Modal Footer */}
+              <div className="flex items-center justify-end px-6 py-4 border-t border-gray-200 space-x-3">
+                <button
+                  onClick={closeModal}
+                  disabled={isLoading}
+                  className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleUpdateSubmit}
+                  disabled={
+                    isLoading ||
+                    !updateFormData.name.trim() ||
+                    !updateFormData.db_column.trim() ||
+                    !updateFormData.prompt.trim()
+                  }
+                  className="px-4 py-2 border border-transparent rounded-md text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
+                >
+                  {isLoading && (
+                    <svg
+                      className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      ></circle>
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      ></path>
+                    </svg>
+                  )}
+                  {isLoading ? "Updating..." : "Update Prompt"}
+                </button>
               </div>
             </div>
           </div>
-          {renderPagination()}
-        </>
-      ) : (
-        <div className="text-center py-12 bg-white rounded-xl border-2 border-dashed border-gray-300">
-          <svg
-            className="mx-auto h-12 w-12 text-gray-400 mb-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1}
-              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-            />
-          </svg>
-          <p className="text-gray-500 text-lg">
-            No LLM parser prompts available.
-          </p>
-        </div>
-      )}
-    </div>
-  );
-
-  // Enhanced LLM Templates Table
-  const renderLlmTemplateListTable = () => (
-    <div className="w-full px-6 py-4">
-      {/* Header Section */}
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h2 className="text-md font-semibold text-gray-900 mb-1">
-            LLM Templates
-          </h2>
-          <p className="text-sm text-gray-600">
-            Manage and view your template configurations
-          </p>
-        </div>
-
-        <div className="flex justify-end">
-          <div className="relative w-72">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <svg
-                className="h-4 w-4 text-gray-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                />
-              </svg>
-            </div>
-            <input
-              type="text"
-              placeholder={`Search ${activeTab.replace(/_/g, " ")}`}
-              value={searchQuery}
-              onChange={handleSearchChange}
-              className="block w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg bg-white text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
-            />
-          </div>
-        </div>
+        )}
       </div>
+    );
+  };
 
-      {data.llm_template_list && data.llm_template_list.length > 0 ? (
-        <>
-          {/* Table Container */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-            <div className="overflow-x-auto">
-              <div className="max-h-[600px] overflow-y-auto">
-                <table className="w-full divide-y divide-gray-200 min-w-[1400px]">
-                  {/* Enhanced Headers */}
-                  <thead className="bg-gray-50 sticky top-0 z-10">
-                    <tr>
-                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[80px]">
-                        ID
-                      </th>
-                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[180px]">
-                        Template Name
-                      </th>
-                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[200px]">
-                        Matching Text
-                      </th>
-                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[300px]">
-                        Template Prompt
-                      </th>
-                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[120px]">
-                        Parser ID
-                      </th>
-                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[140px]">
-                        Date Created
-                      </th>
-                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[140px]">
-                        Date Updated
-                      </th>
-                      {/* Dynamic columns */}
-                      {data.llm_template_list[0] &&
-                        Object.keys(data.llm_template_list[0])
-                          .filter(
-                            (key) =>
-                              ![
-                                "id",
-                                "template_name",
-                                "template_matching_text",
-                                "template_prompt",
-                                "parser_id",
-                                "date_created",
-                                "date_updated",
-                              ].includes(key)
-                          )
-                          .map((key, index, array) => (
-                            <th
-                              key={key}
-                              className={`px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[160px] ${
-                                index < array.length - 1
-                                  ? "border-r border-gray-200"
-                                  : ""
-                              }`}
-                            >
-                              {key
-                                .replace(/_/g, " ")
-                                .replace(/\b\w/g, (l) => l.toUpperCase())}
-                            </th>
-                          ))}
-                    </tr>
-                  </thead>
+  const renderLlmTemplateListTable = () => {
+    const API_BASE_URL =
+      window.env?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
+      process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT;
 
-                  {/* Enhanced Body */}
-                  <tbody className="bg-white divide-y divide-gray-100">
-                    {data.llm_template_list.map((template, rowIndex) => (
-                      <tr
-                        key={template.id}
-                        className={`hover:bg-blue-50 transition-colors duration-150 ${
-                          rowIndex % 2 === 0 ? "bg-white" : "bg-gray-50/50"
-                        }`}
-                      >
-                        <td className="px-4 py-4 border-r border-gray-100 min-w-[80px]">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                            {template.id}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4 border-r border-gray-100 min-w-[180px]">
-                          <div className="font-medium text-gray-900 break-words">
-                            {template.template_name}
-                          </div>
-                        </td>
-                        <td className="px-4 py-4 border-r border-gray-100 min-w-[200px]">
-                          <div className="text-sm text-gray-700 break-words">
-                            {template.template_matching_text}
-                          </div>
-                        </td>
-                        <td className="px-4 py-4 border-r border-gray-100 min-w-[300px]">
-                          <div className="bg-gray-50 rounded-lg border border-gray-200 p-3">
-                            <textarea
-                              readOnly
-                              className="w-full h-24 text-xs bg-transparent border-none resize-none focus:outline-none text-gray-700 font-mono leading-relaxed"
-                              value={template.template_prompt || "N/A"}
-                            />
-                          </div>
-                        </td>
-                        <td className="px-4 py-4 border-r border-gray-100 min-w-[120px]">
-                          <span className="text-sm font-mono text-gray-900">
-                            {template.parser_id}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4 border-r border-gray-100 min-w-[140px]">
-                          <span className="text-sm text-gray-600">
-                            {template.date_created
-                              ? new Date(
-                                  template.date_created
-                                ).toLocaleDateString("en-US", {
-                                  year: "numeric",
-                                  month: "short",
-                                  day: "numeric",
-                                })
-                              : "N/A"}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4 border-r border-gray-100 min-w-[140px]">
-                          <span className="text-sm text-gray-600">
-                            {template.date_updated
-                              ? new Date(
-                                  template.date_updated
-                                ).toLocaleDateString("en-US", {
-                                  year: "numeric",
-                                  month: "short",
-                                  day: "numeric",
-                                })
-                              : "N/A"}
-                          </span>
-                        </td>
-                        {/* Dynamic Columns */}
-                        {Object.keys(template)
-                          .filter(
-                            (key) =>
-                              ![
-                                "id",
-                                "template_name",
-                                "template_matching_text",
-                                "template_prompt",
-                                "parser_id",
-                                "date_created",
-                                "date_updated",
-                              ].includes(key)
-                          )
-                          .map((key, index, array) => (
-                            <td
-                              key={key}
-                              className={`px-4 py-4 text-sm min-w-[160px] ${
-                                index < array.length - 1
-                                  ? "border-r border-gray-100"
-                                  : ""
-                              }`}
-                            >
-                              <div className="break-words overflow-wrap-anywhere">
-                                {typeof template[key] === "object" ? (
-                                  <div className="bg-gray-50 rounded-md p-2 border border-gray-200 text-xs font-mono text-gray-700">
-                                    <pre className="whitespace-pre-wrap">
-                                      {JSON.stringify(template[key], null, 2)}
-                                    </pre>
-                                  </div>
-                                ) : (
-                                  <span className="text-gray-900">
-                                    {String(template[key] || "N/A")}
-                                  </span>
-                                )}
-                              </div>
-                            </td>
-                          ))}
+    // Handle delete operation
+    // const handleDelete = async (templateId) => {
+    //   if (!window.confirm("Are you sure you want to delete this template?")) {
+    //     return;
+    //   }
+
+    //   setIsLoading(true);
+    //   try {
+    //     const response = await fetch(`${API_BASE_URL}/delete-stagedbData`, {
+    //       method: "delete",
+    //       headers: {
+    //         "Content-Type": "application/json",
+    //       },
+    //       body: JSON.stringify({
+    //         tableName: "llm_template_list",
+    //         id: templateId,
+    //       }),
+    //     });
+
+    //     if (response.ok) {
+    //       // Refresh the data or remove the item from local state
+    //       alert("Template deleted successfully!");
+    //       // Call your existing refresh/fetch function here
+    //       // fetchData(); // or whatever your data fetching function is called
+    //     } else {
+    //       throw new Error("Failed to delete template");
+    //     }
+    //   } catch (error) {
+    //     console.error("Delete error:", error);
+    //     alert("Failed to delete template. Please try again.");
+    //   } finally {
+    //     setIsLoading(false);
+    //   }
+    // };
+
+    const handleDelete = async (templateId) => {
+      setConfirmDelete({ isOpen: true, templateId });
+    };
+
+    const confirmDeleteHandler = async () => {
+      const templateId = confirmDelete.templateId;
+      setIsLoading(true);
+      setConfirmDelete({ isOpen: false, templateId: null });
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/delete-stagedbData`, {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            tableName: "llm_template_list",
+            id: templateId,
+          }),
+        });
+
+        if (response.ok) {
+          toast.success("Template deleted successfully!");
+          setModalInfo({
+            isOpen: true,
+            title: "Success",
+            message: "The template was deleted successfully.",
+          });
+          await fetchData();
+        } else {
+          throw new Error("Failed to delete template");
+        }
+      } catch (error) {
+        console.error("Delete error:", error);
+        toast.error("Failed to delete template.");
+        setModalInfo({
+          isOpen: true,
+          title: "Error",
+          message: "Something went wrong while deleting the template.",
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    // Handle update modal open
+    const handleUpdateClick = (template) => {
+      setSelectedTemplate(template);
+      setUpdateFormData({
+        template_name: template.template_name || "",
+        template_matching_text: template.template_matching_text || "",
+      });
+      setIsUpdateModalOpen(true);
+    };
+
+    // Handle update form change
+    const handleUpdateFormChange = (field, value) => {
+      setUpdateFormData((prev) => ({
+        ...prev,
+        [field]: value,
+      }));
+    };
+
+    // Handle update submission
+    const handleUpdateSubmit = async () => {
+      if (!selectedTemplate) return;
+
+      setIsLoading(true);
+      try {
+        const response = await fetch(`${API_BASE_URL}/update-stagedbData`, {
+          method: "put",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            tableName: "llm_template_list",
+            id: selectedTemplate.id,
+            updates: {
+              template_name: updateFormData.template_name,
+              template_matching_text: updateFormData.template_matching_text,
+            },
+          }),
+        });
+
+        if (response.ok) {
+          toast.success("Template updated successfully!");
+          setModalInfo({
+            isOpen: true,
+            title: "Success",
+            message: "The template has been updated successfully!",
+          });
+          setIsUpdateModalOpen(false);
+          setSelectedTemplate(null);
+          await fetchData();
+        } else {
+          throw new Error("Failed to update template");
+        }
+      } catch (error) {
+        console.error("Update error:", error);
+        toast.error("Failed to update template.");
+        setModalInfo({
+          isOpen: true,
+          title: "Error",
+          message:
+            "Something went wrong while updating the template. Please try again.",
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    // Close modal
+    const closeModal = () => {
+      setIsUpdateModalOpen(false);
+      setSelectedTemplate(null);
+      setUpdateFormData({
+        template_name: "",
+        template_matching_text: "",
+      });
+    };
+
+    return (
+      <div className="w-full px-6 py-4">
+        {/* Header Section */}
+        <div className="flex justify-between items-center mb-6">
+          <div>
+            <h2 className="text-md font-semibold text-gray-900 mb-1">
+              LLM Templates
+            </h2>
+            <p className="text-sm text-gray-600">
+              Manage and view your template configurations
+            </p>
+          </div>
+
+          <div className="flex justify-end">
+            <div className="relative w-72">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <svg
+                  className="h-4 w-4 text-gray-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
+                </svg>
+              </div>
+              <input
+                type="text"
+                placeholder={`Search ${activeTab.replace(/_/g, " ")}`}
+                value={searchQuery}
+                onChange={handleSearchChange}
+                className="block w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg bg-white text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+              />
+            </div>
+          </div>
+        </div>
+
+        {data.llm_template_list && data.llm_template_list.length > 0 ? (
+          <>
+            {/* Table Container */}
+            <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+              <div className="overflow-x-auto">
+                <div className="max-h-[600px] overflow-y-auto">
+                  <table className="w-full divide-y divide-gray-200 min-w-[1600px]">
+                    {/* Enhanced Headers */}
+                    <thead className="bg-gray-50 sticky top-0 z-10">
+                      <tr>
+                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[80px]">
+                          ID
+                        </th>
+                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[180px]">
+                          Template Name
+                        </th>
+                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[200px]">
+                          Matching Text
+                        </th>
+                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[300px]">
+                          Template Prompt
+                        </th>
+                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[120px]">
+                          Parser ID
+                        </th>
+                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[140px]">
+                          Date Created
+                        </th>
+                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[140px]">
+                          Date Updated
+                        </th>
+                        {/* Dynamic columns */}
+                        {data.llm_template_list[0] &&
+                          Object.keys(data.llm_template_list[0])
+                            .filter(
+                              (key) =>
+                                ![
+                                  "id",
+                                  "template_name",
+                                  "template_matching_text",
+                                  "template_prompt",
+                                  "parser_id",
+                                  "date_created",
+                                  "date_updated",
+                                ].includes(key)
+                            )
+                            .map((key, index, array) => (
+                              <th
+                                key={key}
+                                className={`px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[160px] ${
+                                  index < array.length - 1
+                                    ? "border-r border-gray-200"
+                                    : ""
+                                }`}
+                              >
+                                {key
+                                  .replace(/_/g, " ")
+                                  .replace(/\b\w/g, (l) => l.toUpperCase())}
+                              </th>
+                            ))}
+                        {/* Actions Column */}
+                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[200px]">
+                          Actions
+                        </th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+
+                    {/* Enhanced Body */}
+                    <tbody className="bg-white divide-y divide-gray-100">
+                      {data.llm_template_list.map((template, rowIndex) => (
+                        <tr
+                          key={template.id}
+                          className={`hover:bg-blue-50 transition-colors duration-150 ${
+                            rowIndex % 2 === 0 ? "bg-white" : "bg-gray-50/50"
+                          }`}
+                        >
+                          <td className="px-4 py-4 border-r border-gray-100 min-w-[80px]">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                              {template.id}
+                            </span>
+                          </td>
+                          <td className="px-4 py-4 border-r border-gray-100 min-w-[180px]">
+                            <div className="font-medium text-gray-900 break-words">
+                              {template.template_name}
+                            </div>
+                          </td>
+                          <td className="px-4 py-4 border-r border-gray-100 min-w-[200px]">
+                            <div className="text-sm text-gray-700 break-words">
+                              {template.template_matching_text}
+                            </div>
+                          </td>
+                          <td className="px-4 py-4 border-r border-gray-100 min-w-[300px]">
+                            <div className="bg-gray-50 rounded-lg border border-gray-200 p-3">
+                              <textarea
+                                readOnly
+                                className="w-full h-24 text-xs bg-transparent border-none resize-none focus:outline-none text-gray-700 font-mono leading-relaxed"
+                                value={template.template_prompt || "N/A"}
+                              />
+                            </div>
+                          </td>
+                          <td className="px-4 py-4 border-r border-gray-100 min-w-[120px]">
+                            <span className="text-sm font-mono text-gray-900">
+                              {template.parser_id}
+                            </span>
+                          </td>
+                          <td className="px-4 py-4 border-r border-gray-100 min-w-[140px]">
+                            <span className="text-sm text-gray-600">
+                              {template.date_created
+                                ? new Date(
+                                    template.date_created
+                                  ).toLocaleDateString("en-US", {
+                                    year: "numeric",
+                                    month: "short",
+                                    day: "numeric",
+                                  })
+                                : "N/A"}
+                            </span>
+                          </td>
+                          <td className="px-4 py-4 border-r border-gray-100 min-w-[140px]">
+                            <span className="text-sm text-gray-600">
+                              {template.date_updated
+                                ? new Date(
+                                    template.date_updated
+                                  ).toLocaleDateString("en-US", {
+                                    year: "numeric",
+                                    month: "short",
+                                    day: "numeric",
+                                  })
+                                : "N/A"}
+                            </span>
+                          </td>
+                          {/* Dynamic Columns */}
+                          {Object.keys(template)
+                            .filter(
+                              (key) =>
+                                ![
+                                  "id",
+                                  "template_name",
+                                  "template_matching_text",
+                                  "template_prompt",
+                                  "parser_id",
+                                  "date_created",
+                                  "date_updated",
+                                ].includes(key)
+                            )
+                            .map((key, index, array) => (
+                              <td
+                                key={key}
+                                className={`px-4 py-4 text-sm min-w-[160px] ${
+                                  index < array.length - 1
+                                    ? "border-r border-gray-100"
+                                    : ""
+                                }`}
+                              >
+                                <div className="break-words overflow-wrap-anywhere">
+                                  {typeof template[key] === "object" ? (
+                                    <div className="bg-gray-50 rounded-md p-2 border border-gray-200 text-xs font-mono text-gray-700">
+                                      <pre className="whitespace-pre-wrap">
+                                        {JSON.stringify(template[key], null, 2)}
+                                      </pre>
+                                    </div>
+                                  ) : (
+                                    <span className="text-gray-900">
+                                      {String(template[key] || "N/A")}
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+                            ))}
+                          {/* Actions Column */}
+                          <td className="px-4 py-4 min-w-[200px]">
+                            <div className="flex space-x-2">
+                              <button
+                                onClick={() => handleUpdateClick(template)}
+                                disabled={isLoading}
+                                className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+                              >
+                                <svg
+                                  className="w-3 h-3 mr-1"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                                  />
+                                </svg>
+                                Update
+                              </button>
+                              <button
+                                onClick={() => handleDelete(template.id)}
+                                disabled={isLoading}
+                                className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+                              >
+                                <svg
+                                  className="w-3 h-3 mr-1"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                                  />
+                                </svg>
+                                Delete
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+
+                      <DeleteConfirmationModal
+                        isOpen={confirmDelete.isOpen}
+                        title="Confirm Deletion"
+                        message="Are you sure you want to delete this data? This action cannot be undone."
+                        onCancel={() =>
+                          setConfirmDelete({ isOpen: false, templateId: null })
+                        }
+                        onConfirm={confirmDeleteHandler}
+                      />
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            {renderPagination()}
+          </>
+        ) : (
+          <div className="text-center py-12 bg-white rounded-xl border-2 border-dashed border-gray-300">
+            <svg
+              className="mx-auto h-12 w-12 text-gray-400 mb-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1}
+                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+              />
+            </svg>
+            <p className="text-gray-500 text-lg">No LLM templates available.</p>
+          </div>
+        )}
+
+        {/* Update Modal */}
+        {isUpdateModalOpen && selectedTemplate && (
+          <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center">
+            <div className="relative bg-white rounded-lg shadow-xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+              {/* Modal Header */}
+              <div className="flex items-center justify-between p-6 border-b border-gray-200">
+                <h3 className="text-lg font-semibold text-gray-900">
+                  Update Template - ID: {selectedTemplate.id}
+                </h3>
+                <button
+                  onClick={closeModal}
+                  className="text-gray-400 hover:text-gray-600 focus:outline-none"
+                >
+                  <svg
+                    className="w-6 h-6"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+              </div>
+
+              {/* Modal Body */}
+              <div className="p-6 space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Editable Fields */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Template Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={updateFormData.template_name}
+                      onChange={(e) =>
+                        handleUpdateFormChange("template_name", e.target.value)
+                      }
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      placeholder="Enter template name"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Matching Text *
+                    </label>
+                    <input
+                      type="text"
+                      value={updateFormData.template_matching_text}
+                      onChange={(e) =>
+                        handleUpdateFormChange(
+                          "template_matching_text",
+                          e.target.value
+                        )
+                      }
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      placeholder="Enter matching text"
+                    />
+                  </div>
+
+                  {/* Read-only Fields */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      ID
+                    </label>
+                    <input
+                      type="text"
+                      value={selectedTemplate.id}
+                      readOnly
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-gray-500 cursor-not-allowed"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Parser ID
+                    </label>
+                    <input
+                      type="text"
+                      value={selectedTemplate.parser_id || "N/A"}
+                      readOnly
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-gray-500 cursor-not-allowed"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Date Created
+                    </label>
+                    <input
+                      type="text"
+                      value={
+                        selectedTemplate.date_created
+                          ? new Date(
+                              selectedTemplate.date_created
+                            ).toLocaleDateString()
+                          : "N/A"
+                      }
+                      readOnly
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-gray-500 cursor-not-allowed"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Date Updated
+                    </label>
+                    <input
+                      type="text"
+                      value={
+                        selectedTemplate.date_updated
+                          ? new Date(
+                              selectedTemplate.date_updated
+                            ).toLocaleDateString()
+                          : "N/A"
+                      }
+                      readOnly
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-gray-500 cursor-not-allowed"
+                    />
+                  </div>
+                </div>
+
+                {/* Template Prompt - Full Width */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Template Prompt
+                  </label>
+                  <textarea
+                    value={selectedTemplate.template_prompt || "N/A"}
+                    readOnly
+                    rows={6}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-gray-500 cursor-not-allowed font-mono text-sm"
+                  />
+                </div>
+
+                {/* Dynamic Fields */}
+                {Object.keys(selectedTemplate)
+                  .filter(
+                    (key) =>
+                      ![
+                        "id",
+                        "template_name",
+                        "template_matching_text",
+                        "template_prompt",
+                        "parser_id",
+                        "date_created",
+                        "date_updated",
+                      ].includes(key)
+                  )
+                  .map((key) => (
+                    <div key={key}>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        {key
+                          .replace(/_/g, " ")
+                          .replace(/\b\w/g, (l) => l.toUpperCase())}
+                      </label>
+                      {typeof selectedTemplate[key] === "object" ? (
+                        <textarea
+                          value={JSON.stringify(selectedTemplate[key], null, 2)}
+                          readOnly
+                          rows={4}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-gray-500 cursor-not-allowed font-mono text-sm"
+                        />
+                      ) : (
+                        <input
+                          type="text"
+                          value={String(selectedTemplate[key] || "N/A")}
+                          readOnly
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-gray-500 cursor-not-allowed"
+                        />
+                      )}
+                    </div>
+                  ))}
+              </div>
+
+              {/* Modal Footer */}
+              <div className="flex items-center justify-end px-6 py-4 border-t border-gray-200 space-x-3">
+                <button
+                  onClick={closeModal}
+                  disabled={isLoading}
+                  className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleUpdateSubmit}
+                  disabled={
+                    isLoading ||
+                    !updateFormData.template_name.trim() ||
+                    !updateFormData.template_matching_text.trim()
+                  }
+                  className="px-4 py-2 border border-transparent rounded-md text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
+                >
+                  {isLoading && (
+                    <svg
+                      className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      ></circle>
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      ></path>
+                    </svg>
+                  )}
+                  {isLoading ? "Updating..." : "Update Template"}
+                </button>
               </div>
             </div>
           </div>
-          {renderPagination()}
-        </>
-      ) : (
-        <div className="text-center py-12 bg-white rounded-xl border-2 border-dashed border-gray-300">
-          <svg
-            className="mx-auto h-12 w-12 text-gray-400 mb-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1}
-              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-            />
-          </svg>
-          <p className="text-gray-500 text-lg">No LLM templates available.</p>
-        </div>
-      )}
-    </div>
-  );
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="container mx-auto px-4 py-1">
       <div className="">
@@ -1511,6 +2194,39 @@ const ParsersTableInfo = () => {
           {activeTab === "parser_config" && renderParserConfigTable()}
           {activeTab === "llm_template_list" && renderLlmTemplateListTable()}
           {activeTab === "llm_parser_prompt" && renderLlmParserPromptTable()}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const DeleteConfirmationModal = ({
+  isOpen,
+  title,
+  message,
+  onCancel,
+  onConfirm,
+}) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+      <div className="bg-white rounded-lg shadow-lg p-6 w-96">
+        <h2 className="text-xl font-semibold mb-4">{title}</h2>
+        <p className="mb-6 text-gray-700">{message}</p>
+        <div className="flex justify-end gap-3">
+          <button
+            onClick={onCancel}
+            className="px-4 py-2 bg-gray-300 text-black rounded hover:bg-gray-400"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={onConfirm}
+            className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
+          >
+            Confirm
+          </button>
         </div>
       </div>
     </div>
