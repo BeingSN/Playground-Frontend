@@ -2153,37 +2153,24 @@ const ParsersTableInfo = () => {
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex justify-center space-x-4 border-b border-gray-300 mb-6 text-black">
-          <button
-            className={`py-2 px-6 text-md transition-all duration-200 border-b-2 ${
-              activeTab === "parser_config"
-                ? "bg-blue-500 text-white border-blue-500 font-semibold"
-                : "border-transparent text-gray-600 hover:text-blue-500 hover:border-blue-500"
-            }`}
-            onClick={() => handleTabChange("parser_config")}
-          >
-            Parser Configurations
-          </button>
-          <button
-            className={`py-2 px-6 text-md transition-all duration-200 border-b-2 ${
-              activeTab === "llm_template_list"
-                ? "bg-blue-500 text-white border-blue-500 font-semibold"
-                : "border-transparent text-gray-600 hover:text-blue-500 hover:border-blue-500"
-            }`}
-            onClick={() => handleTabChange("llm_template_list")}
-          >
-            LLM Templates
-          </button>
-          <button
-            className={`py-2 px-6 text-md transition-all duration-200 border-b-2 ${
-              activeTab === "llm_parser_prompt"
-                ? "bg-blue-500 text-white border-blue-500 font-semibold"
-                : "border-transparent text-gray-600 hover:text-blue-500 hover:border-blue-500"
-            }`}
-            onClick={() => handleTabChange("llm_parser_prompt")}
-          >
-            LLM Parser Prompts
-          </button>
+        <div className="flex justify-center space-x-4 border-b border-gray-200 mb-6 text-black">
+          {[
+            { id: "parser_config", label: "Parser Configurations" },
+            { id: "llm_template_list", label: "LLM Templates" },
+            { id: "llm_parser_prompt", label: "LLM Parser Prompts" },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              className={`py-2 px-6 text-sm md:text-md rounded-t-lg transition-all duration-300 ease-in-out border-b-2 focus:outline-none ${
+                activeTab === tab.id
+                  ? "bg-blue-500 text-white border-blue-500 shadow-md -mb-px font-semibold"
+                  : "text-gray-600 border-transparent hover:text-blue-500 hover:border-blue-400"
+              }`}
+              onClick={() => handleTabChange(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
 
         {/* Tab Content */}
