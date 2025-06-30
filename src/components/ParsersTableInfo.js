@@ -822,11 +822,7 @@ const ParsersTableInfo = () => {
                             <div key={key} className="flex flex-col space-y-1">
                               <div className="flex items-center space-x-2">
                                 <span
-                                  className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
-                                    key === "table" || key === "fileNameColumn"
-                                      ? "bg-green-100 text-green-700"
-                                      : "bg-blue-100 text-blue-700"
-                                  }`}
+                                  className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${"bg-blue-100 text-blue-700"}`}
                                 >
                                   {key}
                                   {(key === "table" ||
@@ -2145,11 +2141,11 @@ const ParsersTableInfo = () => {
   };
 
   return (
-    <div className="container mx-auto px-4 py-1">
+    <div className="container  px-4 py-1">
       <div className="">
         {/* Title */}
         <div className="flex justify-center mb-10">
-          <h1 className="text-lg font-semibold">Stage Database Information</h1>
+          <h1 className="text-md font-semibold">Stage Database Information</h1>
         </div>
 
         {/* Tab Navigation */}
