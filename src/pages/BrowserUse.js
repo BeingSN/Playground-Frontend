@@ -322,8 +322,13 @@ const BrowserUse = () => {
                                 <div className="relative group">
                                   <button
                                     onClick={() => openEditModal(row)}
-                                    className="flex items-center justify-center w-7 h-7 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-all duration-200 shadow-sm hover:shadow-md transform hover:scale-105"
-                                    aria-label="Update row"
+                                    className="flex items-center justify-center w-7 h-7 bg-blue-500 hover:bg-blue-600 disabled:bg-blue-400 disabled:cursor-not-allowed text-white rounded-lg transition-all duration-200 shadow-sm hover:shadow-md transform hover:scale-105 disabled:transform-none disabled:shadow-sm"
+                                    disabled={!row.id || loading}
+                                    aria-label={
+                                      !row.id
+                                        ? "Save row first to enable edit"
+                                        : "Update row"
+                                    }
                                   >
                                     <FiEdit2 className="text-xs" />
                                   </button>
@@ -335,23 +340,21 @@ const BrowserUse = () => {
                                 </div>
 
                                 {/* Delete API button */}
-                                {row.id && (
-                                  <div className="relative group">
-                                    <button
-                                      onClick={() => openDeleteModal(row.id)}
-                                      className="flex items-center justify-center w-7 h-7 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-all duration-200 shadow-sm hover:shadow-md transform hover:scale-105"
-                                      disabled={loading}
-                                      aria-label="Delete prompt (API)"
-                                    >
-                                      <FiTrash2 className="text-xs" />
-                                    </button>
-                                    {/* Tooltip */}
-                                    <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 text-xs text-white bg-gray-900 rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 whitespace-nowrap z-10">
-                                      Delete prompt
-                                      <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
-                                    </div>
+                                <div className="relative group">
+                                  <button
+                                    onClick={() => openDeleteModal(row.id)}
+                                    className="flex items-center justify-center w-7 h-7 bg-red-500 hover:bg-red-600 disabled:bg-red-400 disabled:cursor-not-allowed text-white rounded-lg transition-all duration-200 shadow-sm hover:shadow-md transform hover:scale-105 disabled:transform-none disabled:shadow-sm"
+                                    disabled={!row.id || loading}
+                                    aria-label="Delete prompt (API)"
+                                  >
+                                    <FiTrash2 className="text-xs" />
+                                  </button>
+                                  {/* Tooltip */}
+                                  <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 text-xs text-white bg-gray-900 rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 whitespace-nowrap z-10">
+                                    Delete prompt
+                                    <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
                                   </div>
-                                )}
+                                </div>
                               </div>
                             </td>
                           </tr>
@@ -436,7 +439,7 @@ const BrowserUse = () => {
                   onClick={handleUpdateSubmit}
                   className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md transform hover:scale-105 text-sm"
                 >
-                  Save Changes
+                  Update
                 </button>
               </div>
             </div>
