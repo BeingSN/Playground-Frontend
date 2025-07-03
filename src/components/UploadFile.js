@@ -18,8 +18,12 @@ const UploadFile = () => {
     selectedFileForPreview,
     setselectedFileForPreview,
     setAllPrimaryFiles,
+    traceIdsResponse,
+    setTraceIdsResponse,
     // compareTabLoading,
   } = useContext(GlobalStateContext);
+
+  console.log("response in vendor", traceIdsResponse);
 
   // ✅ Automatically reset to Schema when switching to Vendor Identifier or Playground
   useEffect(() => {
@@ -133,6 +137,22 @@ const UploadFile = () => {
     // Reset selected file if it was the one deleted
     if (selectedFileForPreview?.name === fileName) {
       setselectedFileForPreview(null);
+    }
+
+    // Remove the corresponding trace ID from traceIdsResponse
+    if (traceIdsResponse) {
+      const updatedTraceIds = { ...traceIdsResponse };
+
+      // Find and remove the trace ID associated with this file
+      Object.keys(updatedTraceIds).forEach((traceId) => {
+        const traceData = updatedTraceIds[traceId];
+        if (traceData.files && traceData.files.includes(fileName)) {
+          delete updatedTraceIds[traceId];
+        }
+      });
+
+      // Update the trace IDs response state
+      setTraceIdsResponse(updatedTraceIds); // or however you manage this state
     }
   };
 

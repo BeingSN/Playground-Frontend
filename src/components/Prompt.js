@@ -995,7 +995,6 @@ If a value is unavailable for any field, the corresponding key should have the v
           </button>
           {Object.keys(traceIdsResponse).length > 0 && (
             <>
-              <div></div>
               {Object.values(traceIdsResponse).some(
                 (response) => response.status === "in_progress"
               ) && (
