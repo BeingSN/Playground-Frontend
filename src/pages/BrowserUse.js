@@ -18,7 +18,7 @@ const BrowserUse = () => {
   const [promptToDeleteId, setPromptToDeleteId] = useState(null);
 
   const API_BASE_URL =
-    window.env?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
+    window._env_?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
     process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT;
 
   console.log("baseurl", API_BASE_URL);
