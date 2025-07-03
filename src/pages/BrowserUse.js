@@ -218,7 +218,7 @@ const BrowserUse = () => {
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-3">
       <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-[95vw] mx-auto">
         <h1 className="text-xl font-semibold text-center mb-6 text-gray-800 tracking-tight">
-          Prompt Manager
+          Browser Use Prompts
         </h1>
 
         <DragDropContext onDragEnd={handleDragEnd}>
