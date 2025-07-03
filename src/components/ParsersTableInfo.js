@@ -250,7 +250,7 @@ const ParsersTableInfo = () => {
   //tables
   const renderParserConfigTable = () => {
     const API_BASE_URL =
-      window.env?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
+      window._env_?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
       process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT;
 
     const hasParserType = data.parser_config?.some(
@@ -903,7 +903,7 @@ const ParsersTableInfo = () => {
 
   const renderLlmParserPromptTable = () => {
     const API_BASE_URL =
-      window.env?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
+      window._env_?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
       process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT;
 
     // Handle delete operation
@@ -1493,7 +1493,7 @@ const ParsersTableInfo = () => {
 
   const renderLlmTemplateListTable = () => {
     const API_BASE_URL =
-      window.env?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
+      window._env_?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
       process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT;
 
     const handleDelete = async (templateId) => {

@@ -55,6 +55,7 @@ const BrowserUse = () => {
       }
     } catch (error) {
       console.error("❌ Error fetching prompts:", error.message);
+      toast.error(error.message);
     }
   }, [API_BASE_URL]);
 
