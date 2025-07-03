@@ -13,6 +13,7 @@ const BrowserUse = () => {
   const [editPrompt, setEditPrompt] = useState(null);
   const [showModal, setShowModal] = useState(false);
 
+  // State for delete confirmation modal
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [promptToDeleteId, setPromptToDeleteId] = useState(null);
 
@@ -252,10 +253,10 @@ const BrowserUse = () => {
                             <td className="px-2 text-center">
                               <button
                                 onClick={() => handleRemoveLocalRow(index)}
-                                className="bg-red-500 hover:bg-red-600 text-white rounded-full w-6 h-6 flex items-center justify-center font-bold transition-all duration-200 shadow-sm hover:shadow-md transform hover:scale-105"
+                                className="bg-red-500 hover:bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center font-bold transition-all duration-200 shadow-sm hover:shadow-md transform hover:scale-105"
                                 title="Remove row locally"
                               >
-                                <span className="text-sm leading-none">−</span>
+                                <span className="text-xs leading-none">−</span>
                               </button>
                             </td>
 
@@ -321,10 +322,10 @@ const BrowserUse = () => {
                                 <div className="relative group">
                                   <button
                                     onClick={() => openEditModal(row)}
-                                    className="flex items-center justify-center w-8 h-8 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-all duration-200 shadow-sm hover:shadow-md transform hover:scale-105"
+                                    className="flex items-center justify-center w-7 h-7 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-all duration-200 shadow-sm hover:shadow-md transform hover:scale-105"
                                     aria-label="Update row"
                                   >
-                                    <FiEdit2 className="text-sm" />
+                                    <FiEdit2 className="text-xs" />
                                   </button>
                                   {/* Tooltip */}
                                   <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 text-xs text-white bg-gray-900 rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 whitespace-nowrap z-10">
@@ -338,11 +339,11 @@ const BrowserUse = () => {
                                   <div className="relative group">
                                     <button
                                       onClick={() => openDeleteModal(row.id)}
-                                      className="flex items-center justify-center w-8 h-8 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-all duration-200 shadow-sm hover:shadow-md transform hover:scale-105"
+                                      className="flex items-center justify-center w-7 h-7 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-all duration-200 shadow-sm hover:shadow-md transform hover:scale-105"
                                       disabled={loading}
                                       aria-label="Delete prompt (API)"
                                     >
-                                      <FiTrash2 className="text-sm" />
+                                      <FiTrash2 className="text-xs" />
                                     </button>
                                     {/* Tooltip */}
                                     <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 text-xs text-white bg-gray-900 rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 whitespace-nowrap z-10">
@@ -369,25 +370,25 @@ const BrowserUse = () => {
         <div className="flex justify-between items-center">
           <button
             onClick={handleAddRow}
-            className="flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold rounded-lg transition-all duration-200 shadow-md hover:shadow-lg transform hover:scale-105"
+            className="flex items-center px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold rounded-lg transition-all duration-200 shadow-md hover:shadow-lg transform hover:scale-105"
           >
-            <span className="text-lg mr-2">+</span>
+            <span className="text-sm mr-1">+</span>
             Add Row
           </button>
 
           <button
             onClick={handleCreatePrompts}
-            className="flex items-center px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg transition-all duration-200 shadow-md hover:shadow-lg transform hover:scale-105"
+            className="flex items-center px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg transition-all duration-200 shadow-md hover:shadow-lg transform hover:scale-105"
             disabled={loading}
           >
             {loading ? (
               <>
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-white mr-1.5"></div>
                 Processing...
               </>
             ) : (
               <>
-                <span className="text-lg mr-2">💾</span>
+                <span className="text-sm mr-1.5">💾</span>
                 Create Prompts
               </>
             )}
@@ -442,6 +443,7 @@ const BrowserUse = () => {
           </div>
         )}
 
+        {/* Delete Confirmation Modal */}
         <DeleteConfirmationModal
           isOpen={deleteModalOpen}
           title="Confirm Delete"
