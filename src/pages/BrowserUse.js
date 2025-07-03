@@ -314,27 +314,30 @@ const BrowserUse = () => {
                                       e.target.value
                                     )
                                   }
-                                  className="w-full appearance-none px-3 py-2 pr-8 border border-gray-300 rounded-lg bg-white text-gray-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 text-sm"
+                                  className="w-full appearance-none px-4 py-2.5 pr-12 border-2 border-gray-200 rounded-xl bg-white text-gray-700 shadow-lg focus:outline-none focus:ring-4 focus:ring-indigo-100 focus:border-indigo-400 hover:border-indigo-300 hover:shadow-xl transition-all duration-300 text-sm cursor-pointer font-medium"
                                 >
                                   <option value="">Select priority</option>
                                   <option value="low">🟢 Low</option>
                                   <option value="medium">🟡 Medium</option>
                                   <option value="high">🔴 High</option>
                                 </select>
-                                <div className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-gray-500">
-                                  <svg
-                                    className="w-4 h-4"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2"
-                                    viewBox="0 0 24 24"
-                                  >
-                                    <path
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      d="M19 9l-7 7-7-7"
-                                    />
-                                  </svg>
+                                {/* Custom Arrow */}
+                                <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                                  <div className="w-6 h-6 bg-gradient-to-br from-indigo-400 to-purple-500 rounded-full flex items-center justify-center shadow-md">
+                                    <svg
+                                      className="w-3 h-3 text-white"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      viewBox="0 0 24 24"
+                                    >
+                                      <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth="3"
+                                        d="M19 9l-7 7-7-7"
+                                      />
+                                    </svg>
+                                  </div>
                                 </div>
                               </div>
                             </td>
@@ -436,18 +439,38 @@ const BrowserUse = () => {
                 }
                 placeholder="Enter your prompt here..."
               />
-              <select
-                value={editPrompt.priority?.toLowerCase() || ""}
-                onChange={(e) =>
-                  setEditPrompt({ ...editPrompt, priority: e.target.value })
-                }
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg mb-4 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm"
-              >
-                <option value="">Select priority</option>
-                <option value="low">🟢 Low</option>
-                <option value="medium">🟡 Medium</option>
-                <option value="high">🔴 High</option>
-              </select>
+              <div className="relative mb-4">
+                <select
+                  value={editPrompt.priority?.toLowerCase() || ""}
+                  onChange={(e) =>
+                    setEditPrompt({ ...editPrompt, priority: e.target.value })
+                  }
+                  className="w-full appearance-none px-4 py-3 pr-12 border-2 border-gray-200 rounded-xl bg-white text-gray-700 shadow-lg focus:outline-none focus:ring-4 focus:ring-indigo-100 focus:border-indigo-400 hover:border-indigo-300 hover:shadow-xl transition-all duration-300 text-sm cursor-pointer font-medium"
+                >
+                  <option value="">Select priority</option>
+                  <option value="low">🟢 Low</option>
+                  <option value="medium">🟡 Medium</option>
+                  <option value="high">🔴 High</option>
+                </select>
+                {/* Custom Arrow */}
+                <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                  <div className="w-6 h-6 bg-gradient-to-br from-indigo-400 to-purple-500 rounded-full flex items-center justify-center shadow-md">
+                    <svg
+                      className="w-3 h-3 text-white"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="3"
+                        d="M19 9l-7 7-7-7"
+                      />
+                    </svg>
+                  </div>
+                </div>
+              </div>
               <div className="flex justify-end space-x-3">
                 <button
                   onClick={() => {
