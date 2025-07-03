@@ -149,534 +149,67 @@ const PromptResultTable = () => {
   // Add this state at the top of your component
   const [isInitialized, setIsInitialized] = useState(false);
 
-  // files + traceid polling mechanisim starts here
-  //Trace id and handleSubmit
+  //Complete Fixed Trace ID System - Clean Syntax
+
   // Add these ref declarations at the top of your component (with other refs)
-  const guaranteedAttemptCompleted = useRef(new Map()); // Track completed guaranteed attempts
-  const activeTracePolling = useRef(new Map()); // Track active polling for each trace ID
-  const pollingPromises = useRef(new Map()); // Track polling promises
-  const inProgressTraceIds = useRef(new Set()); // Track in-progress trace IDs
-  const pollingAttempts = useRef(new Map()); // Track polling attempts per trace ID
-  const pollingStartTimes = useRef(new Map()); // Track start times for each trace ID
-  const failedTraceIds = useRef(new Set()); // Track failed trace IDs
+  const guaranteedAttemptCompleted = useRef(new Map());
+  const activeTracePolling = useRef(new Map());
+  const pollingPromises = useRef(new Map());
+  const inProgressTraceIds = useRef(new Set());
+  const pollingAttempts = useRef(new Map());
+  const pollingStartTimes = useRef(new Map());
+  const failedTraceIds = useRef(new Set());
   const circuitBreaker = useRef({
     failures: 0,
     isOpen: false,
     lastFailureTime: 0,
-  }); // Circuit breaker
+  });
+
+  const currentExecutionId = useRef(0);
+  const executionTraceIds = useRef(new Map());
 
   // Polling safeguards configuration
   const POLLING_SAFEGUARDS = {
-    POLLING_INTERVAL: 10000, // 10 seconds
-    MAX_POLLING_TIME: 15 * 60 * 1000, // 15 minutes
-    MAX_POLLING_ATTEMPTS: 50, // Maximum polling attempts per trace ID
-    MAX_RETRY_ATTEMPTS: 3, // Maximum retry attempts per API call
-    CIRCUIT_BREAKER_THRESHOLD: 5, // Failures before circuit breaker opens
+    POLLING_INTERVAL: 10000,
+    MAX_POLLING_TIME: 15 * 60 * 1000,
+    MAX_POLLING_ATTEMPTS: 50,
+    MAX_RETRY_ATTEMPTS: 3,
+    CIRCUIT_BREAKER_THRESHOLD: 5,
   };
 
-  //implementation of files + traceid mechanisim
-  // Add batch processing configuration
   const BATCH_CONFIG = {
-    BATCH_SIZE: 12, // Files per batch
-    BATCH_DELAY: 3500, // 3.5 seconds between batches
+    BATCH_SIZE: 12,
+    BATCH_DELAY: 3500,
+    MIN_BATCH_DELAY: 1000,
   };
-
-  // Add new refs for controlling the two-phase approach
-  const shouldStartContinuousPolling = useRef(false);
-  const batchProcessingComplete = useRef(false);
-  const firstCallsComplete = useRef(false);
-
-  // Modified useEffect for continuous polling - only start after first calls are complete
-  // Modified useEffect for continuous polling - only start after first calls are complete
-
-  useEffect(() => {
-    // Only start continuous polling if all phases are complete
-    if (
-      !batchProcessingComplete.current ||
-      !firstCallsComplete.current ||
-      !shouldStartContinuousPolling.current
-    ) {
-      return;
-    }
-
-    const startContinuousPolling = async (traceId) => {
-      // Prevent duplicate polling for the same trace ID
-      if (activeTracePolling.current.has(traceId)) {
-        console.log(`🔄 SKIP: Trace ${traceId} already being polled`);
-        return;
-      }
-
-      console.log(`🚀 CONTINUOUS POLLING: Starting for trace ${traceId}`);
-      activeTracePolling.current.set(traceId, true);
-      inProgressTraceIds.current.add(traceId);
-      pollingStartTimes.current.set(traceId, Date.now());
-      pollingAttempts.current.set(traceId, 0);
-
-      const checkSingleTraceId = async (traceId) => {
-        // SAFEGUARD 1: Check if circuit breaker is open
-        if (circuitBreaker.current.isOpen) {
-          const timeSinceLastFailure =
-            Date.now() - circuitBreaker.current.lastFailureTime;
-          const CIRCUIT_RESET_TIME = 5 * 60 * 1000; // 5 minutes
-
-          if (timeSinceLastFailure > CIRCUIT_RESET_TIME) {
-            console.log("🔄 Circuit breaker reset - resuming polling");
-            circuitBreaker.current.isOpen = false;
-            circuitBreaker.current.failures = 0;
-          } else {
-            console.log("⚡ Circuit breaker is open - skipping polling cycle");
-            return;
-          }
-        }
-
-        // SAFEGUARD 2: Check if trace ID has been polling too long
-        const startTime = pollingStartTimes.current.get(traceId) || Date.now();
-        const elapsedTime = Date.now() - startTime;
-
-        if (elapsedTime > POLLING_SAFEGUARDS.MAX_POLLING_TIME) {
-          console.error(
-            `⏰ TIMEOUT: Trace ${traceId} exceeded max polling time (${elapsedTime}ms)`
-          );
-
-          // Force cleanup
-          setTraceIds((prev) => prev.filter((id) => id !== traceId));
-          inProgressTraceIds.current.delete(traceId);
-          failedTraceIds.current.add(traceId);
-          pollingAttempts.current.delete(traceId);
-          pollingStartTimes.current.delete(traceId);
-          guaranteedAttemptCompleted.current.delete(traceId);
-          activeTracePolling.current.delete(traceId);
-          pollingPromises.current.delete(traceId);
-
-          toast.error(
-            `Trace ${traceId} timed out after ${Math.round(
-              elapsedTime / 60000
-            )} minutes`,
-            {
-              className: "bg-yellow-100 text-yellow-600",
-              position: "top-right",
-              autoClose: 5000,
-              theme: "colored",
-              icon: "⏰",
-            }
-          );
-          return;
-        }
-
-        // SAFEGUARD 3: Check polling attempt count
-        const attemptCount = pollingAttempts.current.get(traceId) || 0;
-        if (attemptCount >= POLLING_SAFEGUARDS.MAX_POLLING_ATTEMPTS) {
-          console.error(
-            `🔄 MAX ATTEMPTS: Trace ${traceId} exceeded max polling attempts (${attemptCount})`
-          );
-
-          // Force cleanup
-          setTraceIds((prev) => prev.filter((id) => id !== traceId));
-          inProgressTraceIds.current.delete(traceId);
-          failedTraceIds.current.add(traceId);
-          pollingAttempts.current.delete(traceId);
-          pollingStartTimes.current.delete(traceId);
-          guaranteedAttemptCompleted.current.delete(traceId);
-          activeTracePolling.current.delete(traceId);
-          pollingPromises.current.delete(traceId);
-
-          toast.error(`Trace ${traceId} exceeded maximum polling attempts`, {
-            className: "bg-red-100 text-red-600",
-            position: "top-right",
-            autoClose: 5000,
-            theme: "colored",
-            icon: "🔄",
-          });
-          return;
-        }
-
-        // Increment attempt counter
-        pollingAttempts.current.set(traceId, attemptCount + 1);
-
-        const pollTraceId = async (retryCount = 0) => {
-          // SAFEGUARD 4: Prevent infinite retries
-          if (retryCount >= POLLING_SAFEGUARDS.MAX_RETRY_ATTEMPTS) {
-            console.error(
-              `❌ MAX RETRIES: Trace ${traceId} exceeded max retry attempts`
-            );
-
-            // Force cleanup
-            setTraceIds((prev) => prev.filter((id) => id !== traceId));
-            inProgressTraceIds.current.delete(traceId);
-            failedTraceIds.current.add(traceId);
-            pollingAttempts.current.delete(traceId);
-            pollingStartTimes.current.delete(traceId);
-            guaranteedAttemptCompleted.current.delete(traceId);
-            activeTracePolling.current.delete(traceId);
-            pollingPromises.current.delete(traceId);
-
-            // Update circuit breaker
-            circuitBreaker.current.failures++;
-            circuitBreaker.current.lastFailureTime = Date.now();
-
-            if (
-              circuitBreaker.current.failures >=
-              POLLING_SAFEGUARDS.CIRCUIT_BREAKER_THRESHOLD
-            ) {
-              circuitBreaker.current.isOpen = true;
-              console.error(
-                "⚡ Circuit breaker opened due to too many failures"
-              );
-            }
-            return;
-          }
-
-          // Use same endpoint structure as your original code
-          const traceIdUrl = baseUrl
-            ? `${baseUrl.replace(/\/+$/, "")}/v1/trace_id/${traceId}`
-            : ENDPOINTS.TRACE_ID(traceId);
-
-          try {
-            // SAFEGUARD 5: Add request timeout
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
-
-            console.log(
-              `🔍 CONTINUOUS POLLING: Trace ${traceId} - attempt ${attemptCount}, retry ${
-                retryCount + 1
-              }`
-            );
-
-            const response = await fetch(traceIdUrl, {
-              method: "GET",
-              headers: {
-                Authorization: `Bearer ${
-                  apiKey?.trim()
-                    ? apiKey.trim()
-                    : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
-                }`,
-              },
-              signal: controller.signal,
-            });
-
-            clearTimeout(timeoutId);
-
-            // Mark guaranteed attempt as completed
-            guaranteedAttemptCompleted.current.set(traceId, true);
-            console.log(
-              `✅ CONTINUOUS POLLING ATTEMPT: Completed for trace ${traceId}`
-            );
-
-            // Handle 403 Forbidden - immediately cleanup
-            if (response.status === 403) {
-              console.error(`🚨 FORBIDDEN: Trace ID ${traceId} access denied`);
-
-              // Force cleanup
-              setTraceIds((prev) => prev.filter((id) => id !== traceId));
-              inProgressTraceIds.current.delete(traceId);
-              failedTraceIds.current.add(traceId);
-              pollingAttempts.current.delete(traceId);
-              pollingStartTimes.current.delete(traceId);
-              guaranteedAttemptCompleted.current.delete(traceId);
-              activeTracePolling.current.delete(traceId);
-              pollingPromises.current.delete(traceId);
-
-              toast.error(`Access denied for trace ${traceId}`, {
-                className: "bg-red-100 text-red-600",
-                position: "top-right",
-                autoClose: 3000,
-                theme: "colored",
-                icon: "🚨",
-              });
-              return;
-            }
-
-            if (!response.ok) {
-              throw new Error(
-                `HTTP ${response.status}: ${response.statusText}`
-              );
-            }
-
-            const data = await response.json();
-
-            // SAFEGUARD 6: Validate response data
-            if (!data || typeof data !== "object") {
-              throw new Error("Invalid response data format");
-            }
-
-            // Reset circuit breaker on successful response
-            if (circuitBreaker.current.failures > 0) {
-              circuitBreaker.current.failures = Math.max(
-                0,
-                circuitBreaker.current.failures - 1
-              );
-            }
-
-            // Update state using same structure as your original code
-            setTraceIdResponse((prevState) => {
-              const index = prevState.findIndex(
-                (entry) => entry.traceId === traceId
-              );
-              if (index !== -1) {
-                const updatedState = [...prevState];
-                updatedState[index] = { traceId, data };
-                return updatedState;
-              }
-              return [...prevState, { traceId, data }];
-            });
-
-            setplaygroundCompareTraceIdsResponse((prevState) => {
-              const index = prevState.findIndex(
-                (entry) => entry.traceId === traceId
-              );
-              if (index !== -1) {
-                const updatedState = [...prevState];
-                updatedState[index] = { traceId, data };
-                return updatedState;
-              }
-              return [...prevState, { traceId, data }];
-            });
-
-            // SAFEGUARD 7: Check for final states (CRITICAL - prevents infinite loops)
-            // Use same final states as your original code
-            const finalStates = ["fulfilled", "failed"];
-            const currentStatus = data.status ? data.status.toLowerCase() : "";
-
-            if (finalStates.includes(currentStatus)) {
-              console.log(
-                `✅ COMPLETED: Trace ${traceId} reached final state: ${currentStatus}`
-              );
-
-              // Complete cleanup - same as your original code
-              setTraceIds((prev) => prev.filter((id) => id !== traceId));
-              inProgressTraceIds.current.delete(traceId);
-              pollingAttempts.current.delete(traceId);
-              pollingStartTimes.current.delete(traceId);
-              guaranteedAttemptCompleted.current.delete(traceId);
-              activeTracePolling.current.delete(traceId);
-              pollingPromises.current.delete(traceId);
-
-              if (currentStatus === "failed") {
-                failedTraceIds.current.add(traceId);
-                console.log(
-                  `❌ Trace ${traceId} failed with status: ${currentStatus}`
-                );
-              } else {
-                console.log(`✅ Trace ${traceId} completed successfully`);
-              }
-
-              // EXIT - This is crucial to prevent infinite loops
-              return;
-            }
-
-            // Continue polling for non-final states
-            if (currentStatus === "in_progress" || !currentStatus) {
-              console.log(
-                `🔄 PROGRESS: Trace ${traceId} status: ${
-                  currentStatus || "unknown"
-                } (${Math.round(
-                  elapsedTime / 1000
-                )}s elapsed, attempt ${attemptCount}/${
-                  POLLING_SAFEGUARDS.MAX_POLLING_ATTEMPTS
-                })`
-              );
-
-              // Wait with random jitter to prevent thundering herd
-              const jitter = Math.random() * 5000; // 0-5 seconds
-              const waitTime = POLLING_SAFEGUARDS.POLLING_INTERVAL + jitter;
-
-              await new Promise((resolve) => setTimeout(resolve, waitTime));
-
-              // Continue polling with fresh retry count
-              await pollTraceId(0);
-            } else {
-              // SAFEGUARD 8: Unknown status handling
-              console.warn(
-                `⚠️ UNKNOWN STATUS: Trace ${traceId} has unknown status: ${currentStatus}`
-              );
-
-              // Treat unknown status as in-progress for a few attempts, then fail
-              if (attemptCount > 5) {
-                console.error(
-                  `❌ UNKNOWN STATUS TIMEOUT: Trace ${traceId} stuck in unknown status`
-                );
-
-                // Force cleanup
-                setTraceIds((prev) => prev.filter((id) => id !== traceId));
-                inProgressTraceIds.current.delete(traceId);
-                failedTraceIds.current.add(traceId);
-                pollingAttempts.current.delete(traceId);
-                pollingStartTimes.current.delete(traceId);
-                guaranteedAttemptCompleted.current.delete(traceId);
-                activeTracePolling.current.delete(traceId);
-                pollingPromises.current.delete(traceId);
-                return;
-              }
-
-              // Continue polling for unknown status
-              await new Promise((resolve) =>
-                setTimeout(resolve, POLLING_SAFEGUARDS.POLLING_INTERVAL)
-              );
-              await pollTraceId(0);
-            }
-          } catch (error) {
-            console.error(
-              `❌ ERROR: Trace ${traceId} polling error (attempt ${
-                retryCount + 1
-              }):`,
-              error
-            );
-
-            // SAFEGUARD 9: Handle specific error types
-            if (error.name === "AbortError") {
-              console.error(`⏰ TIMEOUT: Request timeout for trace ${traceId}`);
-            }
-
-            // Update circuit breaker
-            circuitBreaker.current.failures++;
-            circuitBreaker.current.lastFailureTime = Date.now();
-
-            // Exponential backoff with jitter
-            const delay = Math.min(
-              POLLING_SAFEGUARDS.POLLING_INTERVAL * Math.pow(2, retryCount) +
-                Math.random() * 1000,
-              60000 // Max 60 seconds
-            );
-
-            console.log(
-              `⏳ RETRY: Trace ${traceId} retrying in ${Math.round(delay)}ms`
-            );
-
-            await new Promise((resolve) => setTimeout(resolve, delay));
-            await pollTraceId(retryCount + 1);
-          }
-        };
-
-        await pollTraceId();
-      };
-
-      // Create and store the polling promise
-      const pollingPromise = checkSingleTraceId(traceId);
-      pollingPromises.current.set(traceId, pollingPromise);
-
-      // Handle completion
-      try {
-        await pollingPromise;
-      } catch (error) {
-        console.error(`❌ CONTINUOUS POLLING FAILED: Trace ${traceId}:`, error);
-      } finally {
-        // Cleanup
-        activeTracePolling.current.delete(traceId);
-        pollingPromises.current.delete(traceId);
-      }
-    };
-
-    // Start continuous polling for all trace IDs in batches
-    const pollInBatches = async () => {
-      const POLLING_BATCH_SIZE = 12; // 12 trace IDs per batch
-      const POLLING_BATCH_DELAY = 3000; // 3 seconds between batches
-
-      // Filter trace IDs that need polling
-      const traceIdsToProcess = traceIdsState.filter(
-        (traceId) =>
-          !activeTracePolling.current.has(traceId) &&
-          !failedTraceIds.current.has(traceId)
-      );
-
-      if (traceIdsToProcess.length === 0) {
-        console.log("🔍 No trace IDs need polling");
-        return;
-      }
-
-      // Create batches of trace IDs for polling
-      const pollingBatches = [];
-      for (let i = 0; i < traceIdsToProcess.length; i += POLLING_BATCH_SIZE) {
-        pollingBatches.push(traceIdsToProcess.slice(i, i + POLLING_BATCH_SIZE));
-      }
-
-      console.log(
-        `🚀 POLLING PHASE: Starting ${pollingBatches.length} polling batches of ${POLLING_BATCH_SIZE} trace IDs each`
-      );
-
-      // Process each polling batch with delay
-      for (
-        let batchIndex = 0;
-        batchIndex < pollingBatches.length;
-        batchIndex++
-      ) {
-        const batch = pollingBatches[batchIndex];
-        const batchNumber = batchIndex + 1;
-
-        console.log(
-          `🔄 POLLING BATCH ${batchNumber}/${pollingBatches.length}: Starting polling for ${batch.length} trace IDs`
-        );
-
-        // Start polling for all trace IDs in current batch simultaneously
-        const batchPollingPromises = batch.map((traceId) => {
-          console.log(
-            `🎯 POLLING BATCH ${batchNumber}: Starting trace ${traceId}`
-          );
-          return startContinuousPolling(traceId);
-        });
-
-        // Don't wait for completion, just start them
-        Promise.allSettled(batchPollingPromises).then(() => {
-          console.log(`✅ POLLING BATCH ${batchNumber}: All polling started`);
-        });
-
-        // Wait between polling batches (except for the last batch)
-        if (batchIndex < pollingBatches.length - 1) {
-          console.log(
-            `⏳ POLLING BATCH DELAY: Waiting ${POLLING_BATCH_DELAY}ms before next polling batch...`
-          );
-          await new Promise((resolve) =>
-            setTimeout(resolve, POLLING_BATCH_DELAY)
-          );
-        }
-      }
-
-      console.log(
-        `🎉 POLLING PHASE COMPLETE: All ${traceIdsToProcess.length} trace IDs polling started in ${pollingBatches.length} batches`
-      );
-    };
-
-    // Execute polling in batches
-    pollInBatches();
-  }, [
-    traceIdsState,
-    baseUrl,
-    apiKey,
-    setTraceIdResponse,
-    setplaygroundCompareTraceIdsResponse,
-    setTraceIds,
-    batchProcessingComplete.current,
-    firstCallsComplete.current,
-    shouldStartContinuousPolling.current,
-    //new
-    // POLLING_SAFEGUARDS.MAX_POLLING_TIME,
-    // POLLING_SAFEGUARDS.CIRCUIT_BREAKER_THRESHOLD,
-    // POLLING_SAFEGUARDS.MAX_POLLING_ATTEMPTS,
-    // POLLING_SAFEGUARDS.POLLING_INTERVAL,
-    // BATCH_CONFIG.BATCH_DELAY,
-    // BATCH_CONFIG.BATCH_SIZE,
-    // POLLING_SAFEGUARDS.MAX_RETRY_ATTEMPTS,
-    // batchProcessingComplete.current,
-    // batchProcessingComplete.current,
-    // firstCallsComplete.current,
-  ]);
 
   // Helper function to create batches
   const createBatches = (files, batchSize) => {
+    const actualBatchSize = Math.max(1, Math.min(batchSize, files.length));
     const batches = [];
-    for (let i = 0; i < files.length; i += batchSize) {
-      batches.push(files.slice(i, i + batchSize));
+    for (let i = 0; i < files.length; i += actualBatchSize) {
+      batches.push(files.slice(i, i + actualBatchSize));
     }
     return batches;
   };
 
   // Helper function to make a single first call for a trace ID
-  const makeFirstCall = async (traceId) => {
+  const makeFirstCall = async (traceId, executionId) => {
+    if (executionId !== currentExecutionId.current) {
+      console.log(
+        `🔄 SKIP: First call for trace ${traceId} from old execution ${executionId}`
+      );
+      return;
+    }
+
     const traceIdUrl = baseUrl
       ? `${baseUrl.replace(/\/+$/, "")}/v1/trace_id/${traceId}`
       : ENDPOINTS.TRACE_ID(traceId);
 
     try {
-      console.log(`🔍 FIRST CALL: Making initial call for trace ${traceId}`);
+      console.log(
+        `🔍 FIRST CALL: Making initial call for trace ${traceId} (execution ${executionId})`
+      );
 
       const response = await fetch(traceIdUrl, {
         method: "GET",
@@ -712,7 +245,6 @@ const PromptResultTable = () => {
         throw new Error("Invalid response data format");
       }
 
-      // Update state with first call data
       setTraceIdResponse((prevState) => {
         const index = prevState.findIndex((entry) => entry.traceId === traceId);
         if (index !== -1) {
@@ -736,7 +268,6 @@ const PromptResultTable = () => {
       const currentStatus = data.status ? data.status.toLowerCase() : "";
       console.log(`✅ FIRST CALL: Trace ${traceId} status: ${currentStatus}`);
 
-      // Check if already in final state
       const finalStates = ["fulfilled", "failed"];
       if (finalStates.includes(currentStatus)) {
         console.log(
@@ -745,350 +276,318 @@ const PromptResultTable = () => {
         if (currentStatus === "failed") {
           failedTraceIds.current.add(traceId);
         }
-        // Remove from trace IDs as it's already complete
         setTraceIds((prev) => prev.filter((id) => id !== traceId));
       }
     } catch (error) {
       console.error(`❌ FIRST CALL ERROR: Trace ${traceId}:`, error);
-      // Don't fail completely on first call errors, let continuous polling handle it
     }
   };
 
-  // Modified handleSubmit with two-phase approach
-  // const handleSubmit = useCallback(async () => {
-  //   const allTraceIds = [];
+  // Function to start continuous polling for a single trace ID
+  const startContinuousPolling = async (traceId, executionId) => {
+    if (executionId !== currentExecutionId.current) {
+      console.log(
+        `🔄 SKIP: Trace ${traceId} from old execution ${executionId}, current is ${currentExecutionId.current}`
+      );
+      return;
+    }
 
-  //   // Validation for items - same as your original
-  //   for (const item of items) {
-  //     if (!item.prompt || !item.column) {
-  //       toast.error("Please fill the prompt and column before executing.", {
-  //         className: "bg-red-100 text-red-600",
-  //         position: "top-right",
-  //         autoClose: 3000,
-  //         theme: "colored",
-  //         icon: "🚨",
-  //       });
-  //       return;
-  //     }
-  //   }
+    if (activeTracePolling.current.has(traceId)) {
+      console.log(`🔄 SKIP: Trace ${traceId} already being polled`);
+      return;
+    }
 
-  //   // Validation for uploaded files - same as your original
-  //   if (!uploadedFiles || uploadedFiles.length === 0) {
-  //     toast.error("Please upload at least one file before executing.", {
-  //       className: "bg-red-100 text-red-600",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "🚨",
-  //     });
-  //     return;
-  //   }
+    console.log(
+      `🚀 CONTINUOUS POLLING: Starting for trace ${traceId} (execution ${executionId})`
+    );
+    activeTracePolling.current.set(traceId, true);
+    inProgressTraceIds.current.add(traceId);
+    pollingStartTimes.current.set(traceId, Date.now());
+    pollingAttempts.current.set(traceId, 0);
 
-  //   if (loading) {
-  //     toast.warning("Processing is already in progress. Please wait.", {
-  //       className: "bg-yellow-100 text-yellow-600",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "⏳",
-  //     });
-  //     return;
-  //   }
+    const checkSingleTraceId = async (traceId) => {
+      if (circuitBreaker.current.isOpen) {
+        const timeSinceLastFailure =
+          Date.now() - circuitBreaker.current.lastFailureTime;
+        const CIRCUIT_RESET_TIME = 5 * 60 * 1000;
 
-  //   try {
-  //     setLoading(true);
-  //     setCompareTabLoading(true);
+        if (timeSinceLastFailure > CIRCUIT_RESET_TIME) {
+          console.log("🔄 Circuit breaker reset - resuming polling");
+          circuitBreaker.current.isOpen = false;
+          circuitBreaker.current.failures = 0;
+        } else {
+          console.log("⚡ Circuit breaker is open - skipping polling cycle");
+          return;
+        }
+      }
 
-  //     // Reset control flags
-  //     shouldStartContinuousPolling.current = false;
-  //     batchProcessingComplete.current = false;
-  //     firstCallsComplete.current = false;
+      const startTime = pollingStartTimes.current.get(traceId) || Date.now();
+      const elapsedTime = Date.now() - startTime;
 
-  //     // Clear previous state
-  //     failedTraceIds.current.clear();
-  //     circuitBreaker.current.failures = 0;
-  //     circuitBreaker.current.isOpen = false;
+      if (elapsedTime > POLLING_SAFEGUARDS.MAX_POLLING_TIME) {
+        console.error(`⏰ TIMEOUT: Trace ${traceId} exceeded max polling time`);
+        setTraceIds((prev) => prev.filter((id) => id !== traceId));
+        inProgressTraceIds.current.delete(traceId);
+        failedTraceIds.current.add(traceId);
+        pollingAttempts.current.delete(traceId);
+        pollingStartTimes.current.delete(traceId);
+        guaranteedAttemptCompleted.current.delete(traceId);
+        activeTracePolling.current.delete(traceId);
+        pollingPromises.current.delete(traceId);
+        toast.error(
+          `Trace ${traceId} timed out after ${Math.round(
+            elapsedTime / 60000
+          )} minutes`
+        );
+        return;
+      }
 
-  //     // Create batches
-  //     const batches = createBatches(uploadedFiles, BATCH_CONFIG.BATCH_SIZE);
+      const attemptCount = pollingAttempts.current.get(traceId) || 0;
+      if (attemptCount >= POLLING_SAFEGUARDS.MAX_POLLING_ATTEMPTS) {
+        console.error(
+          `🔄 MAX ATTEMPTS: Trace ${traceId} exceeded max polling attempts`
+        );
+        setTraceIds((prev) => prev.filter((id) => id !== traceId));
+        inProgressTraceIds.current.delete(traceId);
+        failedTraceIds.current.add(traceId);
+        pollingAttempts.current.delete(traceId);
+        pollingStartTimes.current.delete(traceId);
+        guaranteedAttemptCompleted.current.delete(traceId);
+        activeTracePolling.current.delete(traceId);
+        pollingPromises.current.delete(traceId);
+        toast.error(`Trace ${traceId} exceeded maximum polling attempts`);
+        return;
+      }
 
-  //     console.log(
-  //       `🚀 PHASE 1: Starting ${batches.length} batches of ${BATCH_CONFIG.BATCH_SIZE} files each`
-  //     );
+      pollingAttempts.current.set(traceId, attemptCount + 1);
 
-  //     // PHASE 1: Process batches and make first calls
-  //     for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
-  //       const batch = batches[batchIndex];
-  //       const batchNumber = batchIndex + 1;
+      const pollTraceId = async (retryCount = 0) => {
+        if (retryCount >= POLLING_SAFEGUARDS.MAX_RETRY_ATTEMPTS) {
+          console.error(
+            `❌ MAX RETRIES: Trace ${traceId} exceeded max retry attempts`
+          );
+          guaranteedAttemptCompleted.current.set(traceId + "_final", true);
+          inProgressTraceIds.current.delete(traceId);
+          failedTraceIds.current.add(traceId);
+          pollingAttempts.current.delete(traceId);
+          pollingStartTimes.current.delete(traceId);
+          guaranteedAttemptCompleted.current.delete(traceId);
+          activeTracePolling.current.delete(traceId);
+          pollingPromises.current.delete(traceId);
+          circuitBreaker.current.failures++;
+          circuitBreaker.current.lastFailureTime = Date.now();
+          if (
+            circuitBreaker.current.failures >=
+            POLLING_SAFEGUARDS.CIRCUIT_BREAKER_THRESHOLD
+          ) {
+            circuitBreaker.current.isOpen = true;
+            console.error("⚡ Circuit breaker opened due to too many failures");
+          }
+          return;
+        }
 
-  //       console.log(
-  //         `📦 BATCH ${batchNumber}/${batches.length}: Processing ${batch.length} files`
-  //       );
+        const traceIdUrl = baseUrl
+          ? `${baseUrl.replace(/\/+$/, "")}/v1/trace_id/${traceId}`
+          : ENDPOINTS.TRACE_ID(traceId);
 
-  //       // toast.info(
-  //       //   `Phase 1: Batch ${batchNumber}/${batches.length} (${batch.length} files)`,
-  //       //   {
-  //       //     className: "bg-blue-100 text-blue-600",
-  //       //     position: "top-right",
-  //       //     autoClose: 3000,
-  //       //     theme: "colored",
-  //       //     icon: "📦",
-  //       //   }
-  //       // );
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 30000);
 
-  //       // Process all files in current batch simultaneously
-  //       const limit = pLimit(5); // Same concurrency limit as original
-  //       const batchTraceIds = [];
+          console.log(
+            `🔍 POLLING API CALL: Trace ${traceId} - attempt ${attemptCount}, retry ${
+              retryCount + 1
+            } - CALLING API NOW`
+          );
 
-  //       const batchPromises = batch.map((file) =>
-  //         limit(async () => {
-  //           if (!(file instanceof File)) {
-  //             console.error("The file object is not a valid File instance");
-  //             return;
-  //           }
+          const response = await fetch(traceIdUrl, {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${
+                apiKey?.trim()
+                  ? apiKey.trim()
+                  : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+              }`,
+            },
+            signal: controller.signal,
+          });
 
-  //           // Use EXACT same payload structure as your original code
-  //           const metadataItems = items.filter(
-  //             (item) => item.Alias === "metadata" || item.column === "metadata"
-  //           );
-  //           const nonMetadataItems = items.filter(
-  //             (item) => item.Alias !== "metadata" && item.column !== "metadata"
-  //           );
+          clearTimeout(timeoutId);
+          guaranteedAttemptCompleted.current.set(traceId, true);
+          console.log(
+            `✅ API CALL COMPLETED: Trace ${traceId} - Response received`
+          );
 
-  //           // Create merged metadata object - same as your original
-  //           const mergedMetadata = {};
+          if (response.status === 403) {
+            console.error(`🚨 FORBIDDEN: Trace ID ${traceId} access denied`);
+            guaranteedAttemptCompleted.current.set(traceId + "_final", true);
+            inProgressTraceIds.current.delete(traceId);
+            failedTraceIds.current.add(traceId);
+            pollingAttempts.current.delete(traceId);
+            pollingStartTimes.current.delete(traceId);
+            guaranteedAttemptCompleted.current.delete(traceId);
+            activeTracePolling.current.delete(traceId);
+            pollingPromises.current.delete(traceId);
+            toast.error(`Access denied for trace ${traceId}`);
+            return;
+          }
 
-  //           // Add system prompt if it exists - same as your original
-  //           if (systemPrompt.trim()) {
-  //             mergedMetadata.system_prompt = systemPrompt.trim();
-  //           }
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+          }
 
-  //           // Add metadata items by parsing their JSON and merging - same as your original
-  //           metadataItems.forEach((item) => {
-  //             if (item.prompt && item.prompt.trim()) {
-  //               try {
-  //                 const parsedJson = JSON.parse(item.prompt.trim());
-  //                 Object.assign(mergedMetadata, parsedJson);
-  //               } catch (error) {
-  //                 console.warn("Invalid JSON in metadata item:", item.prompt);
-  //               }
-  //             }
-  //           });
+          const data = await response.json();
 
-  //           // Use EXACT same payload structure as your original
-  //           const payload = {
-  //             Queries: [
-  //               // Add metadata as first item if we have any metadata
-  //               ...(Object.keys(mergedMetadata).length > 0
-  //                 ? [
-  //                     {
-  //                       Text: JSON.stringify(mergedMetadata),
-  //                       Alias: "metadata",
-  //                     },
-  //                   ]
-  //                 : []),
-  //               // Map non-metadata items
-  //               ...nonMetadataItems.map((item) => {
-  //                 if (item.isTablePrompt) {
-  //                   return {
-  //                     Table: {
-  //                       query: {
-  //                         Text: item.prompt,
-  //                         Alias: item.column,
-  //                         Key: item.name,
-  //                         IsRequired: item.isMandatory === true,
-  //                         Type: item.dataType || "string",
-  //                       },
-  //                       queries: item.children.map((child) => ({
-  //                         Text: child.prompt,
-  //                         Alias: child.column,
-  //                         Key: child.name,
-  //                         IsRequired: child.isMandatory === true,
-  //                         Type: child.dataType || "string",
-  //                       })),
-  //                     },
-  //                   };
-  //                 } else {
-  //                   return {
-  //                     Text: item.prompt,
-  //                     Alias: item.column,
-  //                     Key: item.name,
-  //                     IsRequired: item.isMandatory === true,
-  //                     Type: item.dataType || "string",
-  //                   };
-  //                 }
-  //               }),
-  //             ],
-  //           };
+          if (!data || typeof data !== "object") {
+            throw new Error("Invalid response data format");
+          }
 
-  //           // Use EXACT same FormData structure as your original
-  //           const formData = new FormData();
-  //           formData.append("files", file);
-  //           formData.append("query", JSON.stringify(payload));
-  //           formData.append("tags", JSON.stringify(["playground", "qna"]));
-  //           formData.append("service_type", selectedService);
+          if (circuitBreaker.current.failures > 0) {
+            circuitBreaker.current.failures = Math.max(
+              0,
+              circuitBreaker.current.failures - 1
+            );
+          }
 
-  //           if (secondaryFiles && secondaryFiles.length > 0) {
-  //             secondaryFiles.forEach((secondaryFile) => {
-  //               if (secondaryFile instanceof File) {
-  //                 formData.append("example_files", secondaryFile);
-  //               }
-  //             });
-  //           }
+          setTraceIdResponse((prevState) => {
+            const index = prevState.findIndex(
+              (entry) => entry.traceId === traceId
+            );
+            if (index !== -1) {
+              const updatedState = [...prevState];
+              updatedState[index] = { traceId, data };
+              return updatedState;
+            }
+            return [...prevState, { traceId, data }];
+          });
 
-  //           // Use EXACT same API URL as your original
-  //           const apiUrl =
-  //             baseUrl?.trim() && baseUrl !== ""
-  //               ? `${baseUrl.trim()}/v1/llm/qna/async`
-  //               : ENDPOINTS.QNA_ASYNC;
+          setplaygroundCompareTraceIdsResponse((prevState) => {
+            const index = prevState.findIndex(
+              (entry) => entry.traceId === traceId
+            );
+            if (index !== -1) {
+              const updatedState = [...prevState];
+              updatedState[index] = { traceId, data };
+              return updatedState;
+            }
+            return [...prevState, { traceId, data }];
+          });
 
-  //           try {
-  //             console.log(
-  //               `🔄 Batch ${batchNumber}: Processing file: ${file.name}`
-  //             );
+          const finalStates = ["fulfilled", "failed"];
+          const currentStatus = data.status ? data.status.toLowerCase() : "";
 
-  //             // Use axios same as your original
-  //             const response = await axios.post(apiUrl, formData, {
-  //               headers: {
-  //                 Authorization: `Bearer ${
-  //                   apiKey?.trim()
-  //                     ? apiKey.trim()
-  //                     : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
-  //                 }`,
-  //                 "Content-Type": "multipart/form-data",
-  //               },
-  //             });
+          console.log(`📊 TRACE STATUS: ${traceId} = ${currentStatus}`);
 
-  //             const result = response.data;
-  //             if (result && result.trace_id) {
-  //               batchTraceIds.push(result.trace_id);
-  //               allTraceIds.push(result.trace_id);
-  //               console.log(
-  //                 `✅ Batch ${batchNumber}: File ${file.name} processed successfully. Trace ID: ${result.trace_id}`
-  //               );
-  //             }
-  //           } catch (error) {
-  //             console.log(
-  //               "Batch error",
-  //               error.response?.data?.error || error.message
-  //             );
-  //             toast.error(
-  //               `${error.response?.data?.error || "Request failed."}`,
-  //               {
-  //                 className: "bg-red-100 text-red-600",
-  //                 position: "top-right",
-  //                 autoClose: 3000,
-  //                 theme: "colored",
-  //                 icon: "🚨",
-  //               }
-  //             );
-  //           }
-  //         })
-  //       );
+          if (finalStates.includes(currentStatus)) {
+            console.log(
+              `✅ COMPLETED: Trace ${traceId} reached final state: ${currentStatus}`
+            );
+            guaranteedAttemptCompleted.current.set(traceId + "_final", true);
+            inProgressTraceIds.current.delete(traceId);
+            pollingAttempts.current.delete(traceId);
+            pollingStartTimes.current.delete(traceId);
+            guaranteedAttemptCompleted.current.delete(traceId);
+            activeTracePolling.current.delete(traceId);
+            pollingPromises.current.delete(traceId);
 
-  //       // Wait for current batch to complete
-  //       await Promise.allSettled(batchPromises);
+            if (currentStatus === "failed") {
+              failedTraceIds.current.add(traceId);
+              console.log(
+                `❌ Trace ${traceId} failed with status: ${currentStatus}`
+              );
+            } else {
+              console.log(`✅ Trace ${traceId} completed successfully`);
+            }
 
-  //       console.log(
-  //         `✅ BATCH ${batchNumber} COMPLETE: ${batchTraceIds.length} trace IDs generated`
-  //       );
+            setTraceIds((prev) => prev.filter((id) => id !== traceId));
+            return;
+          }
 
-  //       // Add batch trace IDs to state
-  //       if (batchTraceIds.length > 0) {
-  //         setTraceIds((prevTraceIds) => {
-  //           const newTraceIds = batchTraceIds.filter(
-  //             (id) => !prevTraceIds.includes(id)
-  //           );
-  //           if (newTraceIds.length > 0) {
-  //             console.log(
-  //               `📝 BATCH ${batchNumber}: Adding ${newTraceIds.length} trace IDs to state`
-  //             );
-  //             return [...prevTraceIds, ...newTraceIds];
-  //           }
-  //           return prevTraceIds;
-  //         });
+          if (currentStatus === "in_progress" || !currentStatus) {
+            console.log(
+              `🔄 PROGRESS: Trace ${traceId} status: ${
+                currentStatus || "unknown"
+              } - WILL CONTINUE POLLING`
+            );
+            const jitter = Math.random() * 5000;
+            const waitTime = POLLING_SAFEGUARDS.POLLING_INTERVAL + jitter;
+            await new Promise((resolve) => setTimeout(resolve, waitTime));
+            await pollTraceId(0);
+          } else {
+            console.warn(
+              `⚠️ UNKNOWN STATUS: Trace ${traceId} has unknown status: ${currentStatus}`
+            );
+            if (attemptCount > 5) {
+              console.error(
+                `❌ UNKNOWN STATUS TIMEOUT: Trace ${traceId} stuck in unknown status`
+              );
+              guaranteedAttemptCompleted.current.set(traceId + "_final", true);
+              inProgressTraceIds.current.delete(traceId);
+              failedTraceIds.current.add(traceId);
+              pollingAttempts.current.delete(traceId);
+              pollingStartTimes.current.delete(traceId);
+              guaranteedAttemptCompleted.current.delete(traceId);
+              activeTracePolling.current.delete(traceId);
+              pollingPromises.current.delete(traceId);
+              setTraceIds((prev) => prev.filter((id) => id !== traceId));
+              return;
+            }
+            await new Promise((resolve) =>
+              setTimeout(resolve, POLLING_SAFEGUARDS.POLLING_INTERVAL)
+            );
+            await pollTraceId(0);
+          }
+        } catch (error) {
+          console.error(
+            `❌ ERROR: Trace ${traceId} polling error (attempt ${
+              retryCount + 1
+            }):`,
+            error
+          );
+          if (error.name === "AbortError") {
+            console.error(`⏰ TIMEOUT: Request timeout for trace ${traceId}`);
+          }
+          circuitBreaker.current.failures++;
+          circuitBreaker.current.lastFailureTime = Date.now();
+          const delay = Math.min(
+            POLLING_SAFEGUARDS.POLLING_INTERVAL * Math.pow(2, retryCount) +
+              Math.random() * 1000,
+            60000
+          );
+          console.log(
+            `⏳ RETRY: Trace ${traceId} retrying in ${Math.round(delay)}ms`
+          );
+          await new Promise((resolve) => setTimeout(resolve, delay));
+          await pollTraceId(retryCount + 1);
+        }
+      };
 
-  //         // Make first calls for all trace IDs in this batch
-  //         console.log(
-  //           `🔍 BATCH ${batchNumber}: Making first calls for ${batchTraceIds.length} trace IDs`
-  //         );
-  //         const firstCallPromises = batchTraceIds.map((traceId) =>
-  //           makeFirstCall(traceId)
-  //         );
-  //         await Promise.allSettled(firstCallPromises);
-  //         console.log(`✅ BATCH ${batchNumber}: First calls completed`);
-  //       }
+      await pollTraceId();
+    };
 
-  //       // Wait between batches (except for the last batch)
-  //       if (batchIndex < batches.length - 1) {
-  //         console.log(
-  //           `⏳ BATCH DELAY: Waiting ${BATCH_CONFIG.BATCH_DELAY}ms before next batch...`
-  //         );
-  //         await new Promise((resolve) =>
-  //           setTimeout(resolve, BATCH_CONFIG.BATCH_DELAY)
-  //         );
-  //       }
-  //     }
+    const pollingPromise = checkSingleTraceId(traceId);
+    pollingPromises.current.set(traceId, pollingPromise);
 
-  //     // Mark Phase 1 complete
-  //     batchProcessingComplete.current = true;
-  //     firstCallsComplete.current = true;
-
-  //     console.log(
-  //       `🎉 PHASE 1 COMPLETE: ${allTraceIds.length} total trace IDs generated and first calls made`
-  //     );
-
-  //     // Show Phase 1 completion
-  //     // toast.success(
-  //     //   `✅ Phase 1 complete! Starting continuous polling for ${allTraceIds.length} trace IDs`,
-  //     //   {
-  //     //     className: "bg-green-100 text-green-600",
-  //     //     position: "top-right",
-  //     //     autoClose: 4000,
-  //     //     theme: "colored",
-  //     //     icon: "🎉",
-  //     //   }
-  //     // );
-
-  //     // PHASE 2: Start continuous polling for all accumulated trace IDs
-  //     console.log(
-  //       `🚀 PHASE 2: Starting continuous polling for all ${allTraceIds.length} trace IDs`
-  //     );
-
-  //     // Enable continuous polling
-  //     shouldStartContinuousPolling.current = true;
-
-  //     // Trigger the useEffect to start continuous polling
-  //     setTraceIds((prev) => [...prev]); // Force re-render to trigger polling useEffect
-  //   } catch (error) {
-  //     console.error("🚨 Unexpected error during two-phase processing:", error);
-  //     toast.error("An unexpected error occurred. Please try again.", {
-  //       className: "bg-red-100 text-red-600",
-  //       position: "top-right",
-  //       autoClose: 3000,
-  //       theme: "colored",
-  //       icon: "🚨",
-  //     });
-  //   } finally {
-  //     setLoading(false);
-  //     setCompareTabLoading(false);
-  //   }
-  // }, [
-  //   items,
-  //   uploadedFiles,
-  //   loading,
-  //   systemPrompt,
-  //   apiKey,
-  //   baseUrl,
-  //   selectedService,
-  //   secondaryFiles,
-  //   setTraceIds,
-  // ]);
+    try {
+      await pollingPromise;
+    } catch (error) {
+      console.error(`❌ CONTINUOUS POLLING FAILED: Trace ${traceId}:`, error);
+    } finally {
+      activeTracePolling.current.delete(traceId);
+      pollingPromises.current.delete(traceId);
+    }
+  };
 
   const handleSubmit = useCallback(async () => {
-    const allTraceIds = [];
+    currentExecutionId.current += 1;
+    const thisExecutionId = currentExecutionId.current;
 
-    // Validation for items - basic presence check
+    console.log(`🚀 NEW EXECUTION: Starting execution ${thisExecutionId}`);
+
+    executionTraceIds.current.clear();
+    executionTraceIds.current.set(thisExecutionId, []);
+
+    // Validation for items
     for (const item of items) {
       if (!item.prompt || !item.column) {
         toast.error("Please fill the prompt and column before executing.", {
@@ -1102,26 +601,7 @@ const PromptResultTable = () => {
       }
     }
 
-    // JSON validation for metadata items
-    for (const item of items) {
-      const isMetadata =
-        item.Alias === "metadata" || item.column === "metadata";
-      if (isMetadata && item.prompt?.trim()) {
-        try {
-          JSON.parse(item.prompt.trim());
-        } catch (error) {
-          toast.error("Invalid JSON in metadata prompt. Please correct it.", {
-            className: "bg-red-100 text-red-600",
-            position: "top-right",
-            autoClose: 3000,
-            theme: "colored",
-            icon: "🚨",
-          });
-          return;
-        }
-      }
-    }
-
+    // Validation for uploaded files
     if (!uploadedFiles || uploadedFiles.length === 0) {
       toast.error("Please upload at least one file before executing.", {
         className: "bg-red-100 text-red-600",
@@ -1144,21 +624,45 @@ const PromptResultTable = () => {
       return;
     }
 
+    // Validate metadata JSON before continuing
+    const metadataItems = items.filter(
+      (item) => item.Alias === "metadata" || item.column === "metadata"
+    );
+    for (const item of metadataItems) {
+      if (item.prompt && item.prompt.trim()) {
+        try {
+          JSON.parse(item.prompt.trim());
+        } catch (err) {
+          toast.error("Invalid JSON in metadata prompt. Please correct it.", {
+            className: "bg-red-100 text-red-600",
+            position: "top-right",
+            autoClose: 4000,
+            theme: "colored",
+            icon: "🚨",
+          });
+          return;
+        }
+      }
+    }
+
     try {
       setLoading(true);
       setCompareTabLoading(true);
 
-      shouldStartContinuousPolling.current = false;
-      batchProcessingComplete.current = false;
-      firstCallsComplete.current = false;
       failedTraceIds.current.clear();
       circuitBreaker.current.failures = 0;
       circuitBreaker.current.isOpen = false;
 
       const batches = createBatches(uploadedFiles, BATCH_CONFIG.BATCH_SIZE);
 
+      if (uploadedFiles.length === 1) {
+        console.log(
+          `🔍 SINGLE FILE: Processing single file ${uploadedFiles[0].name} (execution ${thisExecutionId})`
+        );
+      }
+
       console.log(
-        `🚀 PHASE 1: Starting ${batches.length} batches of ${BATCH_CONFIG.BATCH_SIZE} files each`
+        `🚀 CORRECT FLOW: Starting ${batches.length} batches of up to ${BATCH_CONFIG.BATCH_SIZE} files each (execution ${thisExecutionId})`
       );
 
       for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
@@ -1166,7 +670,7 @@ const PromptResultTable = () => {
         const batchNumber = batchIndex + 1;
 
         console.log(
-          `📦 BATCH ${batchNumber}/${batches.length}: Processing ${batch.length} files`
+          `📦 BATCH ${batchNumber}/${batches.length}: Processing ${batch.length} files (execution ${thisExecutionId})`
         );
 
         const limit = pLimit(5);
@@ -1174,6 +678,13 @@ const PromptResultTable = () => {
 
         const batchPromises = batch.map((file) =>
           limit(async () => {
+            if (thisExecutionId !== currentExecutionId.current) {
+              console.log(
+                `🔄 SKIP: File ${file.name} from old execution ${thisExecutionId}`
+              );
+              return;
+            }
+
             if (!(file instanceof File)) {
               console.error("The file object is not a valid File instance");
               return;
@@ -1187,6 +698,7 @@ const PromptResultTable = () => {
             );
 
             const mergedMetadata = {};
+
             if (systemPrompt.trim()) {
               mergedMetadata.system_prompt = systemPrompt.trim();
             }
@@ -1266,8 +778,9 @@ const PromptResultTable = () => {
 
             try {
               console.log(
-                `🔄 Batch ${batchNumber}: Processing file: ${file.name}`
+                `🔄 Batch ${batchNumber}: Processing file: ${file.name} (execution ${thisExecutionId})`
               );
+
               const response = await axios.post(apiUrl, formData, {
                 headers: {
                   Authorization: `Bearer ${
@@ -1283,9 +796,17 @@ const PromptResultTable = () => {
               const result = response.data;
               if (result && result.trace_id) {
                 batchTraceIds.push(result.trace_id);
-                allTraceIds.push(result.trace_id);
+
+                const currentExecTraceIds =
+                  executionTraceIds.current.get(thisExecutionId) || [];
+                currentExecTraceIds.push(result.trace_id);
+                executionTraceIds.current.set(
+                  thisExecutionId,
+                  currentExecTraceIds
+                );
+
                 console.log(
-                  `✅ Batch ${batchNumber}: File ${file.name} processed successfully. Trace ID: ${result.trace_id}`
+                  `✅ Batch ${batchNumber}: File ${file.name} processed successfully. Trace ID: ${result.trace_id} (execution ${thisExecutionId})`
                 );
               }
             } catch (error) {
@@ -1310,7 +831,7 @@ const PromptResultTable = () => {
         await Promise.allSettled(batchPromises);
 
         console.log(
-          `✅ BATCH ${batchNumber} COMPLETE: ${batchTraceIds.length} trace IDs generated`
+          `✅ BATCH ${batchNumber} FILES PROCESSED: ${batchTraceIds.length} trace IDs generated (execution ${thisExecutionId})`
         );
 
         if (batchTraceIds.length > 0) {
@@ -1320,45 +841,63 @@ const PromptResultTable = () => {
             );
             if (newTraceIds.length > 0) {
               console.log(
-                `📝 BATCH ${batchNumber}: Adding ${newTraceIds.length} trace IDs to state`
+                `📝 BATCH ${batchNumber}: Adding ${newTraceIds.length} trace IDs to state (execution ${thisExecutionId})`
               );
+              console.log(`📝 TRACE IDs ADDED: ${newTraceIds.join(", ")}`);
               return [...prevTraceIds, ...newTraceIds];
             }
             return prevTraceIds;
           });
 
-          const firstCallPromises = batchTraceIds.map((traceId) =>
-            makeFirstCall(traceId)
+          console.log(
+            `🔍 BATCH ${batchNumber}: Making first calls for ${batchTraceIds.length} trace IDs (execution ${thisExecutionId})`
           );
+          const firstCallPromises = batchTraceIds.map((traceId) => {
+            console.log(`🔍 FIRST CALL STARTING: ${traceId}`);
+            return makeFirstCall(traceId, thisExecutionId);
+          });
           await Promise.allSettled(firstCallPromises);
-          console.log(`✅ BATCH ${batchNumber}: First calls completed`);
+          console.log(
+            `✅ BATCH ${batchNumber}: First calls completed for ${batchTraceIds.length} trace IDs (execution ${thisExecutionId})`
+          );
+
+          console.log(
+            `🚀 BATCH ${batchNumber}: Starting continuous polling for ${batchTraceIds.length} trace IDs (execution ${thisExecutionId})`
+          );
+
+          const allPollingPromises = batchTraceIds.map((traceId) => {
+            console.log(`🚀 POLLING STARTING: ${traceId}`);
+            return startContinuousPolling(traceId, thisExecutionId);
+          });
+
+          Promise.allSettled(allPollingPromises).then(() => {
+            console.log(
+              `✅ BATCH ${batchNumber}: All ${batchTraceIds.length} trace IDs polling started`
+            );
+          });
+
+          console.log(
+            `🎉 BATCH ${batchNumber} COMPLETE: All ${batchTraceIds.length} trace IDs processed and polling started (execution ${thisExecutionId})`
+          );
         }
 
         if (batchIndex < batches.length - 1) {
+          const delay =
+            uploadedFiles.length === 1
+              ? BATCH_CONFIG.MIN_BATCH_DELAY
+              : BATCH_CONFIG.BATCH_DELAY;
           console.log(
-            `⏳ BATCH DELAY: Waiting ${BATCH_CONFIG.BATCH_DELAY}ms before next batch...`
+            `⏳ BATCH DELAY: Waiting ${delay}ms before next batch... (execution ${thisExecutionId})`
           );
-          await new Promise((resolve) =>
-            setTimeout(resolve, BATCH_CONFIG.BATCH_DELAY)
-          );
+          await new Promise((resolve) => setTimeout(resolve, delay));
         }
       }
 
-      batchProcessingComplete.current = true;
-      firstCallsComplete.current = true;
-
       console.log(
-        `🎉 PHASE 1 COMPLETE: ${allTraceIds.length} total trace IDs generated and first calls made`
+        `🎉 ALL BATCHES COMPLETE: All ${batches.length} batches processed with per-batch polling (execution ${thisExecutionId})`
       );
-
-      console.log(
-        `🚀 PHASE 2: Starting continuous polling for all ${allTraceIds.length} trace IDs`
-      );
-
-      shouldStartContinuousPolling.current = true;
-      setTraceIds((prev) => [...prev]);
     } catch (error) {
-      console.error("🚨 Unexpected error during two-phase processing:", error);
+      console.error("🚨 Unexpected error during batch processing:", error);
       toast.error("An unexpected error occurred. Please try again.", {
         className: "bg-red-100 text-red-600",
         position: "top-right",
@@ -1381,10 +920,6 @@ const PromptResultTable = () => {
     secondaryFiles,
     setTraceIds,
   ]);
-
-  // Cleanup on unmount - same as original
-  // useEffect(() => {
-  //   return () =>
 
   //parsing sql
   useEffect(() => {
