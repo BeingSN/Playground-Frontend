@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from "react";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import { RiDragMove2Line } from "react-icons/ri";
 import { FiEdit2, FiTrash2 } from "react-icons/fi";
-import axios from "axios";
 import { DeleteConfirmationModal } from "../components/Modals/DeleteConfirmationModal";
 import { toast } from "react-toastify";
 
@@ -22,15 +21,24 @@ const BrowserUse = () => {
     window.env?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
     process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT;
 
+  console.log("baseurl", API_BASE_URL);
+
   const fetchPrompts = useCallback(async () => {
     try {
-      const response = await axios.get(`${API_BASE_URL}/get-browserPrompts`);
+      const response = await fetch(`${API_BASE_URL}/get-browserPrompts`);
 
-      if (response?.status === 200) {
-        toast.success(response?.data?.message);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
       }
-      if (Array.isArray(response.data?.data)) {
-        const fetchedPrompts = response.data.data;
+
+      const data = await response.json();
+
+      if (response.status === 200) {
+        toast.success(data?.message);
+      }
+
+      if (Array.isArray(data?.data)) {
+        const fetchedPrompts = data.data;
 
         // If empty array, add one default empty row
         if (fetchedPrompts.length === 0) {
@@ -100,9 +108,21 @@ const BrowserUse = () => {
       }
 
       console.log("📤 Sending prompts to server:", promptsToSend);
-      await axios.post(`${API_BASE_URL}/insert-browserPrompts`, {
-        prompts: promptsToSend,
+
+      const response = await fetch(`${API_BASE_URL}/insert-browserPrompts`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          prompts: promptsToSend,
+        }),
       });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
       toast.success(`Successfully saved ${promptsToSend.length} prompt(s)`);
       fetchPrompts();
     } catch (error) {
@@ -127,12 +147,24 @@ const BrowserUse = () => {
     }
     try {
       setLoading(true);
-      const response = await axios.delete(
-        `${API_BASE_URL}/delete-browserPrompts/${promptToDeleteId}`
+
+      const response = await fetch(
+        `${API_BASE_URL}/delete-browserPrompts/${promptToDeleteId}`,
+        {
+          method: "DELETE",
+        }
       );
-      if (response?.status === 200) {
-        toast.success(response?.data?.message);
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
       }
+
+      const data = await response.json();
+
+      if (response.status === 200) {
+        toast.success(data?.message);
+      }
+
       setTimeout(() => {
         fetchPrompts();
       }, 1000);
@@ -188,19 +220,35 @@ const BrowserUse = () => {
   const handleUpdateSubmit = async () => {
     try {
       const { id, prompt, priority } = editPrompt;
-      const response = await axios.put(
+
+      const response = await fetch(
         `${API_BASE_URL}/update-browserPrompts/${id}`,
         {
-          prompt,
-          priority,
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            prompt,
+            priority,
+          }),
         }
       );
-      if (response?.status === 200) {
-        toast.success(response?.data?.message);
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
       }
+
+      const data = await response.json();
+
+      if (response.status === 200) {
+        toast.success(data?.message);
+      }
+
       setShowModal(false);
       setEditPrompt(null);
       setOriginalEditPrompt(null); // Clear original values
+
       setTimeout(() => {
         fetchPrompts();
       }, 1000);
