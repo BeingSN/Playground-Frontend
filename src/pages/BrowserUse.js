@@ -11,6 +11,7 @@ const BrowserUse = () => {
   const [originalPrompts, setOriginalPrompts] = useState([]); // Store original prompts from API
   const [loading, setLoading] = useState(false);
   const [editPrompt, setEditPrompt] = useState(null);
+  const [originalEditPrompt, setOriginalEditPrompt] = useState(null); // Store original values when modal opens
   const [showModal, setShowModal] = useState(false);
 
   // State for delete confirmation modal
@@ -160,7 +161,28 @@ const BrowserUse = () => {
 
   const openEditModal = (prompt) => {
     setEditPrompt({ ...prompt });
+    setOriginalEditPrompt({ ...prompt }); // Store original values
     setShowModal(true);
+  };
+
+  // Check if edit modal values have changed
+  const hasEditModalChanged = () => {
+    if (!editPrompt || !originalEditPrompt) return false;
+
+    const promptChanged = editPrompt.prompt !== originalEditPrompt.prompt;
+    const priorityChanged = editPrompt.priority !== originalEditPrompt.priority;
+
+    console.log("Edit Modal Change Check:", {
+      editPrompt: editPrompt.prompt,
+      originalPrompt: originalEditPrompt.prompt,
+      editPriority: editPrompt.priority,
+      originalPriority: originalEditPrompt.priority,
+      promptChanged,
+      priorityChanged,
+      hasChanged: promptChanged || priorityChanged,
+    });
+
+    return promptChanged || priorityChanged;
   };
 
   const handleUpdateSubmit = async () => {
@@ -178,6 +200,7 @@ const BrowserUse = () => {
       }
       setShowModal(false);
       setEditPrompt(null);
+      setOriginalEditPrompt(null); // Clear original values
       setTimeout(() => {
         fetchPrompts();
       }, 1000);
@@ -430,6 +453,7 @@ const BrowserUse = () => {
                   onClick={() => {
                     setShowModal(false);
                     setEditPrompt(null);
+                    setOriginalEditPrompt(null); // Clear original values
                   }}
                   className="px-4 py-2 bg-gray-300 hover:bg-gray-400 text-gray-700 font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md text-sm"
                 >
@@ -437,9 +461,10 @@ const BrowserUse = () => {
                 </button>
                 <button
                   onClick={handleUpdateSubmit}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md transform hover:scale-105 text-sm"
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 disabled:cursor-not-allowed text-white font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md transform hover:scale-105 disabled:transform-none disabled:shadow-sm text-sm"
+                  disabled={!hasEditModalChanged()}
                 >
-                  Update
+                  Save Changes
                 </button>
               </div>
             </div>
