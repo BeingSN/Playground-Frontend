@@ -96,7 +96,12 @@ const BrowserUse = () => {
     if (updated.length === 0) {
       setPrompts([{ prompt: "", prompt_order: 1, use_case: "" }]);
     } else {
-      setPrompts(updated);
+      // Automatically adjust prompt_order values after removal
+      const reorderedPrompts = updated.map((prompt, idx) => ({
+        ...prompt,
+        prompt_order: idx + 1,
+      }));
+      setPrompts(reorderedPrompts);
     }
   };
 
@@ -161,7 +166,7 @@ const BrowserUse = () => {
                       </th>
                       <th
                         className="text-left px-4 py-3 border-b"
-                        style={{ width: "80px" }}
+                        style={{ width: "130px" }}
                       >
                         <span className="text-sm font-semibold text-gray-700">
                           Order
@@ -252,7 +257,7 @@ const BrowserUse = () => {
                             {/* Prompt Order Column */}
                             <td
                               className="px-4 py-3 border-b align-top"
-                              style={{ width: "80px" }}
+                              style={{ width: "130px" }}
                             >
                               <input
                                 type="number"
@@ -266,7 +271,7 @@ const BrowserUse = () => {
                                 }
                                 placeholder="Order"
                                 min="1"
-                                className="w-full h-10 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 placeholder-gray-400"
+                                className="w-full h-10 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 placeholder-gray-400 text-center"
                                 style={{
                                   maxWidth: "100%",
                                   boxSizing: "border-box",
