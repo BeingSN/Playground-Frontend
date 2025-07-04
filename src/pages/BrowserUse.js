@@ -121,32 +121,48 @@ const BrowserUse = () => {
               <div className="overflow-x-auto mb-4">
                 <table
                   className="w-full border border-gray-300 rounded-lg overflow-hidden shadow-sm"
+                  style={{ tableLayout: "fixed" }}
                   {...provided.droppableProps}
                   ref={provided.innerRef}
                 >
                   <thead className="bg-gradient-to-r from-gray-100 to-gray-200">
                     <tr>
-                      <th className="w-10 px-2 py-3 border-b text-center">
+                      <th
+                        className="px-2 py-3 border-b text-center"
+                        style={{ width: "50px" }}
+                      >
                         <span className="text-xs font-semibold text-gray-600">
                           Remove
                         </span>
                       </th>
-                      <th className="w-10 px-2 py-3 border-b text-center">
+                      <th
+                        className="px-2 py-3 border-b text-center"
+                        style={{ width: "50px" }}
+                      >
                         <span className="text-xs font-semibold text-gray-600">
                           Drag
                         </span>
                       </th>
-                      <th className="text-left px-4 py-3 border-b w-80">
+                      <th
+                        className="text-left px-4 py-3 border-b"
+                        style={{ width: "450px" }}
+                      >
                         <span className="text-sm font-semibold text-gray-700">
                           Use Case
                         </span>
                       </th>
-                      <th className="text-left px-4 py-3 border-b">
+                      <th
+                        className="text-left px-4 py-3 border-b"
+                        style={{ width: "auto" }}
+                      >
                         <span className="text-sm font-semibold text-gray-700">
                           Prompt
                         </span>
                       </th>
-                      <th className="text-left px-4 py-3 border-b w-24">
+                      <th
+                        className="text-left px-4 py-3 border-b"
+                        style={{ width: "80px" }}
+                      >
                         <span className="text-sm font-semibold text-gray-700">
                           Order
                         </span>
@@ -167,7 +183,10 @@ const BrowserUse = () => {
                             className="hover:bg-gray-50 transition-colors duration-150"
                           >
                             {/* Red Minus Button for local remove */}
-                            <td className="px-2 py-3 text-center border-b align-middle">
+                            <td
+                              className="px-2 py-3 text-center border-b align-top"
+                              style={{ width: "50px" }}
+                            >
                               <button
                                 onClick={() => handleRemoveLocalRow(index)}
                                 className="bg-red-500 hover:bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center font-bold transition-all duration-200 shadow-sm hover:shadow-md transform hover:scale-105"
@@ -180,13 +199,17 @@ const BrowserUse = () => {
                             {/* Drag Handle */}
                             <td
                               {...provided.dragHandleProps}
-                              className="px-2 py-3 text-gray-400 cursor-move text-center border-b align-middle"
+                              className="px-2 py-3 text-gray-400 cursor-move text-center border-b align-top"
+                              style={{ width: "50px" }}
                             >
                               <RiDragMove2Line className="text-lg hover:text-gray-600 transition-colors" />
                             </td>
 
                             {/* Use Case Column */}
-                            <td className="px-4 py-3 border-b align-top">
+                            <td
+                              className="px-4 py-3 border-b align-top"
+                              style={{ width: "450px" }}
+                            >
                               <textarea
                                 value={row.use_case || ""}
                                 onChange={(e) =>
@@ -197,26 +220,40 @@ const BrowserUse = () => {
                                   )
                                 }
                                 placeholder="Enter use case..."
-                                className="w-full min-h-[40px] px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 placeholder-gray-400 resize-y"
+                                className="w-full min-h-[40px] px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 placeholder-gray-400 resize-y"
                                 rows="1"
+                                style={{
+                                  maxWidth: "100%",
+                                  boxSizing: "border-box",
+                                }}
                               />
                             </td>
 
                             {/* Prompt Column */}
-                            <td className="px-4 py-3 border-b align-top">
+                            <td
+                              className="px-4 py-3 border-b align-top"
+                              style={{ width: "auto" }}
+                            >
                               <textarea
                                 value={row.prompt}
                                 onChange={(e) =>
                                   handleChange(index, "prompt", e.target.value)
                                 }
                                 placeholder="Enter your prompt here..."
-                                className="w-full min-h-[40px] px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 placeholder-gray-400 resize-y"
+                                className="w-full min-h-[40px] px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 placeholder-gray-400 resize-y"
                                 rows="1"
+                                style={{
+                                  maxWidth: "100%",
+                                  boxSizing: "border-box",
+                                }}
                               />
                             </td>
 
                             {/* Prompt Order Column */}
-                            <td className="px-4 py-3 border-b align-middle">
+                            <td
+                              className="px-4 py-3 border-b align-top"
+                              style={{ width: "80px" }}
+                            >
                               <input
                                 type="number"
                                 value={row.prompt_order || ""}
@@ -229,7 +266,11 @@ const BrowserUse = () => {
                                 }
                                 placeholder="Order"
                                 min="1"
-                                className="w-full h-10 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 placeholder-gray-400"
+                                className="w-full h-10 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 placeholder-gray-400"
+                                style={{
+                                  maxWidth: "100%",
+                                  boxSizing: "border-box",
+                                }}
                               />
                             </td>
                           </tr>

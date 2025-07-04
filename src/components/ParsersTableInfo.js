@@ -2255,6 +2255,24 @@ const ParsersTableInfo = () => {
       });
     };
 
+    // Define the column order
+    const getColumnOrder = () => {
+      const desiredOrder = ["id", "use_case", "prompt", "prompt_order"];
+      const allKeys = data.browser_prompts[0]
+        ? Object.keys(data.browser_prompts[0])
+        : [];
+
+      // Start with desired order, then add any remaining keys
+      const orderedKeys = [...desiredOrder];
+      allKeys.forEach((key) => {
+        if (!orderedKeys.includes(key)) {
+          orderedKeys.push(key);
+        }
+      });
+
+      return orderedKeys.filter((key) => allKeys.includes(key));
+    };
+
     return (
       <div className="w-full px-6 py-4">
         {/* Header Section */}
@@ -2303,27 +2321,24 @@ const ParsersTableInfo = () => {
               <div className="overflow-x-auto">
                 <div className="max-h-[600px] overflow-y-auto">
                   <table className="w-full divide-y divide-gray-200 min-w-[800px]">
-                    {/* COMPLETELY DYNAMIC Headers */}
+                    {/* Headers with custom order */}
                     <thead className="bg-gray-200 sticky top-0 z-10">
                       <tr>
-                        {/* Render ALL columns dynamically from database response */}
-                        {data.browser_prompts[0] &&
-                          Object.keys(data.browser_prompts[0]).map(
-                            (key, index, array) => (
-                              <th
-                                key={key}
-                                className={`px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[160px] ${
-                                  index < array.length - 1
-                                    ? "border-r border-gray-200"
-                                    : ""
-                                }`}
-                              >
-                                {key
-                                  .replace(/_/g, " ")
-                                  .replace(/\b\w/g, (l) => l.toUpperCase())}
-                              </th>
-                            )
-                          )}
+                        {/* Render columns in specific order */}
+                        {getColumnOrder().map((key, index, array) => (
+                          <th
+                            key={key}
+                            className={`px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[160px] ${
+                              index < array.length - 1
+                                ? "border-r border-gray-200"
+                                : ""
+                            }`}
+                          >
+                            {key
+                              .replace(/_/g, " ")
+                              .replace(/\b\w/g, (l) => l.toUpperCase())}
+                          </th>
+                        ))}
                         {/* Actions Column */}
                         <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[200px]">
                           Actions
@@ -2331,7 +2346,7 @@ const ParsersTableInfo = () => {
                       </tr>
                     </thead>
 
-                    {/* COMPLETELY DYNAMIC Body */}
+                    {/* Body with custom order */}
                     <tbody className="bg-white divide-y divide-gray-100">
                       {data.browser_prompts.map((prompt, rowIndex) => (
                         <tr
@@ -2340,8 +2355,8 @@ const ParsersTableInfo = () => {
                             rowIndex % 2 === 0 ? "bg-white" : "bg-gray-50/50"
                           }`}
                         >
-                          {/* Render ALL data columns dynamically */}
-                          {Object.keys(prompt).map((key, index, array) => (
+                          {/* Render data columns in specific order */}
+                          {getColumnOrder().map((key, index, array) => (
                             <td
                               key={key}
                               className={`px-4 py-4 text-sm min-w-[160px] ${
@@ -2496,8 +2511,8 @@ const ParsersTableInfo = () => {
               {/* Modal Body */}
               <div className="p-6 space-y-6">
                 <div className="grid grid-cols-1 gap-6">
-                  {/* Dynamic Fields - All fields rendered dynamically */}
-                  {Object.keys(selectedTemplate).map((key) => (
+                  {/* Dynamic Fields - All fields rendered in custom order */}
+                  {getColumnOrder().map((key) => (
                     <div key={key}>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
                         {key
