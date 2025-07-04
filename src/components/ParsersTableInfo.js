@@ -20,6 +20,7 @@ const ParsersTableInfo = () => {
     parser_config: [],
     llm_parser_prompt: [],
     llm_template_list: [],
+    browser_prompts: [],
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -161,6 +162,15 @@ const ParsersTableInfo = () => {
       currentPage: 1, // Reset to first page when changing tabs
     }));
     setSearchQuery(""); // Clear search query when changing tabs
+
+    // Update URL immediately
+    const urlParams = new URLSearchParams();
+    urlParams.set("table", tabName);
+    urlParams.set("page", "1");
+    urlParams.set("limit", pagination.limit.toString());
+    urlParams.set("sortBy", "id");
+    urlParams.set("sortOrder", "asc");
+    navigate(`?${urlParams.toString()}`, { replace: true });
   };
 
   const handleSearchChange = (event) => {
@@ -2140,6 +2150,452 @@ const ParsersTableInfo = () => {
     );
   };
 
+  const renderBrowserPromptTable = () => {
+    const API_BASE_URL =
+      window._env_?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
+      process.env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT;
+
+    const handleDelete = async (promptId) => {
+      setConfirmDelete({ isOpen: true, templateId: promptId });
+    };
+
+    const confirmDeleteHandler = async () => {
+      const promptId = confirmDelete.templateId;
+      setIsLoading(true);
+      setConfirmDelete({ isOpen: false, templateId: null });
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/delete-stagedbData`, {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            tableName: "browser_prompts",
+            id: promptId,
+          }),
+        });
+
+        if (response.ok) {
+          toast.success("Browser prompt deleted successfully!");
+          await fetchData();
+        } else {
+          throw new Error("Failed to delete browser prompt");
+        }
+      } catch (error) {
+        console.error("Delete error:", error);
+        toast.error("Failed to delete browser prompt.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    // Handle update modal open
+    const handleUpdateClick = (prompt) => {
+      setSelectedTemplate(prompt);
+      setUpdateFormData({
+        prompt: prompt.prompt || "",
+        use_case: prompt.use_case || "",
+      });
+      setIsUpdateModalOpen(true);
+    };
+
+    // Handle update form change
+    const handleUpdateFormChange = (field, value) => {
+      setUpdateFormData((prev) => ({
+        ...prev,
+        [field]: value,
+      }));
+    };
+
+    // Handle update submission
+    const handleUpdateSubmit = async () => {
+      if (!selectedTemplate) return;
+
+      setIsLoading(true);
+      try {
+        const response = await fetch(`${API_BASE_URL}/update-stagedbData`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            tableName: "browser_prompts",
+            id: selectedTemplate.id,
+            updates: {
+              prompt: updateFormData.prompt,
+              use_case: updateFormData.use_case,
+            },
+          }),
+        });
+
+        if (response.ok) {
+          toast.success("Browser prompt updated successfully!");
+          setIsUpdateModalOpen(false);
+          setSelectedTemplate(null);
+          await fetchData();
+        } else {
+          throw new Error("Failed to update browser prompt");
+        }
+      } catch (error) {
+        console.error("Update error:", error);
+        toast.error("Failed to update browser prompt.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    // Close modal
+    const closeModal = () => {
+      setIsUpdateModalOpen(false);
+      setSelectedTemplate(null);
+      setUpdateFormData({
+        prompt: "",
+        use_case: "",
+      });
+    };
+
+    return (
+      <div className="w-full px-6 py-4">
+        {/* Header Section */}
+        <div className="flex justify-between items-center mb-6">
+          <div>
+            <h2 className="text-md font-semibold text-gray-900 mb-1">
+              Browser Prompts
+            </h2>
+            <p className="text-sm text-gray-600">
+              Manage and view your browser prompt configurations
+            </p>
+          </div>
+
+          <div className="flex justify-end">
+            <div className="relative w-72">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <svg
+                  className="h-4 w-4 text-gray-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
+                </svg>
+              </div>
+              <input
+                type="text"
+                placeholder={`Search ${activeTab.replace(/_/g, " ")}`}
+                value={searchQuery}
+                onChange={handleSearchChange}
+                className="block w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg bg-white text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+              />
+            </div>
+          </div>
+        </div>
+
+        {data.browser_prompts && data.browser_prompts.length > 0 ? (
+          <>
+            {/* Table Container */}
+            <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+              <div className="overflow-x-auto">
+                <div className="max-h-[600px] overflow-y-auto">
+                  <table className="w-full divide-y divide-gray-200 min-w-[800px]">
+                    {/* COMPLETELY DYNAMIC Headers */}
+                    <thead className="bg-gray-200 sticky top-0 z-10">
+                      <tr>
+                        {/* Render ALL columns dynamically from database response */}
+                        {data.browser_prompts[0] &&
+                          Object.keys(data.browser_prompts[0]).map(
+                            (key, index, array) => (
+                              <th
+                                key={key}
+                                className={`px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[160px] ${
+                                  index < array.length - 1
+                                    ? "border-r border-gray-200"
+                                    : ""
+                                }`}
+                              >
+                                {key
+                                  .replace(/_/g, " ")
+                                  .replace(/\b\w/g, (l) => l.toUpperCase())}
+                              </th>
+                            )
+                          )}
+                        {/* Actions Column */}
+                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[200px]">
+                          Actions
+                        </th>
+                      </tr>
+                    </thead>
+
+                    {/* COMPLETELY DYNAMIC Body */}
+                    <tbody className="bg-white divide-y divide-gray-100">
+                      {data.browser_prompts.map((prompt, rowIndex) => (
+                        <tr
+                          key={prompt.id}
+                          className={`hover:bg-blue-50 transition-colors duration-150 ${
+                            rowIndex % 2 === 0 ? "bg-white" : "bg-gray-50/50"
+                          }`}
+                        >
+                          {/* Render ALL data columns dynamically */}
+                          {Object.keys(prompt).map((key, index, array) => (
+                            <td
+                              key={key}
+                              className={`px-4 py-4 text-sm min-w-[160px] ${
+                                index < array.length - 1
+                                  ? "border-r border-gray-100"
+                                  : ""
+                              }`}
+                            >
+                              <div className="break-words overflow-wrap-anywhere">
+                                {/* Special formatting for ID */}
+                                {key === "id" ? (
+                                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                    {prompt[key]}
+                                  </span>
+                                ) : /* Special formatting for prompt and use_case fields */
+                                key === "prompt" || key === "use_case" ? (
+                                  <div className="bg-gray-50 rounded-lg border border-gray-200 p-3">
+                                    <textarea
+                                      readOnly
+                                      className="w-full h-24 text-xs bg-transparent border-none resize-none focus:outline-none text-gray-700 font-mono leading-relaxed"
+                                      value={prompt[key] || "N/A"}
+                                    />
+                                  </div>
+                                ) : typeof prompt[key] === "object" ? (
+                                  <div className="bg-gray-50 rounded-md p-2 border border-gray-200 text-xs font-mono text-gray-700">
+                                    <pre className="whitespace-pre-wrap">
+                                      {JSON.stringify(prompt[key], null, 2)}
+                                    </pre>
+                                  </div>
+                                ) : (
+                                  <span className="text-gray-900 font-medium">
+                                    {String(prompt[key] || "N/A")}
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                          ))}
+                          {/* Actions Column */}
+                          <td className="px-4 py-4 min-w-[200px]">
+                            <div className="flex space-x-2">
+                              <button
+                                onClick={() => handleUpdateClick(prompt)}
+                                disabled={isLoading}
+                                className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+                              >
+                                <svg
+                                  className="w-3 h-3 mr-1"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                                  />
+                                </svg>
+                                Update
+                              </button>
+                              <button
+                                onClick={() => handleDelete(prompt.id)}
+                                disabled={isLoading}
+                                className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+                              >
+                                <svg
+                                  className="w-3 h-3 mr-1"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                                  />
+                                </svg>
+                                Delete
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+
+                      <DeleteConfirmationModal
+                        isOpen={confirmDelete.isOpen}
+                        title="Confirm Deletion"
+                        message="Are you sure you want to delete this browser prompt? This action cannot be undone."
+                        onCancel={() =>
+                          setConfirmDelete({ isOpen: false, templateId: null })
+                        }
+                        onConfirm={confirmDeleteHandler}
+                      />
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            {renderPagination()}
+          </>
+        ) : (
+          <div className="text-center py-12 bg-white rounded-xl border-2 border-dashed border-gray-300">
+            <svg
+              className="mx-auto h-12 w-12 text-gray-400 mb-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1}
+                d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+              />
+            </svg>
+            <p className="text-gray-500 text-lg">
+              No browser prompts available.
+            </p>
+          </div>
+        )}
+
+        {/* Update Modal */}
+        {isUpdateModalOpen && selectedTemplate && (
+          <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center">
+            <div className="relative bg-white rounded-lg shadow-xl max-w-6xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+              {/* Modal Header */}
+              <div className="flex items-center justify-between p-6 border-b border-gray-200">
+                <h3 className="text-lg font-semibold text-gray-900">
+                  Update Browser Prompt - ID: {selectedTemplate.id}
+                </h3>
+                <button
+                  onClick={closeModal}
+                  className="text-gray-400 hover:text-gray-600 focus:outline-none"
+                >
+                  <svg
+                    className="w-6 h-6"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+              </div>
+
+              {/* Modal Body */}
+              <div className="p-6 space-y-6">
+                <div className="grid grid-cols-1 gap-6">
+                  {/* Dynamic Fields - All fields rendered dynamically */}
+                  {Object.keys(selectedTemplate).map((key) => (
+                    <div key={key}>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        {key
+                          .replace(/_/g, " ")
+                          .replace(/\b\w/g, (l) => l.toUpperCase())}
+                        {(key === "prompt" || key === "use_case") && " *"}
+                      </label>
+                      {/* Editable fields */}
+                      {key === "prompt" ? (
+                        <textarea
+                          value={updateFormData.prompt}
+                          onChange={(e) =>
+                            handleUpdateFormChange("prompt", e.target.value)
+                          }
+                          rows={8}
+                          className="w-full px-4 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono text-sm resize-vertical"
+                          placeholder="Enter browser prompt"
+                        />
+                      ) : key === "use_case" ? (
+                        <textarea
+                          value={updateFormData.use_case}
+                          onChange={(e) =>
+                            handleUpdateFormChange("use_case", e.target.value)
+                          }
+                          rows={4}
+                          className="w-full px-4 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm resize-vertical"
+                          placeholder="Enter use case"
+                        />
+                      ) : /* Read-only fields */
+                      typeof selectedTemplate[key] === "object" ? (
+                        <textarea
+                          value={JSON.stringify(selectedTemplate[key], null, 2)}
+                          readOnly
+                          rows={4}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-gray-500 cursor-not-allowed font-mono text-sm"
+                        />
+                      ) : (
+                        <input
+                          type="text"
+                          value={String(selectedTemplate[key] || "N/A")}
+                          readOnly
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-gray-500 cursor-not-allowed"
+                        />
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Modal Footer */}
+              <div className="flex items-center justify-end px-6 py-4 border-t border-gray-200 space-x-3">
+                <button
+                  onClick={closeModal}
+                  disabled={isLoading}
+                  className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleUpdateSubmit}
+                  disabled={
+                    isLoading ||
+                    !updateFormData.prompt.trim() ||
+                    !updateFormData.use_case.trim()
+                  }
+                  className="px-4 py-2 border border-transparent rounded-md text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
+                >
+                  {isLoading && (
+                    <svg
+                      className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      ></circle>
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      />
+                    </svg>
+                  )}
+                  {isLoading ? "Updating..." : "Update Prompt"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="container  px-4 py-1">
       <div className="">
@@ -2154,6 +2610,7 @@ const ParsersTableInfo = () => {
             { id: "parser_config", label: "Parser Configurations" },
             { id: "llm_template_list", label: "LLM Templates" },
             { id: "llm_parser_prompt", label: "LLM Parser Prompts" },
+            { id: "browser_prompts", label: "Browser Use Prompts" },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -2174,6 +2631,7 @@ const ParsersTableInfo = () => {
           {activeTab === "parser_config" && renderParserConfigTable()}
           {activeTab === "llm_template_list" && renderLlmTemplateListTable()}
           {activeTab === "llm_parser_prompt" && renderLlmParserPromptTable()}
+          {activeTab === "browser_prompts" && renderBrowserPromptTable()}
         </div>
       </div>
     </div>

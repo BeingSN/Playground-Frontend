@@ -1,21 +1,13 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState } from "react";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import { RiDragMove2Line } from "react-icons/ri";
-import { FiEdit2, FiTrash2 } from "react-icons/fi";
-import { DeleteConfirmationModal } from "../components/Modals/DeleteConfirmationModal";
 import { toast } from "react-toastify";
 
 const BrowserUse = () => {
-  const [prompts, setPrompts] = useState([]);
-  const [originalPrompts, setOriginalPrompts] = useState([]); // Store original prompts from API
+  const [prompts, setPrompts] = useState([
+    { prompt: "", prompt_order: 1, use_case: "" },
+  ]);
   const [loading, setLoading] = useState(false);
-  const [editPrompt, setEditPrompt] = useState(null);
-  const [originalEditPrompt, setOriginalEditPrompt] = useState(null); // Store original values when modal opens
-  const [showModal, setShowModal] = useState(false);
-
-  // State for delete confirmation modal
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [promptToDeleteId, setPromptToDeleteId] = useState(null);
 
   const API_BASE_URL =
     window._env_?.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT ||
@@ -23,78 +15,37 @@ const BrowserUse = () => {
 
   console.log("baseurl", API_BASE_URL);
 
-  const fetchPrompts = useCallback(async () => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/get-browserPrompts`);
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-
-      if (response.status === 200) {
-        toast.success(data?.message);
-      }
-
-      if (Array.isArray(data?.data)) {
-        const fetchedPrompts = data.data;
-
-        // If empty array, add one default empty row
-        if (fetchedPrompts.length === 0) {
-          const defaultRow = { prompt: "", priority: "" };
-          setPrompts([defaultRow]);
-          setOriginalPrompts([]);
-        } else {
-          setPrompts(fetchedPrompts);
-          // Store original prompts for comparison
-          setOriginalPrompts(JSON.parse(JSON.stringify(fetchedPrompts))); // Deep copy
-        }
-      } else {
-        console.warn("⚠️ Invalid data format from API.");
-      }
-    } catch (error) {
-      console.error("❌ Error fetching prompts:", error.message);
-      toast.error(error.message);
-    }
-  }, [API_BASE_URL]);
-
-  useEffect(() => {
-    fetchPrompts();
-  }, [fetchPrompts]);
-
   const handleChange = (index, field, value) => {
     const updated = [...prompts];
-    updated[index][field] = value;
+    // Convert prompt_order to number if it's the prompt_order field
+    if (field === "prompt_order") {
+      updated[index][field] = value === "" ? "" : Number(value);
+    } else {
+      updated[index][field] = value;
+    }
     setPrompts(updated);
   };
 
   const handleAddRow = () => {
-    setPrompts([...prompts, { prompt: "", priority: "" }]);
+    // Find the highest prompt_order value and add 1
+    const maxOrder = Math.max(...prompts.map((p) => p.prompt_order || 0));
+    const nextOrder = maxOrder + 1;
+
+    setPrompts([
+      ...prompts,
+      { prompt: "", prompt_order: nextOrder, use_case: "" },
+    ]);
   };
 
-  // Function to check if a prompt is the same as original
-  const isPromptUnchanged = (currentPrompt, index) => {
-    const originalPrompt = originalPrompts[index];
-    if (!originalPrompt) return false; // New prompt, should be sent
-
-    return (
-      currentPrompt.prompt === originalPrompt.prompt &&
-      currentPrompt.priority === originalPrompt.priority &&
-      currentPrompt.id === originalPrompt.id
-    );
-  };
-
-  // Filter prompts that need to be sent to server
+  // Filter prompts that have content to be sent to server
   const getPromptsToSend = () => {
-    return prompts.filter((prompt, index) => {
-      // Send if it's a new prompt (no ID) or if it has been modified
-      if (!prompt.id) {
-        // New prompt - only send if it has content
-        return prompt.prompt.trim() !== "" || prompt.priority !== "";
-      }
-      // Existing prompt - only send if it has been modified
-      return !isPromptUnchanged(prompt, index);
+    return prompts.filter((prompt) => {
+      // Only send if it has content
+      return (
+        prompt.prompt.trim() !== "" ||
+        prompt.prompt_order !== "" ||
+        prompt.use_case.trim() !== ""
+      );
     });
   };
 
@@ -104,7 +55,7 @@ const BrowserUse = () => {
       const promptsToSend = getPromptsToSend();
 
       if (promptsToSend.length === 0) {
-        toast.info("No changes detected. Nothing to save.");
+        toast.info("No content to save. Please fill in at least one field.");
         return;
       }
 
@@ -120,12 +71,16 @@ const BrowserUse = () => {
         }),
       });
 
+      if (response?.status === 201) {
+        toast.success("Data inserted successfully.");
+      }
+
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
-      toast.success(`Successfully saved ${promptsToSend.length} prompt(s)`);
-      fetchPrompts();
+      // Reset form after successful creation
+      setPrompts([{ prompt: "", prompt_order: 1, use_case: "" }]);
     } catch (error) {
       console.error("❌ Failed to insert prompts:", error.message);
       toast.error("Failed to save prompts");
@@ -137,51 +92,12 @@ const BrowserUse = () => {
   // Remove locally (red minus button)
   const handleRemoveLocalRow = (index) => {
     const updated = prompts.filter((_, i) => i !== index);
-    setPrompts(updated);
-  };
-
-  // Delete from API
-  const handleDeleteAPI = async () => {
-    if (!promptToDeleteId) {
-      console.warn("⚠️ Cannot delete prompt without ID");
-      return;
+    // Ensure at least one row remains
+    if (updated.length === 0) {
+      setPrompts([{ prompt: "", prompt_order: 1, use_case: "" }]);
+    } else {
+      setPrompts(updated);
     }
-    try {
-      setLoading(true);
-
-      const response = await fetch(
-        `${API_BASE_URL}/delete-browserPrompts/${promptToDeleteId}`,
-        {
-          method: "DELETE",
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-
-      if (response.status === 200) {
-        toast.success(data?.message);
-      }
-
-      setTimeout(() => {
-        fetchPrompts();
-      }, 1000);
-    } catch (error) {
-      console.error("❌ Failed to delete prompt:", error.message);
-    } finally {
-      setLoading(false);
-      setDeleteModalOpen(false);
-      setPromptToDeleteId(null);
-    }
-  };
-
-  // Open the delete confirmation modal
-  const openDeleteModal = (id) => {
-    setPromptToDeleteId(id);
-    setDeleteModalOpen(true);
   };
 
   const handleDragEnd = (result) => {
@@ -192,82 +108,11 @@ const BrowserUse = () => {
     setPrompts(reordered);
   };
 
-  const openEditModal = (prompt) => {
-    setEditPrompt({ ...prompt });
-    setOriginalEditPrompt({ ...prompt }); // Store original values
-    setShowModal(true);
-  };
-
-  // Check if edit modal values have changed
-  const hasEditModalChanged = () => {
-    if (!editPrompt || !originalEditPrompt) return false;
-
-    const promptChanged = editPrompt.prompt !== originalEditPrompt.prompt;
-    const priorityChanged = editPrompt.priority !== originalEditPrompt.priority;
-
-    console.log("Edit Modal Change Check:", {
-      editPrompt: editPrompt.prompt,
-      originalPrompt: originalEditPrompt.prompt,
-      editPriority: editPrompt.priority,
-      originalPriority: originalEditPrompt.priority,
-      promptChanged,
-      priorityChanged,
-      hasChanged: promptChanged || priorityChanged,
-    });
-
-    return promptChanged || priorityChanged;
-  };
-
-  const handleUpdateSubmit = async () => {
-    try {
-      const { id, prompt, priority } = editPrompt;
-
-      const response = await fetch(
-        `${API_BASE_URL}/update-browserPrompts/${id}`,
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            prompt,
-            priority,
-          }),
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-
-      if (response.status === 200) {
-        toast.success(data?.message);
-      }
-
-      setShowModal(false);
-      setEditPrompt(null);
-      setOriginalEditPrompt(null); // Clear original values
-
-      setTimeout(() => {
-        fetchPrompts();
-      }, 1000);
-    } catch (error) {
-      console.error("❌ Failed to update prompt:", error.message);
-    }
-  };
-
-  const handleCancelDelete = () => {
-    setDeleteModalOpen(false);
-    setPromptToDeleteId(null);
-  };
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-3">
       <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-[95vw] mx-auto">
         <h1 className="text-xl font-semibold text-center mb-6 text-gray-800 tracking-tight">
-          Browser Use Prompts
+          Create Browser Use Prompts
         </h1>
 
         <DragDropContext onDragEnd={handleDragEnd}>
@@ -291,19 +136,19 @@ const BrowserUse = () => {
                           Drag
                         </span>
                       </th>
+                      <th className="text-left px-4 py-3 border-b w-80">
+                        <span className="text-sm font-semibold text-gray-700">
+                          Use Case
+                        </span>
+                      </th>
                       <th className="text-left px-4 py-3 border-b">
                         <span className="text-sm font-semibold text-gray-700">
                           Prompt
                         </span>
                       </th>
-                      <th className="text-left px-4 py-3 border-b w-40">
+                      <th className="text-left px-4 py-3 border-b w-24">
                         <span className="text-sm font-semibold text-gray-700">
-                          Priority
-                        </span>
-                      </th>
-                      <th className="text-center px-4 py-3 border-b w-32">
-                        <span className="text-sm font-semibold text-gray-700">
-                          Actions
+                          Order
                         </span>
                       </th>
                     </tr>
@@ -311,8 +156,8 @@ const BrowserUse = () => {
                   <tbody>
                     {prompts.map((row, index) => (
                       <Draggable
-                        key={row.id || index}
-                        draggableId={`prompt-${row.id || index}`}
+                        key={index}
+                        draggableId={`prompt-${index}`}
                         index={index}
                       >
                         {(provided) => (
@@ -322,7 +167,7 @@ const BrowserUse = () => {
                             className="hover:bg-gray-50 transition-colors duration-150"
                           >
                             {/* Red Minus Button for local remove */}
-                            <td className="px-2 text-center">
+                            <td className="px-2 py-3 text-center border-b align-middle">
                               <button
                                 onClick={() => handleRemoveLocalRow(index)}
                                 className="bg-red-500 hover:bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center font-bold transition-all duration-200 shadow-sm hover:shadow-md transform hover:scale-105"
@@ -335,102 +180,57 @@ const BrowserUse = () => {
                             {/* Drag Handle */}
                             <td
                               {...provided.dragHandleProps}
-                              className="px-2 text-gray-400 cursor-move text-center"
+                              className="px-2 py-3 text-gray-400 cursor-move text-center border-b align-middle"
                             >
                               <RiDragMove2Line className="text-lg hover:text-gray-600 transition-colors" />
                             </td>
 
-                            <td className="px-4 py-3 border-b">
+                            {/* Use Case Column */}
+                            <td className="px-4 py-3 border-b align-top">
+                              <textarea
+                                value={row.use_case || ""}
+                                onChange={(e) =>
+                                  handleChange(
+                                    index,
+                                    "use_case",
+                                    e.target.value
+                                  )
+                                }
+                                placeholder="Enter use case..."
+                                className="w-full min-h-[40px] px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 placeholder-gray-400 resize-y"
+                                rows="1"
+                              />
+                            </td>
+
+                            {/* Prompt Column */}
+                            <td className="px-4 py-3 border-b align-top">
                               <textarea
                                 value={row.prompt}
                                 onChange={(e) =>
                                   handleChange(index, "prompt", e.target.value)
                                 }
                                 placeholder="Enter your prompt here..."
-                                className="w-full min-h-[60px] px-3 py-2 border border-gray-300 rounded-lg resize-y text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 placeholder-gray-400"
-                                style={{ maxHeight: "200px" }}
+                                className="w-full min-h-[40px] px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 placeholder-gray-400 resize-y"
+                                rows="1"
                               />
                             </td>
 
-                            <td className="px-4 py-3 border-b align-top">
-                              <div className="relative">
-                                <select
-                                  value={row.priority?.toLowerCase() || ""}
-                                  onChange={(e) =>
-                                    handleChange(
-                                      index,
-                                      "priority",
-                                      e.target.value
-                                    )
-                                  }
-                                  className="w-full appearance-none px-4 py-2.5 pr-12 border-2 border-gray-200 rounded-xl bg-white text-gray-700 shadow-lg focus:outline-none focus:ring-4 focus:ring-indigo-100 focus:border-indigo-400 hover:border-indigo-300 hover:shadow-xl transition-all duration-300 text-sm cursor-pointer font-medium"
-                                >
-                                  <option value="">Select priority</option>
-                                  <option value="low">🟢 Low</option>
-                                  <option value="medium">🟡 Medium</option>
-                                  <option value="high">🔴 High</option>
-                                </select>
-                                {/* Custom Arrow */}
-                                <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                                  <div className="w-6 h-6 bg-gradient-to-br from-indigo-400 to-purple-500 rounded-full flex items-center justify-center shadow-md">
-                                    <svg
-                                      className="w-3 h-3 text-white"
-                                      fill="none"
-                                      stroke="currentColor"
-                                      viewBox="0 0 24 24"
-                                    >
-                                      <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth="3"
-                                        d="M19 9l-7 7-7-7"
-                                      />
-                                    </svg>
-                                  </div>
-                                </div>
-                              </div>
-                            </td>
-
-                            {/* Actions - Update and Delete API */}
-                            <td className="text-center border-b px-4 py-3">
-                              <div className="flex justify-center space-x-1">
-                                <div className="relative group">
-                                  <button
-                                    onClick={() => openEditModal(row)}
-                                    className="flex items-center justify-center w-7 h-7 bg-blue-500 hover:bg-blue-600 disabled:bg-blue-400 disabled:cursor-not-allowed text-white rounded-lg transition-all duration-200 shadow-sm hover:shadow-md transform hover:scale-105 disabled:transform-none disabled:shadow-sm"
-                                    disabled={!row.id || loading}
-                                    aria-label={
-                                      !row.id
-                                        ? "Save row first to enable edit"
-                                        : "Update row"
-                                    }
-                                  >
-                                    <FiEdit2 className="text-xs" />
-                                  </button>
-                                  {/* Tooltip */}
-                                  <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 text-xs text-white bg-gray-900 rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 whitespace-nowrap z-10">
-                                    Update row
-                                    <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
-                                  </div>
-                                </div>
-
-                                {/* Delete API button */}
-                                <div className="relative group">
-                                  <button
-                                    onClick={() => openDeleteModal(row.id)}
-                                    className="flex items-center justify-center w-7 h-7 bg-red-500 hover:bg-red-600 disabled:bg-red-400 disabled:cursor-not-allowed text-white rounded-lg transition-all duration-200 shadow-sm hover:shadow-md transform hover:scale-105 disabled:transform-none disabled:shadow-sm"
-                                    disabled={!row.id || loading}
-                                    aria-label="Delete prompt (API)"
-                                  >
-                                    <FiTrash2 className="text-xs" />
-                                  </button>
-                                  {/* Tooltip */}
-                                  <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 text-xs text-white bg-gray-900 rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 whitespace-nowrap z-10">
-                                    Delete prompt
-                                    <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
-                                  </div>
-                                </div>
-                              </div>
+                            {/* Prompt Order Column */}
+                            <td className="px-4 py-3 border-b align-middle">
+                              <input
+                                type="number"
+                                value={row.prompt_order || ""}
+                                onChange={(e) =>
+                                  handleChange(
+                                    index,
+                                    "prompt_order",
+                                    e.target.value
+                                  )
+                                }
+                                placeholder="Order"
+                                min="1"
+                                className="w-full h-10 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 placeholder-gray-400"
+                              />
                             </td>
                           </tr>
                         )}
@@ -472,85 +272,6 @@ const BrowserUse = () => {
             )}
           </button>
         </div>
-
-        {/* Edit Prompt Modal */}
-        {showModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm">
-            <div className="bg-white p-6 rounded-2xl max-w-lg w-full mx-4 shadow-2xl">
-              <h2 className="text-lg font-bold mb-4 text-gray-800">
-                Update Prompt
-              </h2>
-              <textarea
-                className="w-full h-24 p-3 border border-gray-300 rounded-lg mb-4 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-y text-sm"
-                value={editPrompt.prompt}
-                onChange={(e) =>
-                  setEditPrompt({ ...editPrompt, prompt: e.target.value })
-                }
-                placeholder="Enter your prompt here..."
-              />
-              <div className="relative mb-4">
-                <select
-                  value={editPrompt.priority?.toLowerCase() || ""}
-                  onChange={(e) =>
-                    setEditPrompt({ ...editPrompt, priority: e.target.value })
-                  }
-                  className="w-full appearance-none px-4 py-3 pr-12 border-2 border-gray-200 rounded-xl bg-white text-gray-700 shadow-lg focus:outline-none focus:ring-4 focus:ring-indigo-100 focus:border-indigo-400 hover:border-indigo-300 hover:shadow-xl transition-all duration-300 text-sm cursor-pointer font-medium"
-                >
-                  <option value="">Select priority</option>
-                  <option value="low">🟢 Low</option>
-                  <option value="medium">🟡 Medium</option>
-                  <option value="high">🔴 High</option>
-                </select>
-                {/* Custom Arrow */}
-                <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                  <div className="w-6 h-6 bg-gradient-to-br from-indigo-400 to-purple-500 rounded-full flex items-center justify-center shadow-md">
-                    <svg
-                      className="w-3 h-3 text-white"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="3"
-                        d="M19 9l-7 7-7-7"
-                      />
-                    </svg>
-                  </div>
-                </div>
-              </div>
-              <div className="flex justify-end space-x-3">
-                <button
-                  onClick={() => {
-                    setShowModal(false);
-                    setEditPrompt(null);
-                    setOriginalEditPrompt(null); // Clear original values
-                  }}
-                  className="px-4 py-2 bg-gray-300 hover:bg-gray-400 text-gray-700 font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md text-sm"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleUpdateSubmit}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 disabled:cursor-not-allowed text-white font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md transform hover:scale-105 disabled:transform-none disabled:shadow-sm text-sm"
-                  disabled={!hasEditModalChanged()}
-                >
-                  Save Changes
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Delete Confirmation Modal */}
-        <DeleteConfirmationModal
-          isOpen={deleteModalOpen}
-          title="Confirm Delete"
-          message="Are you sure you want to delete this prompt? This action cannot be undone."
-          onCancel={handleCancelDelete}
-          onConfirm={handleDeleteAPI}
-        />
       </div>
     </div>
   );
