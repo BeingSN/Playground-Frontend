@@ -110,7 +110,7 @@ const PromptResultTable = () => {
 
   const isDownloadExcelDisabled =
     playgroundCompareTraceIdsResponse.length === 0 ||
-    playgroundCompareTraceIdsResponse.some(
+    playgroundCompareTraceIdsResponse?.some(
       (item) => item.data?.status === "in_progress"
     );
 
