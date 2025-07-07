@@ -3112,9 +3112,9 @@ const PromptResultTable = () => {
                   Download Excel
                 </button>
 
-                <button className="px-4 py-2 font-medium rounded-lg text-sm text-white bg-purple-500 hover:bg-purple-700 transition-all duration-200 shadow-sm hover:shadow-md">
+                {/* <button className="px-4 py-2 font-medium rounded-lg text-sm text-white bg-purple-500 hover:bg-purple-700 transition-all duration-200 shadow-sm hover:shadow-md">
                   Generate Schema
-                </button>
+                </button> */}
 
                 {/* Create Prompts */}
                 <button
