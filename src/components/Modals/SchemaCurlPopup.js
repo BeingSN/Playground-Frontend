@@ -85,7 +85,7 @@ const SchemaCurlPopup = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           {/* Backdrop with enhanced blur */}
           <div
-            className="absolute inset-0 bg-gradient-to-br from-black/60 via-black/50 to-black/60 backdrop-blur-md"
+            className="absolute inset-0 bg-gradient-to-br from-black/60 via-black/50 to-black/60 backdrop-blur-sm"
             onClick={handleClose}
           />
 
