@@ -80,7 +80,7 @@ const BrowserUse = () => {
       }
 
       // Reset form after successful creation
-      setPrompts([{ prompt: "", prompt_order: 1, use_case: "" }]);
+      // setPrompts([{ prompt: "", prompt_order: 1, use_case: "" }]);
     } catch (error) {
       console.error("❌ Failed to insert prompts:", error.message);
       toast.error("Failed to save prompts");

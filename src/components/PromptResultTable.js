@@ -79,7 +79,6 @@ const PromptResultTable = () => {
     setParsedItems,
     items,
     setItems,
-    // selectedSubTab,
     setCompareTabLoading,
   } = useContext(GlobalStateContext);
 
@@ -3104,7 +3103,7 @@ const PromptResultTable = () => {
                 <button
                   onClick={handleDownload}
                   disabled={isDownloadExcelDisabled || loading}
-                  className={`px-4 py-2 rounded-md text-white ${
+                  className={`px-4 py-2 font-medium rounded-lg text-sm text-white ${
                     loading || isDownloadExcelDisabled
                       ? "bg-emerald-400 cursor-not-allowed"
                       : "bg-emerald-600 hover:bg-emerald-500"
@@ -3113,20 +3112,16 @@ const PromptResultTable = () => {
                   Download Excel
                 </button>
 
+                <button className="px-4 py-2 font-medium rounded-lg text-sm text-white bg-purple-500 hover:bg-purple-700 transition-all duration-200 shadow-sm hover:shadow-md">
+                  Generate Schema
+                </button>
+
                 {/* Create Prompts */}
                 <button
                   onClick={openParserPopup}
                   className="min-w-[130px] px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
                 >
                   Create Prompts
-                </button>
-
-                {/* Clear */}
-                <button
-                  onClick={handleClear}
-                  className="min-w-[90px] px-4 py-2 bg-black text-white border border-gray-300 hover:bg-gray-700 text-sm font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
-                >
-                  Clear
                 </button>
 
                 {/* Generate Query */}
@@ -3148,6 +3143,14 @@ const PromptResultTable = () => {
                   }`}
                 >
                   {loading ? "Executing..." : "Execute"}
+                </button>
+
+                {/* Clear */}
+                <button
+                  onClick={handleClear}
+                  className="min-w-[90px] px-4 py-2 bg-black text-white border border-gray-300 hover:bg-gray-700 text-sm font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
+                >
+                  Clear
                 </button>
               </div>
 
