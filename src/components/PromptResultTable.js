@@ -24,6 +24,7 @@ import { ChevronDownIcon } from "@heroicons/react/20/solid";
 import ParserPopUp from "../components/Modals/ParserPopUp";
 import { generateUUID } from "../helpers";
 import { usePromptInitStore } from "../store/usePromptInitStore";
+import SchemaCurlPopup from "./Modals/SchemaCurlPopup";
 
 const dataTypes = [
   { value: "string", label: "string" },
@@ -56,6 +57,9 @@ const PromptResultTable = () => {
   const [itemState, setItemState] = useState([]);
 
   const [parserIdModal, setparserIdModal] = useState(false);
+
+  const [generatedCurlCommand, setGeneratedCurlCommand] = useState("");
+  console.log("curl", generatedCurlCommand);
 
   // const [selectedService, setSelectedService] = useState(
   //   "vision_quest;minicmp2_6"
@@ -577,6 +581,352 @@ const PromptResultTable = () => {
     }
   };
 
+  const [showModal, setShowModal] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  // const handleSubmit = useCallback(async () => {
+  //   currentExecutionId.current += 1;
+  //   const thisExecutionId = currentExecutionId.current;
+
+  //   console.log(`🚀 NEW EXECUTION: Starting execution ${thisExecutionId}`);
+
+  //   executionTraceIds.current.clear();
+  //   executionTraceIds.current.set(thisExecutionId, []);
+
+  //   // Validation for items
+  //   for (const item of items) {
+  //     if (!item.prompt || !item.column) {
+  //       toast.error("Please fill the prompt and column before executing.", {
+  //         className: "bg-red-100 text-red-600",
+  //         position: "top-right",
+  //         autoClose: 3000,
+  //         theme: "colored",
+  //         icon: "🚨",
+  //       });
+  //       return;
+  //     }
+  //   }
+
+  //   // Validation for uploaded files
+  //   if (!uploadedFiles || uploadedFiles.length === 0) {
+  //     toast.error("Please upload at least one file before executing.", {
+  //       className: "bg-red-100 text-red-600",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "🚨",
+  //     });
+  //     return;
+  //   }
+
+  //   if (loading) {
+  //     toast.warning("Processing is already in progress. Please wait.", {
+  //       className: "bg-yellow-100 text-yellow-600",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "⏳",
+  //     });
+  //     return;
+  //   }
+
+  //   // Validate metadata JSON before continuing
+  //   const metadataItems = items.filter(
+  //     (item) => item.Alias === "metadata" || item.column === "metadata"
+  //   );
+  //   for (const item of metadataItems) {
+  //     if (item.prompt && item.prompt.trim()) {
+  //       try {
+  //         JSON.parse(item.prompt.trim());
+  //       } catch (err) {
+  //         toast.error("Invalid JSON in metadata prompt. Please correct it.", {
+  //           className: "bg-red-100 text-red-600",
+  //           position: "top-right",
+  //           autoClose: 4000,
+  //           theme: "colored",
+  //           icon: "🚨",
+  //         });
+  //         return;
+  //       }
+  //     }
+  //   }
+
+  //   try {
+  //     setLoading(true);
+  //     setCompareTabLoading(true);
+
+  //     failedTraceIds.current.clear();
+  //     circuitBreaker.current.failures = 0;
+  //     circuitBreaker.current.isOpen = false;
+
+  //     const batches = createBatches(uploadedFiles, BATCH_CONFIG.BATCH_SIZE);
+
+  //     if (uploadedFiles.length === 1) {
+  //       console.log(
+  //         `🔍 SINGLE FILE: Processing single file ${uploadedFiles[0].name} (execution ${thisExecutionId})`
+  //       );
+  //     }
+
+  //     console.log(
+  //       `🚀 CORRECT FLOW: Starting ${batches.length} batches of up to ${BATCH_CONFIG.BATCH_SIZE} files each (execution ${thisExecutionId})`
+  //     );
+
+  //     for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
+  //       const batch = batches[batchIndex];
+  //       const batchNumber = batchIndex + 1;
+
+  //       console.log(
+  //         `📦 BATCH ${batchNumber}/${batches.length}: Processing ${batch.length} files (execution ${thisExecutionId})`
+  //       );
+
+  //       const limit = pLimit(5);
+  //       const batchTraceIds = [];
+
+  //       const batchPromises = batch.map((file) =>
+  //         limit(async () => {
+  //           if (thisExecutionId !== currentExecutionId.current) {
+  //             console.log(
+  //               `🔄 SKIP: File ${file.name} from old execution ${thisExecutionId}`
+  //             );
+  //             return;
+  //           }
+
+  //           if (!(file instanceof File)) {
+  //             console.error("The file object is not a valid File instance");
+  //             return;
+  //           }
+
+  //           const metadataItems = items.filter(
+  //             (item) => item.Alias === "metadata" || item.column === "metadata"
+  //           );
+  //           const nonMetadataItems = items.filter(
+  //             (item) => item.Alias !== "metadata" && item.column !== "metadata"
+  //           );
+
+  //           const mergedMetadata = {};
+
+  //           if (systemPrompt.trim()) {
+  //             mergedMetadata.system_prompt = systemPrompt.trim();
+  //           }
+
+  //           metadataItems.forEach((item) => {
+  //             if (item.prompt && item.prompt.trim()) {
+  //               try {
+  //                 const parsedJson = JSON.parse(item.prompt.trim());
+  //                 Object.assign(mergedMetadata, parsedJson);
+  //               } catch (error) {
+  //                 console.warn("Invalid JSON in metadata item:", item.prompt);
+  //               }
+  //             }
+  //           });
+
+  //           const payload = {
+  //             Queries: [
+  //               ...(Object.keys(mergedMetadata).length > 0
+  //                 ? [
+  //                     {
+  //                       Text: JSON.stringify(mergedMetadata),
+  //                       Alias: "metadata",
+  //                     },
+  //                   ]
+  //                 : []),
+  //               ...nonMetadataItems.map((item) => {
+  //                 if (item.isTablePrompt) {
+  //                   return {
+  //                     Table: {
+  //                       query: {
+  //                         Text: item.prompt,
+  //                         Alias: item.column,
+  //                         Key: item.name,
+  //                         IsRequired: item.isMandatory === true,
+  //                         Type: item.dataType || "string",
+  //                       },
+  //                       queries: item.children.map((child) => ({
+  //                         Text: child.prompt,
+  //                         Alias: child.column,
+  //                         Key: child.name,
+  //                         IsRequired: child.isMandatory === true,
+  //                         Type: child.dataType || "string",
+  //                       })),
+  //                     },
+  //                   };
+  //                 } else {
+  //                   return {
+  //                     Text: item.prompt,
+  //                     Alias: item.column,
+  //                     Key: item.name,
+  //                     IsRequired: item.isMandatory === true,
+  //                     Type: item.dataType || "string",
+  //                   };
+  //                 }
+  //               }),
+  //             ],
+  //           };
+
+  //           const formData = new FormData();
+  //           formData.append("files", file);
+  //           formData.append("query", JSON.stringify(payload));
+  //           formData.append("tags", JSON.stringify(["playground", "qna"]));
+  //           formData.append("service_type", selectedService);
+
+  //           if (secondaryFiles && secondaryFiles.length > 0) {
+  //             secondaryFiles.forEach((secondaryFile) => {
+  //               if (secondaryFile instanceof File) {
+  //                 formData.append("example_files", secondaryFile);
+  //               }
+  //             });
+  //           }
+
+  //           const apiUrl =
+  //             baseUrl?.trim() && baseUrl !== ""
+  //               ? `${baseUrl.trim()}/v1/llm/qna/async`
+  //               : ENDPOINTS.QNA_ASYNC;
+
+  //           try {
+  //             console.log(
+  //               `🔄 Batch ${batchNumber}: Processing file: ${file.name} (execution ${thisExecutionId})`
+  //             );
+
+  //             const response = await axios.post(apiUrl, formData, {
+  //               headers: {
+  //                 Authorization: `Bearer ${
+  //                   apiKey?.trim()
+  //                     ? apiKey.trim()
+  //                     : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+  //                 }`,
+  //                 "Content-Type": "multipart/form-data",
+  //                 "Access-Control-Allow-Origin": "*",
+  //               },
+  //             });
+
+  //             const result = response.data;
+  //             if (result && result.trace_id) {
+  //               batchTraceIds.push(result.trace_id);
+
+  //               const currentExecTraceIds =
+  //                 executionTraceIds.current.get(thisExecutionId) || [];
+  //               currentExecTraceIds.push(result.trace_id);
+  //               executionTraceIds.current.set(
+  //                 thisExecutionId,
+  //                 currentExecTraceIds
+  //               );
+
+  //               console.log(
+  //                 `✅ Batch ${batchNumber}: File ${file.name} processed successfully. Trace ID: ${result.trace_id} (execution ${thisExecutionId})`
+  //               );
+  //             }
+  //           } catch (error) {
+  //             console.log(
+  //               "Batch error",
+  //               error.response?.data?.error || error.message
+  //             );
+  //             toast.error(
+  //               `${error.response?.data?.error || "Request failed."}`,
+  //               {
+  //                 className: "bg-red-100 text-red-600",
+  //                 position: "top-right",
+  //                 autoClose: 3000,
+  //                 theme: "colored",
+  //                 icon: "🚨",
+  //               }
+  //             );
+  //           }
+  //         })
+  //       );
+
+  //       await Promise.allSettled(batchPromises);
+
+  //       console.log(
+  //         `✅ BATCH ${batchNumber} FILES PROCESSED: ${batchTraceIds.length} trace IDs generated (execution ${thisExecutionId})`
+  //       );
+
+  //       if (batchTraceIds.length > 0) {
+  //         setTraceIds((prevTraceIds) => {
+  //           const newTraceIds = batchTraceIds.filter(
+  //             (id) => !prevTraceIds.includes(id)
+  //           );
+  //           if (newTraceIds.length > 0) {
+  //             console.log(
+  //               `📝 BATCH ${batchNumber}: Adding ${newTraceIds.length} trace IDs to state (execution ${thisExecutionId})`
+  //             );
+  //             console.log(`📝 TRACE IDs ADDED: ${newTraceIds.join(", ")}`);
+  //             return [...prevTraceIds, ...newTraceIds];
+  //           }
+  //           return prevTraceIds;
+  //         });
+
+  //         console.log(
+  //           `🔍 BATCH ${batchNumber}: Making first calls for ${batchTraceIds.length} trace IDs (execution ${thisExecutionId})`
+  //         );
+  //         const firstCallPromises = batchTraceIds.map((traceId) => {
+  //           console.log(`🔍 FIRST CALL STARTING: ${traceId}`);
+  //           return makeFirstCall(traceId, thisExecutionId);
+  //         });
+  //         await Promise.allSettled(firstCallPromises);
+  //         console.log(
+  //           `✅ BATCH ${batchNumber}: First calls completed for ${batchTraceIds.length} trace IDs (execution ${thisExecutionId})`
+  //         );
+
+  //         console.log(
+  //           `🚀 BATCH ${batchNumber}: Starting continuous polling for ${batchTraceIds.length} trace IDs (execution ${thisExecutionId})`
+  //         );
+
+  //         const allPollingPromises = batchTraceIds.map((traceId) => {
+  //           console.log(`🚀 POLLING STARTING: ${traceId}`);
+  //           return startContinuousPolling(traceId, thisExecutionId);
+  //         });
+
+  //         Promise.allSettled(allPollingPromises).then(() => {
+  //           console.log(
+  //             `✅ BATCH ${batchNumber}: All ${batchTraceIds.length} trace IDs polling started`
+  //           );
+  //         });
+
+  //         console.log(
+  //           `🎉 BATCH ${batchNumber} COMPLETE: All ${batchTraceIds.length} trace IDs processed and polling started (execution ${thisExecutionId})`
+  //         );
+  //       }
+
+  //       if (batchIndex < batches.length - 1) {
+  //         const delay =
+  //           uploadedFiles.length === 1
+  //             ? BATCH_CONFIG.MIN_BATCH_DELAY
+  //             : BATCH_CONFIG.BATCH_DELAY;
+  //         console.log(
+  //           `⏳ BATCH DELAY: Waiting ${delay}ms before next batch... (execution ${thisExecutionId})`
+  //         );
+  //         await new Promise((resolve) => setTimeout(resolve, delay));
+  //       }
+  //     }
+
+  //     console.log(
+  //       `🎉 ALL BATCHES COMPLETE: All ${batches.length} batches processed with per-batch polling (execution ${thisExecutionId})`
+  //     );
+  //   } catch (error) {
+  //     console.error("🚨 Unexpected error during batch processing:", error);
+  //     toast.error("An unexpected error occurred. Please try again.", {
+  //       className: "bg-red-100 text-red-600",
+  //       position: "top-right",
+  //       autoClose: 3000,
+  //       theme: "colored",
+  //       icon: "🚨",
+  //     });
+  //   } finally {
+  //     setLoading(false);
+  //     setCompareTabLoading(false);
+  //   }
+  // }, [
+  //   items,
+  //   uploadedFiles,
+  //   loading,
+  //   systemPrompt,
+  //   apiKey,
+  //   baseUrl,
+  //   selectedService,
+  //   secondaryFiles,
+  //   setTraceIds,
+  // ]);
+
   const handleSubmit = useCallback(async () => {
     currentExecutionId.current += 1;
     const thisExecutionId = currentExecutionId.current;
@@ -775,10 +1125,48 @@ const PromptResultTable = () => {
                 ? `${baseUrl.trim()}/v1/llm/qna/async`
                 : ENDPOINTS.QNA_ASYNC;
 
+            // Generate cURL command for the popup
+            const generateCurlCommand = (apiUrl, formData, file) => {
+              const authToken = apiKey?.trim()
+                ? apiKey.trim()
+                : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm";
+
+              // Convert payload to JSON string - curl will handle the escaping
+              const queryJson = JSON.stringify(payload);
+
+              let curlCommand = `curl -X POST "${apiUrl}" \\
+              -H "Authorization: Bearer ${authToken}" \\
+              -F "files=@/path/to/${file.name}" \\
+              -F 'query=${queryJson}' \\
+              -F 'tags=["playground", "qna"]' \\
+              -F "service_type=${selectedService}"`;
+
+              // Add secondary files if any
+              if (secondaryFiles && secondaryFiles.length > 0) {
+                secondaryFiles.forEach((secondaryFile) => {
+                  if (secondaryFile instanceof File) {
+                    curlCommand += ` \\\n  -F "example_files=@/path/to/${secondaryFile.name}"`;
+                  }
+                });
+              }
+
+              return curlCommand;
+            };
+
             try {
               console.log(
                 `🔄 Batch ${batchNumber}: Processing file: ${file.name} (execution ${thisExecutionId})`
               );
+
+              // Generate and store the cURL command for the first file in the first batch
+              if (batchNumber === 1 && batch.indexOf(file) === 0) {
+                const generatedCurl = generateCurlCommand(
+                  apiUrl,
+                  formData,
+                  file
+                );
+                setGeneratedCurlCommand(generatedCurl);
+              }
 
               const response = await axios.post(apiUrl, formData, {
                 headers: {
@@ -919,6 +1307,20 @@ const PromptResultTable = () => {
     secondaryFiles,
     setTraceIds,
   ]);
+
+  const handleGenerateQuerySchema = () => {
+    if (!generatedCurlCommand) {
+      toast.info("Please execute first to generate the cURL command", {
+        className: "bg-blue-100 text-blue-600",
+        position: "top-right",
+        autoClose: 3000,
+        theme: "colored",
+        icon: "ℹ️",
+      });
+      return;
+    }
+    setShowModal(true);
+  };
 
   //parsing sql
   useEffect(() => {
@@ -1772,159 +2174,6 @@ const PromptResultTable = () => {
   };
 
   const [hasParsedSQL, setHasParsedSQL] = useState(false);
-
-  // useEffect(() => {
-  //   // Only initialize once when component first loads AND no SQL has been parsed
-  //   if (isInitialized && !hasParsedSQL) return;
-
-  //   // If we have parsed items from SQL, use them instead of defaults
-  //   if (parsedItems && parsedItems.length > 0 && !isInitialized) {
-  //     console.log("Using parsed items from SQL");
-  //     const formattedItems = formatItemsForService(
-  //       parsedItems,
-  //       selectedService
-  //     );
-  //     setItems(formattedItems);
-  //     setIsInitialized(true);
-  //     setHasParsedSQL(true);
-  //     return;
-  //   }
-
-  //   // Only set defaults if no SQL has been parsed
-  //   if (!hasParsedSQL) {
-  //     console.log("Setting default items");
-  //     const needsSingleQuotes = selectedService === "vision_quest;minicmp2_6";
-
-  //     const formatPrompt = (text) => {
-  //       if (needsSingleQuotes) {
-  //         return text; // Keep single quotes as they are for vision_quest;minicmp2_6
-  //       } else {
-  //         return text.replace(/'/g, ""); // Remove all single quotes for other services
-  //       }
-  //     };
-
-  //     const defaultItems = [
-  //       {
-  //         prompt: formatPrompt(
-  //           "Extract the vendor name from the invoice. It is typically located at the top of the document, near the logo."
-  //         ),
-  //         column: "vendor_name",
-  //         name: "vendor_name",
-  //         showIcon: false,
-  //         children: [],
-  //         isTablePrompt: false,
-  //         promptOrder: 1,
-  //         dataType: "string",
-  //         isMandatory: true,
-  //         id: generateUUID(),
-  //       },
-  //       {
-  //         prompt: formatPrompt(
-  //           "Extract the invoice number from the invoice. Look for the number immediately following or near labels such as 'Invoice #,' or 'Invoice'."
-  //         ),
-  //         column: "invoice_number",
-  //         name: "invoice_number",
-  //         showIcon: false,
-  //         children: [],
-  //         isTablePrompt: false,
-  //         promptOrder: 2,
-  //         dataType: "string",
-  //         isMandatory: true,
-  //         id: generateUUID(),
-  //       },
-  //       {
-  //         prompt: formatPrompt("Extract the 'invoice date'."),
-  //         column: "invoice_date",
-  //         name: "invoice_date",
-  //         showIcon: false,
-  //         children: [],
-  //         isTablePrompt: false,
-  //         promptOrder: 3,
-  //         dataType: "string",
-  //         isMandatory: true,
-  //         id: generateUUID(),
-  //       },
-  //       {
-  //         prompt: formatPrompt("What is 'Bill To address'?"),
-  //         column: "bill_to_address",
-  //         name: "bill_to_address",
-  //         showIcon: false,
-  //         children: [],
-  //         isTablePrompt: false,
-  //         promptOrder: 4,
-  //         dataType: "string",
-  //         isMandatory: true,
-  //         id: generateUUID(),
-  //       },
-  //       {
-  //         prompt: formatPrompt("What is 'Total'?"),
-  //         column: "amount",
-  //         name: "amount",
-  //         showIcon: false,
-  //         children: [],
-  //         isTablePrompt: false,
-  //         promptOrder: 5,
-  //         dataType: "string",
-  //         isMandatory: true,
-  //         id: generateUUID(),
-  //       },
-  //       {
-  //         prompt: formatPrompt("Extract 'items' from items table."),
-  //         column: "items_table",
-  //         name: "items_table",
-  //         showIcon: false,
-  //         children: [
-  //           {
-  //             prompt: formatPrompt("What is 'description'?"),
-  //             column: "description",
-  //             name: "description",
-  //             showIcon: false,
-  //             promptOrder: 7,
-  //             dataType: "string",
-  //             isMandatory: true,
-  //             id: generateUUID(),
-  //           },
-  //           {
-  //             prompt: formatPrompt("What is 'item_amount'?"),
-  //             column: "item_amount",
-  //             name: "item_amount",
-  //             showIcon: false,
-  //             promptOrder: 8,
-  //             dataType: "string",
-  //             isMandatory: true,
-  //             id: generateUUID(),
-  //           },
-  //           {
-  //             prompt: formatPrompt("What is 'unit_price' of each item?"),
-  //             column: "unit_price",
-  //             name: "unit_price",
-  //             showIcon: false,
-  //             promptOrder: 9,
-  //             dataType: "string",
-  //             isMandatory: true,
-  //             id: generateUUID(),
-  //           },
-  //         ],
-  //         isTablePrompt: true,
-  //         promptOrder: 6,
-  //         dataType: "array",
-  //         isMandatory: true,
-  //         id: generateUUID(),
-  //       },
-  //     ];
-
-  //     setItems(defaultItems);
-  //   }
-
-  //   setIsInitialized(true);
-  // }, [
-  //   isInitialized,
-  //   selectedService,
-  //   // selectedSubTab,
-  //   parsedItems,
-  //   hasParsedSQL,
-  //   setItems,
-  // ]);
 
   // Helper function to format items based on service
 
@@ -3080,6 +3329,17 @@ const PromptResultTable = () => {
               setIsSubmitting={setIsSubmitting}
               itemState={itemState}
             />
+
+            {showModal && (
+              <SchemaCurlPopup
+                showModal={showModal}
+                setShowModal={setShowModal}
+                copied={copied}
+                setCopied={setCopied}
+                curlCommand={generatedCurlCommand}
+                curl={generatedCurlCommand}
+              />
+            )}
             <div className="flex flex-col items-center mt-6 gap-4">
               {/* First Row: Add Row / Add Table */}
               <div className="flex gap-4">
@@ -3112,9 +3372,18 @@ const PromptResultTable = () => {
                   Download Excel
                 </button>
 
-                {/* <button className="px-4 py-2 font-medium rounded-lg text-sm text-white bg-purple-500 hover:bg-purple-700 transition-all duration-200 shadow-sm hover:shadow-md">
+                {/*Generate Schema */}
+                <button
+                  disabled={loading}
+                  onClick={handleGenerateQuerySchema}
+                  className={`px-4 py-2 font-medium rounded-lg text-sm text-white transition-all duration-200 shadow-sm hover:shadow-md ${
+                    loading
+                      ? "bg-purple-400 cursor-not-allowed"
+                      : "bg-purple-500 hover:bg-purple-700"
+                  }`}
+                >
                   Generate Schema
-                </button> */}
+                </button>
 
                 {/* Create Prompts */}
                 <button

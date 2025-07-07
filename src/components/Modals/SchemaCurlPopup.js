@@ -1,0 +1,224 @@
+import React, { useState, useEffect } from "react";
+import {
+  FaTimes,
+  FaCopy,
+  FaCheck,
+  FaExpand,
+  FaCompress,
+  FaCode,
+} from "react-icons/fa";
+
+const SchemaCurlPopup = ({
+  showModal,
+  setShowModal,
+  copied,
+  setCopied,
+  curlCommand,
+}) => {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const displayCommand =
+    curlCommand ||
+    "No cURL command generated yet. Please run the execution first.";
+
+  const handleGenerateQuerySchema = () => {
+    setShowModal(true);
+  };
+
+  const handleClose = () => {
+    setShowModal(false);
+    setCopied(false);
+    setIsExpanded(false);
+    setIsFullscreen(false);
+  };
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(displayCommand).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
+
+  const toggleExpanded = () => {
+    setIsExpanded(!isExpanded);
+  };
+
+  // Handle ESC key and prevent body scroll
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        handleClose();
+      }
+    };
+
+    if (showModal) {
+      // Prevent body scroll when modal is open
+      document.body.style.overflow = "hidden";
+      document.addEventListener("keydown", handleKeyDown);
+
+      return () => {
+        // Re-enable body scroll when modal closes
+        document.body.style.overflow = "unset";
+        document.removeEventListener("keydown", handleKeyDown);
+      };
+    }
+    // eslint-disable-next-line
+  }, [showModal]);
+
+  return (
+    <div className="p-4">
+      {/* Trigger Button */}
+      <button
+        onClick={handleGenerateQuerySchema}
+        className="group relative bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 text-white px-4 py-2 rounded-lg hover:from-blue-700 hover:via-purple-700 hover:to-indigo-700 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 font-medium text-sm overflow-hidden"
+      >
+        <div className="absolute inset-0 bg-gradient-to-r from-blue-400 to-purple-400 opacity-0 group-hover:opacity-20 transition-opacity duration-300"></div>
+        <div className="relative flex items-center gap-2">
+          <FaCode className="text-sm" />
+          Generate Query Schema
+        </div>
+      </button>
+
+      {/* Modal */}
+      {showModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          {/* Backdrop with enhanced blur */}
+          <div
+            className="absolute inset-0 bg-gradient-to-br from-black/60 via-black/50 to-black/60 backdrop-blur-md"
+            onClick={handleClose}
+          />
+
+          {/* Modal Content */}
+          <div
+            className={`relative bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/30 animate-in fade-in-0 zoom-in-95 duration-300 ${
+              isFullscreen
+                ? "w-full h-full max-w-none max-h-none"
+                : isExpanded
+                ? "max-w-5xl w-full max-h-[90vh]"
+                : "max-w-3xl w-full max-h-[80vh]"
+            }`}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between p-6 border-b border-gray-200/50">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center">
+                  <FaCode className="text-white text-lg" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-bold bg-gradient-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent">
+                    Generated cURL Command
+                  </h2>
+                  <p className="text-gray-500 text-sm">
+                    Copy this command to test your API endpoint
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={toggleExpanded}
+                  className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full transition-all duration-200 tooltip"
+                  title={isExpanded ? "Collapse" : "Expand"}
+                >
+                  {isExpanded ? (
+                    <FaCompress size={18} />
+                  ) : (
+                    <FaExpand size={18} />
+                  )}
+                </button>
+                <button
+                  onClick={handleClose}
+                  className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-full transition-all duration-200"
+                >
+                  <FaTimes size={20} />
+                </button>
+              </div>
+            </div>
+
+            {/* Code Block Container */}
+            <div className="p-6 flex-1 overflow-hidden">
+              <div className="relative h-full">
+                {/* Code Block */}
+                <div
+                  className={`relative bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 rounded-2xl border-2 border-gray-700 shadow-inner overflow-hidden ${
+                    isFullscreen ? "h-full" : isExpanded ? "h-96" : "h-64"
+                  }`}
+                >
+                  {/* Header bar */}
+                  <div className="flex items-center justify-between px-4 py-3 bg-gray-800/50 border-b border-gray-700">
+                    <div className="flex items-center gap-2">
+                      <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+                      <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
+                      <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                    </div>
+                    <div className="text-gray-400 text-sm font-mono">
+                      terminal
+                    </div>
+                  </div>
+
+                  {/* Scrollable content */}
+                  <div className="h-full overflow-auto">
+                    <pre className="text-gray-100 p-6 text-sm font-mono leading-relaxed whitespace-pre-wrap break-all">
+                      {displayCommand}
+                    </pre>
+                  </div>
+
+                  {/* Language indicator */}
+                  <div className="absolute top-16 right-4 bg-blue-600 text-white px-3 py-1 rounded-full text-xs font-semibold">
+                    cURL
+                  </div>
+                </div>
+
+                {/* Scroll indicator */}
+                <div className="absolute bottom-2 right-2 text-xs text-gray-400 bg-black/20 px-2 py-1 rounded">
+                  Scroll to see full command
+                </div>
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="flex items-center justify-between p-6 border-t border-gray-200/50 bg-gray-50/30">
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={handleCopy}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm transition-all duration-300 transform hover:scale-105 ${
+                    copied
+                      ? "bg-gradient-to-r from-green-500 to-emerald-500 text-white shadow-md shadow-green-500/25"
+                      : "bg-gradient-to-r from-blue-600 to-purple-600 text-white hover:from-blue-700 hover:to-purple-700 shadow-md hover:shadow-lg shadow-blue-500/25"
+                  }`}
+                >
+                  {copied ? (
+                    <>
+                      <FaCheck size={14} />
+                      Copied!
+                    </>
+                  ) : (
+                    <>
+                      <FaCopy size={14} />
+                      Copy
+                    </>
+                  )}
+                </button>
+
+                <div className="text-sm text-gray-500 flex items-center gap-2">
+                  <span className="px-2 py-1 bg-gray-200 rounded text-xs font-mono">
+                    ESC
+                  </span>
+                  to close
+                </div>
+              </div>
+
+              <div className="text-sm text-gray-400">
+                {displayCommand.length} characters
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default SchemaCurlPopup;
