@@ -45,7 +45,6 @@ const SchemaCurlPopup = ({
   };
 
   // Handle ESC key and prevent body scroll
-
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
@@ -97,7 +96,7 @@ const SchemaCurlPopup = ({
                 ? "w-full h-full max-w-none max-h-none"
                 : isExpanded
                 ? "max-w-5xl w-full max-h-[90vh]"
-                : "max-w-3xl w-full max-h-[80vh]"
+                : "max-w-3xl w-full max-h-[85vh]"
             }`}
           >
             {/* Header */}
@@ -143,7 +142,7 @@ const SchemaCurlPopup = ({
                 {/* Code Block */}
                 <div
                   className={`relative bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 rounded-2xl border-2 border-gray-700 shadow-inner overflow-hidden ${
-                    isFullscreen ? "h-full" : isExpanded ? "h-96" : "h-64"
+                    isFullscreen ? "h-full" : isExpanded ? "h-[28rem]" : "h-80"
                   }`}
                 >
                   {/* Header bar */}
@@ -158,9 +157,9 @@ const SchemaCurlPopup = ({
                     </div>
                   </div>
 
-                  {/* Scrollable content */}
+                  {/* Scrollable content with enhanced height */}
                   <div className="h-full overflow-auto">
-                    <pre className="text-gray-100 p-6 text-sm font-mono leading-relaxed whitespace-pre-wrap break-all">
+                    <pre className="text-gray-100 p-6 text-sm font-mono leading-relaxed whitespace-pre-wrap break-all min-h-full">
                       {displayCommand}
                     </pre>
                   </div>
