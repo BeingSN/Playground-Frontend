@@ -85,13 +85,13 @@ const SchemaCurlPopup = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           {/* Backdrop with enhanced blur */}
           <div
-            className="absolute inset-0 bg-gradient-to-br from-black/60 via-black/50 to-black/60 backdrop-blur-sm"
+            className="absolute inset-0 bg-gradient-to-br from-black/60 via-black/50 to-black/60 backdrop-blur-md"
             onClick={handleClose}
           />
 
           {/* Modal Content */}
           <div
-            className={`relative bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/30 animate-in fade-in-0 zoom-in-95 duration-300 ${
+            className={`relative bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/30 animate-in fade-in-0 zoom-in-95 duration-300 flex flex-col ${
               isFullscreen
                 ? "w-full h-full max-w-none max-h-none"
                 : isExpanded
@@ -100,7 +100,7 @@ const SchemaCurlPopup = ({
             }`}
           >
             {/* Header */}
-            <div className="flex items-center justify-between p-6 border-b border-gray-200/50">
+            <div className="flex items-center justify-between p-6 border-b border-gray-200/50 flex-shrink-0">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center">
                   <FaCode className="text-white text-lg" />
@@ -137,12 +137,12 @@ const SchemaCurlPopup = ({
             </div>
 
             {/* Code Block Container */}
-            <div className="p-6 flex-1 overflow-hidden">
+            <div className="p-6 flex-1 overflow-hidden min-h-0">
               <div className="relative h-full">
                 {/* Code Block */}
                 <div
                   className={`relative bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 rounded-2xl border-2 border-gray-700 shadow-inner overflow-hidden ${
-                    isFullscreen ? "h-full" : isExpanded ? "h-[28rem]" : "h-80"
+                    isFullscreen ? "h-full" : isExpanded ? "h-[32rem]" : "h-96"
                   }`}
                 >
                   {/* Header bar */}
@@ -177,40 +177,47 @@ const SchemaCurlPopup = ({
               </div>
             </div>
 
-            {/* Actions */}
-            <div className="flex items-center justify-between p-6 border-t border-gray-200/50 bg-gray-50/30">
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={handleCopy}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm transition-all duration-300 transform hover:scale-105 ${
-                    copied
-                      ? "bg-gradient-to-r from-green-500 to-emerald-500 text-white shadow-md shadow-green-500/25"
-                      : "bg-gradient-to-r from-blue-600 to-purple-600 text-white hover:from-blue-700 hover:to-purple-700 shadow-md hover:shadow-lg shadow-blue-500/25"
-                  }`}
-                >
-                  {copied ? (
-                    <>
-                      <FaCheck size={14} />
-                      Copied!
-                    </>
-                  ) : (
-                    <>
-                      <FaCopy size={14} />
-                      Copy
-                    </>
-                  )}
-                </button>
+            {/* Actions - Fixed Layout */}
+            <div className="flex-shrink-0 p-6 border-t border-gray-200/50 bg-gray-50/30">
+              <div className="grid grid-cols-3 items-center">
+                {/* Left side - Copy button and ESC hint */}
+                <div className="flex items-center gap-3 justify-self-start">
+                  <button
+                    onClick={handleCopy}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm transition-all duration-300 transform hover:scale-105 ${
+                      copied
+                        ? "bg-gradient-to-r from-green-500 to-emerald-500 text-white shadow-md shadow-green-500/25"
+                        : "bg-gradient-to-r from-blue-600 to-purple-600 text-white hover:from-blue-700 hover:to-purple-700 shadow-md hover:shadow-lg shadow-blue-500/25"
+                    }`}
+                  >
+                    {copied ? (
+                      <>
+                        <FaCheck size={14} />
+                        Copied!
+                      </>
+                    ) : (
+                      <>
+                        <FaCopy size={14} />
+                        Copy
+                      </>
+                    )}
+                  </button>
 
-                <div className="text-sm text-gray-500 flex items-center gap-2">
-                  <span className="px-2 py-1 bg-gray-200 rounded text-xs font-mono">
-                    ESC
-                  </span>
-                  to close
+                  <div className="text-sm text-gray-500 flex items-center gap-2">
+                    <span className="px-2 py-1 bg-gray-200 rounded text-xs font-mono">
+                      ESC
+                    </span>
+                    to close
+                  </div>
                 </div>
-              </div>
 
-              <div className="text-sm text-gray-400">
-                {displayCommand.length} characters
+                {/* Center - Empty space */}
+                <div></div>
+
+                {/* Right side - Character count */}
+                <div className="text-sm text-gray-400 justify-self-end">
+                  {displayCommand.length.toLocaleString()} characters
+                </div>
               </div>
             </div>
           </div>
