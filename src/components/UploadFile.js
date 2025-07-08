@@ -18,8 +18,19 @@ const UploadFile = () => {
     selectedFileForPreview,
     setselectedFileForPreview,
     setAllPrimaryFiles,
-    // compareTabLoading,
+    traceIdsResponse,
+    setTraceIdsResponse,
+    setplaygroundCompareTraceIdsResponse,
+    setFreeFormTraceIdsResponse,
+    playgroundCompareTraceIdsResponse,
+    freeFormtraceIdsResponse,
   } = useContext(GlobalStateContext);
+
+  console.log(
+    "Playground compare tab response",
+    playgroundCompareTraceIdsResponse
+  );
+  console.log("Free compare tab response", freeFormtraceIdsResponse);
 
   // ✅ Automatically reset to Schema when switching to Vendor Identifier or Playground
   useEffect(() => {
@@ -123,16 +134,127 @@ const UploadFile = () => {
     setSecondaryFiles((prevFiles) => [...prevFiles, ...validFiles]);
   };
 
+  // const handleDeleteFile = (fileName) => {
+  //   // 1. Filter out the deleted file
+  //   const filteredFiles = uploadedFiles.filter(
+  //     (file) => file.name !== fileName
+  //   );
+  //   dispatch(setUploadFiles(filteredFiles));
+  //   setAllPrimaryFiles(filteredFiles);
+
+  //   // 2. Reset preview if the deleted file was selected
+  //   if (selectedFileForPreview?.name === fileName) {
+  //     setselectedFileForPreview(null);
+  //   }
+
+  //   // 3. Remove the corresponding trace ID from traceIdsResponse
+  //   if (traceIdsResponse) {
+  //     const updatedTraceIds = { ...traceIdsResponse };
+  //     Object.keys(updatedTraceIds).forEach((traceId) => {
+  //       const traceData = updatedTraceIds[traceId];
+  //       if (traceData.files?.includes(fileName)) {
+  //         delete updatedTraceIds[traceId];
+  //       }
+  //     });
+  //     setTraceIdsResponse(updatedTraceIds);
+  //   }
+
+  //   // 4. Remove entries from playgroundCompareTraceIdsResponse (same logic as traceIdsResponse)
+  //   if (playgroundCompareTraceIdsResponse) {
+  //     const updatedCompareTraceIds = { ...playgroundCompareTraceIdsResponse };
+  //     Object.keys(updatedCompareTraceIds).forEach((traceId) => {
+  //       const traceData = updatedCompareTraceIds[traceId];
+  //       if (traceData.files?.includes(fileName)) {
+  //         delete updatedCompareTraceIds[traceId];
+  //       }
+  //     });
+  //     setplaygroundCompareTraceIdsResponse(updatedCompareTraceIds);
+  //   }
+
+  //   // 5. Remove entries from freeFormTraceIdsResponse (same logic as traceIdsResponse)
+  //   if (freeFormtraceIdsResponse) {
+  //     const updatedFreeFormTraceIds = { ...freeFormtraceIdsResponse };
+  //     Object.keys(updatedFreeFormTraceIds).forEach((traceId) => {
+  //       const traceData = updatedFreeFormTraceIds[traceId];
+  //       if (traceData.files?.includes(fileName)) {
+  //         delete updatedFreeFormTraceIds[traceId];
+  //       }
+  //     });
+  //     setFreeFormTraceIdsResponse(updatedFreeFormTraceIds);
+  //   }
+  // };
+
   const handleDeleteFile = (fileName) => {
+    console.log("Deleting file:", fileName);
+
+    // 1. Filter out the deleted file
     const filteredFiles = uploadedFiles.filter(
       (file) => file.name !== fileName
     );
     dispatch(setUploadFiles(filteredFiles));
     setAllPrimaryFiles(filteredFiles);
 
-    // Reset selected file if it was the one deleted
+    // 2. Reset preview if the deleted file was selected
     if (selectedFileForPreview?.name === fileName) {
       setselectedFileForPreview(null);
+    }
+
+    // 3. Remove the corresponding trace ID from traceIdsResponse (object)
+    if (traceIdsResponse) {
+      const updatedTraceIds = { ...traceIdsResponse };
+      Object.keys(updatedTraceIds).forEach((traceId) => {
+        const traceData = updatedTraceIds[traceId];
+        if (traceData.files?.includes(fileName)) {
+          delete updatedTraceIds[traceId];
+        }
+      });
+      setTraceIdsResponse(updatedTraceIds);
+    }
+
+    // 4. Remove entries from playgroundCompareTraceIdsResponse (array)
+    if (
+      playgroundCompareTraceIdsResponse &&
+      Array.isArray(playgroundCompareTraceIdsResponse)
+    ) {
+      console.log(
+        "Before filtering playground:",
+        playgroundCompareTraceIdsResponse.length
+      );
+
+      // Debug: Check what files exist in the array
+      playgroundCompareTraceIdsResponse.forEach((item, index) => {
+        console.log(`Item ${index} files:`, item.data?.files);
+        console.log(
+          `Item ${index} includes fileName:`,
+          item.data?.files?.includes(fileName)
+        );
+      });
+
+      const updatedCompareTraceIds = playgroundCompareTraceIdsResponse.filter(
+        (item) => {
+          const shouldKeep = !item.data?.files?.includes(fileName);
+          console.log(
+            `Keeping item with files [${item.data?.files}]:`,
+            shouldKeep
+          );
+          return shouldKeep;
+        }
+      );
+
+      console.log("After filtering playground:", updatedCompareTraceIds.length);
+      setplaygroundCompareTraceIdsResponse(updatedCompareTraceIds);
+    }
+
+    // 5. Remove entries from freeFormTraceIdsResponse (object)
+    if (freeFormtraceIdsResponse) {
+      const updatedFreeFormTraceIds = { ...freeFormtraceIdsResponse };
+      Object.keys(updatedFreeFormTraceIds).forEach((traceId) => {
+        const traceData = updatedFreeFormTraceIds[traceId];
+        if (traceData.files?.includes(fileName)) {
+          delete updatedFreeFormTraceIds[traceId];
+        }
+      });
+      setFreeFormTraceIdsResponse(updatedFreeFormTraceIds);
     }
   };
 

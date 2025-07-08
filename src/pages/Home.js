@@ -23,6 +23,7 @@ import {
   faTimes,
   faTable,
   faFileImage,
+  faGlobe,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import SplitPdf from "../components/SplitPdf";
@@ -30,6 +31,7 @@ import { GlobalStateContext } from "../Context/appContext";
 import FreeForm from "./FreeForm";
 import FreeFormPrompt from "../components/FreeFormPrompt";
 import ParsersTableInfo from "../components/ParsersTableInfo";
+import BrowserUse from "./BrowserUse";
 
 const Home = () => {
   const [activeTab, setActiveTab] = useState("Vendor Identifier");
@@ -213,6 +215,7 @@ const Home = () => {
     { label: "Free Form", icon: faPenNib },
     { label: "Playground", icon: faPlayCircle },
     { label: "Stage DB Information", icon: faTable },
+    { label: "Browser Use", icon: faGlobe },
     { label: "SplitPdf", icon: faFilePdf },
   ];
 
@@ -370,7 +373,8 @@ const Home = () => {
           </div>
 
           {/* PDF Preview - 🔧 MODIFIED: Better flex properties and constraints */}
-          {activeTab === "Stage DB Information" ? null : (
+          {activeTab === "Stage DB Information" ||
+          activeTab === "Browser Use" ? null : (
             <div
               ref={previewRef}
               className="hidden lg:flex flex-col mt-3 mr-2 bg-white shadow-lg rounded-md p-2 relative border-l border-[#e0e0e0] flex-shrink-0"
@@ -545,6 +549,11 @@ const Home = () => {
             {activeTab === "Stage DB Information" && (
               <div>
                 <ParsersTableInfo />
+              </div>
+            )}
+            {activeTab === "Browser Use" && (
+              <div>
+                <BrowserUse />
               </div>
             )}
             {activeTab === "SplitPdf" && (
