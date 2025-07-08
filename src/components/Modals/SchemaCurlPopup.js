@@ -86,8 +86,8 @@ const SchemaCurlPopup = ({
     }
   };
 
-  const toggleExpanded = () => {
-    setIsExpanded(!isExpanded);
+  const toggleFullscreen = () => {
+    setIsFullscreen(!isFullscreen);
   };
 
   // Handle ESC key and prevent body scroll
@@ -111,6 +111,19 @@ const SchemaCurlPopup = ({
     }
     // eslint-disable-next-line
   }, [showModal]);
+
+  // Calculate dynamic heights based on screen size and content
+  const getModalHeight = () => {
+    if (isFullscreen) return "h-screen";
+    if (isExpanded) return "max-h-[95vh]";
+    return "max-h-[90vh]"; // Increased for better default viewing
+  };
+
+  const getCodeBlockHeight = () => {
+    if (isFullscreen) return "h-[calc(100vh-12rem)]"; // Full screen minus header and footer
+    if (isExpanded) return "h-[75vh]"; // Fixed height when expanded
+    return "h-[65vh]"; // Fixed height for reliable scrolling
+  };
 
   return (
     <div className="p-4">
@@ -141,9 +154,9 @@ const SchemaCurlPopup = ({
               isFullscreen
                 ? "w-full h-full max-w-none max-h-none"
                 : isExpanded
-                ? "max-w-5xl w-full max-h-[90vh]"
-                : "max-w-3xl w-full max-h-[85vh]"
-            }`}
+                ? "max-w-7xl w-full"
+                : "max-w-4xl w-full"
+            } ${getModalHeight()}`}
           >
             {/* Header */}
             <div className="flex items-center justify-between p-6 border-b border-gray-200/50 flex-shrink-0">
@@ -163,11 +176,11 @@ const SchemaCurlPopup = ({
 
               <div className="flex items-center gap-2">
                 <button
-                  onClick={toggleExpanded}
+                  onClick={toggleFullscreen}
                   className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full transition-all duration-200 tooltip"
-                  title={isExpanded ? "Collapse" : "Expand"}
+                  title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
                 >
-                  {isExpanded ? (
+                  {isFullscreen ? (
                     <FaCompress size={18} />
                   ) : (
                     <FaExpand size={18} />
@@ -187,12 +200,10 @@ const SchemaCurlPopup = ({
               <div className="relative h-full">
                 {/* Code Block */}
                 <div
-                  className={`relative bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 rounded-2xl border-2 border-gray-700 shadow-inner overflow-hidden ${
-                    isFullscreen ? "h-full" : isExpanded ? "h-[32rem]" : "h-96"
-                  }`}
+                  className={`relative bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 rounded-2xl border-2 border-gray-700 shadow-inner overflow-hidden flex flex-col ${getCodeBlockHeight()}`}
                 >
                   {/* Header bar */}
-                  <div className="flex items-center justify-between px-4 py-3 bg-gray-800/50 border-b border-gray-700">
+                  <div className="flex items-center justify-between px-4 py-3 bg-gray-800/50 border-b border-gray-700 flex-shrink-0">
                     <div className="flex items-center gap-2">
                       <div className="w-3 h-3 bg-red-500 rounded-full"></div>
                       <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
@@ -203,9 +214,9 @@ const SchemaCurlPopup = ({
                     </div>
                   </div>
 
-                  {/* Scrollable content with enhanced height */}
-                  <div className="h-full overflow-auto">
-                    <pre className="text-gray-100 p-6 text-sm font-mono leading-relaxed whitespace-pre-wrap break-all min-h-full">
+                  {/* Scrollable content area */}
+                  <div className="flex-1 overflow-y-auto overflow-x-auto">
+                    <pre className="text-gray-100 p-6 text-sm font-mono leading-relaxed whitespace-pre-wrap break-words overflow-wrap-anywhere">
                       {displayCommand}
                     </pre>
                   </div>
@@ -216,8 +227,8 @@ const SchemaCurlPopup = ({
                   </div>
                 </div>
 
-                {/* Scroll indicator */}
-                <div className="absolute bottom-2 right-2 text-xs text-gray-400 bg-black/20 px-2 py-1 rounded">
+                {/* Scroll indicator - show when content is scrollable */}
+                <div className="absolute bottom-2 right-2 text-xs text-gray-400 bg-black/30 px-2 py-1 rounded backdrop-blur-sm">
                   Scroll to see full command
                 </div>
               </div>
@@ -257,8 +268,14 @@ const SchemaCurlPopup = ({
                   </div>
                 </div>
 
-                {/* Center - Empty space */}
-                <div></div>
+                {/* Center - View mode indicator */}
+                <div className="text-sm text-gray-500 justify-self-center">
+                  {isFullscreen
+                    ? "Fullscreen"
+                    : isExpanded
+                    ? "Expanded"
+                    : "Normal"}
+                </div>
 
                 {/* Right side - Character count */}
                 <div className="text-sm text-gray-400 justify-self-end">

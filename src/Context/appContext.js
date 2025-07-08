@@ -28,6 +28,7 @@ export const GlobalStateProvider = ({ children }) => {
   const [apiKey, setApiKey] = useState("");
   const [isCustomUrlModal, setIsCustomUrlModal] = useState(false);
   const [parsedItems, setParsedItems] = useState([]);
+  const [generatedCurlCommand, setGeneratedCurlCommand] = useState("");
 
   const [items, setItems] = useState([
     {
@@ -98,6 +99,8 @@ export const GlobalStateProvider = ({ children }) => {
         setItems,
         parsedItems,
         setParsedItems,
+        generatedCurlCommand,
+        setGeneratedCurlCommand,
       }}
     >
       {children}
