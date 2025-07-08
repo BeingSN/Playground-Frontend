@@ -149,15 +149,15 @@ const BrowserUse = () => {
                         </span>
                       </th>
                       <th
-                        className="text-left px-4 py-3 border-b"
+                        className="px-4 py-3 border-b text-center"
                         style={{ width: "450px" }}
                       >
-                        <span className="text-sm font-semibold text-gray-700">
+                        <span className="text-sm font-semibold  text-gray-700">
                           Use Case
                         </span>
                       </th>
                       <th
-                        className="text-left px-4 py-3 border-b"
+                        className="text-center px-4 py-3 border-b"
                         style={{ width: "auto" }}
                       >
                         <span className="text-sm font-semibold text-gray-700">
@@ -165,7 +165,7 @@ const BrowserUse = () => {
                         </span>
                       </th>
                       <th
-                        className="text-left px-4 py-3 border-b"
+                        className=" text-center px-4 py-3 border-b"
                         style={{ width: "130px" }}
                       >
                         <span className="text-sm font-semibold text-gray-700">
