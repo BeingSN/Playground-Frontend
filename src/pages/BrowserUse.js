@@ -5,7 +5,7 @@ import { toast } from "react-toastify";
 
 const BrowserUse = () => {
   const [prompts, setPrompts] = useState([
-    { prompt: "", prompt_order: 1, use_case: "" },
+    { prompt: "", prompt_order: 0, use_case: "" },
   ]);
   const [loading, setLoading] = useState(false);
 
@@ -19,7 +19,20 @@ const BrowserUse = () => {
     const updated = [...prompts];
     // Convert prompt_order to number if it's the prompt_order field
     if (field === "prompt_order") {
-      updated[index][field] = value === "" ? "" : Number(value);
+      // Handle empty string, keep as empty
+      if (value === "") {
+        updated[index][field] = "";
+      } else {
+        // Convert to number, allowing 0 and negative values
+        const numValue = Number(value);
+        // Only set if it's a valid number (including 0 and negatives)
+        if (!isNaN(numValue)) {
+          updated[index][field] = numValue;
+        } else {
+          // Keep the previous value if conversion fails
+          return;
+        }
+      }
     } else {
       updated[index][field] = value;
     }
@@ -94,12 +107,12 @@ const BrowserUse = () => {
     const updated = prompts.filter((_, i) => i !== index);
     // Ensure at least one row remains
     if (updated.length === 0) {
-      setPrompts([{ prompt: "", prompt_order: 1, use_case: "" }]);
+      setPrompts([{ prompt: "", prompt_order: 0, use_case: "" }]); // Changed from 1 to 0
     } else {
       // Automatically adjust prompt_order values after removal
       const reorderedPrompts = updated.map((prompt, idx) => ({
         ...prompt,
-        prompt_order: idx + 1,
+        prompt_order: idx, // Changed from idx + 1 to idx (starts from 0)
       }));
       setPrompts(reorderedPrompts);
     }
@@ -261,7 +274,7 @@ const BrowserUse = () => {
                             >
                               <input
                                 type="number"
-                                value={row.prompt_order || ""}
+                                value={row.prompt_order ?? ""} // Changed from || to ??
                                 onChange={(e) =>
                                   handleChange(
                                     index,
@@ -270,7 +283,6 @@ const BrowserUse = () => {
                                   )
                                 }
                                 placeholder="Order"
-                                min="1"
                                 className="w-full h-10 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 placeholder-gray-400 text-center"
                                 style={{
                                   maxWidth: "100%",

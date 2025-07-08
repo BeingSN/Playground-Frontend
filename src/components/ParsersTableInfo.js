@@ -2196,6 +2196,7 @@ const ParsersTableInfo = () => {
       setUpdateFormData({
         prompt: prompt.prompt || "",
         use_case: prompt.use_case || "",
+        prompt_order: prompt.prompt_order ?? "",
       });
       setIsUpdateModalOpen(true);
     };
@@ -2225,6 +2226,7 @@ const ParsersTableInfo = () => {
             updates: {
               prompt: updateFormData.prompt,
               use_case: updateFormData.use_case,
+              prompt_order: updateFormData.prompt_order,
             },
           }),
         });
@@ -2252,6 +2254,7 @@ const ParsersTableInfo = () => {
       setUpdateFormData({
         prompt: "",
         use_case: "",
+        prompt_order: "",
       });
     };
 
@@ -2388,7 +2391,7 @@ const ParsersTableInfo = () => {
                                   </div>
                                 ) : (
                                   <span className="text-gray-900 font-medium">
-                                    {String(prompt[key] || "N/A")}
+                                    {String(prompt[key] ?? "N/A")}
                                   </span>
                                 )}
                               </div>
@@ -2513,50 +2516,71 @@ const ParsersTableInfo = () => {
                 <div className="grid grid-cols-1 gap-6">
                   {/* Dynamic Fields - All fields rendered in custom order */}
                   {getColumnOrder().map((key) => (
-                    <div key={key}>
+                    <div key={key} className="flex flex-col">
                       <label className="block text-sm font-medium text-gray-700 mb-2">
                         {key
                           .replace(/_/g, " ")
                           .replace(/\b\w/g, (l) => l.toUpperCase())}
                         {(key === "prompt" || key === "use_case") && " *"}
                       </label>
-                      {/* Editable fields */}
-                      {key === "prompt" ? (
-                        <textarea
-                          value={updateFormData.prompt}
-                          onChange={(e) =>
-                            handleUpdateFormChange("prompt", e.target.value)
-                          }
-                          rows={8}
-                          className="w-full px-4 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono text-sm resize-vertical"
-                          placeholder="Enter browser prompt"
-                        />
-                      ) : key === "use_case" ? (
-                        <textarea
-                          value={updateFormData.use_case}
-                          onChange={(e) =>
-                            handleUpdateFormChange("use_case", e.target.value)
-                          }
-                          rows={4}
-                          className="w-full px-4 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm resize-vertical"
-                          placeholder="Enter use case"
-                        />
-                      ) : /* Read-only fields */
-                      typeof selectedTemplate[key] === "object" ? (
-                        <textarea
-                          value={JSON.stringify(selectedTemplate[key], null, 2)}
-                          readOnly
-                          rows={4}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-gray-500 cursor-not-allowed font-mono text-sm"
-                        />
-                      ) : (
-                        <input
-                          type="text"
-                          value={String(selectedTemplate[key] || "N/A")}
-                          readOnly
-                          className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-gray-500 cursor-not-allowed"
-                        />
-                      )}
+                      <div className="flex-shrink-0">
+                        {/* Editable fields */}
+                        {key === "prompt" ? (
+                          <textarea
+                            value={updateFormData.prompt}
+                            onChange={(e) =>
+                              handleUpdateFormChange("prompt", e.target.value)
+                            }
+                            rows={8}
+                            className="w-full px-4 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono text-sm resize-y min-h-[120px] max-h-[400px]"
+                            placeholder="Enter browser prompt"
+                            style={{ resize: "vertical" }}
+                          />
+                        ) : key === "use_case" ? (
+                          <textarea
+                            value={updateFormData.use_case}
+                            onChange={(e) =>
+                              handleUpdateFormChange("use_case", e.target.value)
+                            }
+                            rows={4}
+                            className="w-full px-4 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm resize-y min-h-[80px] max-h-[300px]"
+                            placeholder="Enter use case"
+                            style={{ resize: "vertical" }}
+                          />
+                        ) : key === "prompt_order" ? (
+                          <input
+                            type="number"
+                            value={updateFormData.prompt_order}
+                            onChange={(e) =>
+                              handleUpdateFormChange(
+                                "prompt_order",
+                                e.target.value
+                              )
+                            }
+                            className="w-full px-4 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                            placeholder="Enter prompt order"
+                          />
+                        ) : /* Read-only fields */
+                        typeof selectedTemplate[key] === "object" ? (
+                          <textarea
+                            value={JSON.stringify(
+                              selectedTemplate[key],
+                              null,
+                              2
+                            )}
+                            readOnly
+                            rows={4}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-gray-500 cursor-not-allowed font-mono text-sm resize-none"
+                          />
+                        ) : (
+                          <input
+                            type="text"
+                            value={String(selectedTemplate[key] ?? "N/A")}
+                            readOnly
+                            className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-gray-500 cursor-not-allowed"
+                          />
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
