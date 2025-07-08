@@ -33,11 +33,57 @@ const SchemaCurlPopup = ({
     setIsFullscreen(false);
   };
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(displayCommand).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
+  // Enhanced copy function with fallback for insecure contexts
+  const handleCopy = async () => {
+    try {
+      // Check if we're in a secure context and clipboard API is available
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(displayCommand);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      } else {
+        // Fallback method for insecure contexts (HTTP)
+        fallbackCopyTextToClipboard(displayCommand);
+      }
+    } catch (err) {
+      console.error("Failed to copy using clipboard API:", err);
+      // If clipboard API fails, use fallback
+      fallbackCopyTextToClipboard(displayCommand);
+    }
+  };
+
+  // Fallback copy method using textarea selection
+  const fallbackCopyTextToClipboard = (text) => {
+    try {
+      const textArea = document.createElement("textarea");
+      textArea.value = text;
+
+      // Avoid scrolling to bottom
+      textArea.style.top = "0";
+      textArea.style.left = "0";
+      textArea.style.position = "fixed";
+      textArea.style.opacity = "0";
+      textArea.style.pointerEvents = "none";
+      textArea.style.zIndex = "-1";
+
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+
+      const successful = document.execCommand("copy");
+      document.body.removeChild(textArea);
+
+      if (successful) {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      } else {
+        throw new Error("execCommand failed");
+      }
+    } catch (err) {
+      console.error("Fallback copy failed:", err);
+      // Show user-friendly error message
+      alert("Copy failed. Please select and copy the text manually.");
+    }
   };
 
   const toggleExpanded = () => {
