@@ -1131,14 +1131,20 @@ const PromptResultTable = () => {
                 ? apiKey.trim()
                 : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm";
 
-              // Convert payload to JSON string - curl will handle the escaping
-              const queryJson = JSON.stringify(payload);
+              // Convert payload to JSON string and escape quotes for shell
+              const queryJson = JSON.stringify(payload).replace(/"/g, '\\"');
+
+              // Convert tags array to JSON string and escape quotes
+              const tagsJson = JSON.stringify(["playground", "qna"]).replace(
+                /"/g,
+                '\\"'
+              );
 
               let curlCommand = `curl -X POST "${apiUrl}" \\
               -H "Authorization: Bearer ${authToken}" \\
               -F "files=@/path/to/${file.name}" \\
-              -F 'query=${queryJson}' \\
-              -F 'tags=["playground", "qna"]' \\
+              -F "query=${queryJson}" \\
+              -F "tags=${tagsJson}" \\
               -F "service_type=${selectedService}"`;
 
               // Add secondary files if any
