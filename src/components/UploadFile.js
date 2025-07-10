@@ -280,7 +280,8 @@ const UploadFile = () => {
     <>
       {(activeTabName === "Vendor Identifier" ||
         activeTabName === "Free Form" ||
-        activeTabName === "Playground") && (
+        activeTabName === "Playground" ||
+        activeTabName === "SplitPdf") && (
         <div className="flex justify-center space-x-4 mb-6">
           <div className="bg-gray-300 rounded-xl px-3 py-2 inline-block">
             <div className="flex gap-2">
