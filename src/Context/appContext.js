@@ -29,6 +29,7 @@ export const GlobalStateProvider = ({ children }) => {
   const [isCustomUrlModal, setIsCustomUrlModal] = useState(false);
   const [parsedItems, setParsedItems] = useState([]);
   const [generatedCurlCommand, setGeneratedCurlCommand] = useState("");
+  const [splitPdfApiResponses, setSplitApiResponses] = useState([]);
 
   const [items, setItems] = useState([
     {
@@ -101,6 +102,8 @@ export const GlobalStateProvider = ({ children }) => {
         setParsedItems,
         generatedCurlCommand,
         setGeneratedCurlCommand,
+        splitPdfApiResponses,
+        setSplitApiResponses,
       }}
     >
       {children}
