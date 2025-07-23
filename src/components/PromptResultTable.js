@@ -207,7 +207,7 @@ const PromptResultTable = () => {
         method: "GET",
         headers: {
           apiKey: `${
-            apiKey?.trim() ? apiKey.trim() : process.env.REACT_APP_API_KEY
+            apiKey?.trim() ? apiKey.trim() : "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN"
           }`,
         },
       });
@@ -394,7 +394,9 @@ const PromptResultTable = () => {
             method: "GET",
             headers: {
               apiKey: `${
-                apiKey?.trim() ? apiKey.trim() : process.env.REACT_APP_API_KEY
+                apiKey?.trim()
+                  ? apiKey.trim()
+                  : "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN"
               }`,
             },
             signal: controller.signal,
@@ -820,7 +822,7 @@ const PromptResultTable = () => {
                 headers: {
                   apiKey: apiKey?.trim()
                     ? apiKey.trim()
-                    : process.env.REACT_APP_API_KEY,
+                    : "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN",
 
                   "Content-Type": "multipart/form-data",
                   "Access-Control-Allow-Origin": "*",

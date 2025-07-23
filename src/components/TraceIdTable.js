@@ -256,7 +256,9 @@ const TraceIdTable = ({
         const response = await axios.get(`${ENDPOINTS.TRACE_ID(newTraceId)}`, {
           headers: {
             apiKey: ` ${
-              apiKey?.trim() ? apiKey.trim() : process.env.REACT_APP_API_KEY
+              apiKey?.trim()
+                ? apiKey.trim()
+                : "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN"
             }`,
           },
         });
@@ -549,7 +551,7 @@ const TraceIdTable = ({
         method: "POST",
         headers: {
           apiKey: ` ${
-            apiKey?.trim() ? apiKey.trim() : process.env.REACT_APP_API_KEY
+            apiKey?.trim() ? apiKey.trim() : "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN"
           }`,
         },
         body: formData,
@@ -679,7 +681,7 @@ const TraceIdTable = ({
         method: "POST",
         headers: {
           apiKey: ` ${
-            apiKey?.trim() ? apiKey.trim() : process.env.REACT_APP_API_KEY
+            apiKey?.trim() ? apiKey.trim() : "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN"
           }`,
         },
         body: formData,

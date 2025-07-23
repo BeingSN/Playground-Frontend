@@ -317,7 +317,9 @@ If a value is unavailable for any field, the corresponding key should have the v
             method: "POST",
             headers: {
               apiKey: `${
-                apiKey?.trim() ? apiKey.trim() : process.env.REACT_APP_API_KEY
+                apiKey?.trim()
+                  ? apiKey.trim()
+                  : "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN"
               }`,
             },
             body: formData,
@@ -373,7 +375,9 @@ If a value is unavailable for any field, the corresponding key should have the v
           method: "GET",
           headers: {
             apiKey: `${
-              apiKey?.trim() ? apiKey.trim() : process.env.REACT_APP_API_KEY
+              apiKey?.trim()
+                ? apiKey.trim()
+                : "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN"
             }`,
           },
         });
@@ -504,7 +508,9 @@ If a value is unavailable for any field, the corresponding key should have the v
             method: "GET",
             headers: {
               apiKey: `${
-                apiKey?.trim() ? apiKey.trim() : process.env.REACT_APP_API_KEY
+                apiKey?.trim()
+                  ? apiKey.trim()
+                  : "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN"
               }`,
             },
           });
@@ -615,7 +621,9 @@ If a value is unavailable for any field, the corresponding key should have the v
               method: "GET",
               headers: {
                 apiKey: `${
-                  apiKey?.trim() ? apiKey.trim() : process.env.REACT_APP_API_KEY
+                  apiKey?.trim()
+                    ? apiKey.trim()
+                    : "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN"
                 }`,
               },
             });

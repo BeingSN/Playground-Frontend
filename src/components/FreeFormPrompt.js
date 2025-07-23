@@ -268,7 +268,9 @@ const FreeFormPrompt = () => {
             method: "POST",
             headers: {
               apiKey: `${
-                apiKey?.trim() ? apiKey.trim() : process.env.REACT_APP_API_KEY
+                apiKey?.trim()
+                  ? apiKey.trim()
+                  : "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN"
               }`,
             },
             body: formData,
@@ -325,7 +327,9 @@ const FreeFormPrompt = () => {
           method: "GET",
           headers: {
             apiKey: `${
-              apiKey?.trim() ? apiKey.trim() : process.env.REACT_APP_API_KEY
+              apiKey?.trim()
+                ? apiKey.trim()
+                : "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN"
             }`,
           },
         });
@@ -457,7 +461,9 @@ const FreeFormPrompt = () => {
             method: "GET",
             headers: {
               apiKey: `${
-                apiKey?.trim() ? apiKey.trim() : process.env.REACT_APP_API_KEY
+                apiKey?.trim()
+                  ? apiKey.trim()
+                  : "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN"
               }`,
             },
           });
@@ -568,7 +574,9 @@ const FreeFormPrompt = () => {
               method: "GET",
               headers: {
                 apiKey: `${
-                  apiKey?.trim() ? apiKey.trim() : process.env.REACT_APP_API_KEY
+                  apiKey?.trim()
+                    ? apiKey.trim()
+                    : "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN"
                 }`,
               },
             });

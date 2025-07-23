@@ -39,7 +39,7 @@ const FreeForm = () => {
             const response = await fetch(traceIdUrl, {
               method: "GET",
               headers: {
-                apiKey: process.env.REACT_APP_API_KEY,
+                apiKey: "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN",
               },
             });
 
