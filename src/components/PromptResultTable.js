@@ -206,10 +206,8 @@ const PromptResultTable = () => {
       const response = await fetch(traceIdUrl, {
         method: "GET",
         headers: {
-          Authorization: `Bearer ${
-            apiKey?.trim()
-              ? apiKey.trim()
-              : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+          apiKey: `${
+            apiKey?.trim() ? apiKey.trim() : process.env.REACT_APP_API_KEY
           }`,
         },
       });
@@ -395,10 +393,8 @@ const PromptResultTable = () => {
           const response = await fetch(traceIdUrl, {
             method: "GET",
             headers: {
-              Authorization: `Bearer ${
-                apiKey?.trim()
-                  ? apiKey.trim()
-                  : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+              apiKey: `${
+                apiKey?.trim() ? apiKey.trim() : process.env.REACT_APP_API_KEY
               }`,
             },
             signal: controller.signal,
@@ -822,11 +818,10 @@ const PromptResultTable = () => {
 
               const response = await axios.post(apiUrl, formData, {
                 headers: {
-                  Authorization: `Bearer ${
-                    apiKey?.trim()
-                      ? apiKey.trim()
-                      : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
-                  }`,
+                  apiKey: apiKey?.trim()
+                    ? apiKey.trim()
+                    : process.env.REACT_APP_API_KEY,
+
                   "Content-Type": "multipart/form-data",
                   "Access-Control-Allow-Origin": "*",
                 },

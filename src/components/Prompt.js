@@ -316,10 +316,8 @@ If a value is unavailable for any field, the corresponding key should have the v
           const response = await fetch(apiUrl, {
             method: "POST",
             headers: {
-              Authorization: `Bearer ${
-                apiKey?.trim()
-                  ? apiKey.trim()
-                  : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+              apiKey: `${
+                apiKey?.trim() ? apiKey.trim() : process.env.REACT_APP_API_KEY
               }`,
             },
             body: formData,
@@ -374,10 +372,8 @@ If a value is unavailable for any field, the corresponding key should have the v
         const response = await fetch(traceUrl, {
           method: "GET",
           headers: {
-            Authorization: `Bearer ${
-              apiKey?.trim()
-                ? apiKey.trim()
-                : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+            apiKey: `${
+              apiKey?.trim() ? apiKey.trim() : process.env.REACT_APP_API_KEY
             }`,
           },
         });
@@ -507,10 +503,8 @@ If a value is unavailable for any field, the corresponding key should have the v
           const response = await fetch(traceUrl, {
             method: "GET",
             headers: {
-              Authorization: `Bearer ${
-                apiKey?.trim()
-                  ? apiKey.trim()
-                  : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+              apiKey: `${
+                apiKey?.trim() ? apiKey.trim() : process.env.REACT_APP_API_KEY
               }`,
             },
           });
@@ -620,10 +614,8 @@ If a value is unavailable for any field, the corresponding key should have the v
             const response = await fetch(traceUrl, {
               method: "GET",
               headers: {
-                Authorization: `Bearer ${
-                  apiKey?.trim()
-                    ? apiKey.trim()
-                    : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+                apiKey: `${
+                  apiKey?.trim() ? apiKey.trim() : process.env.REACT_APP_API_KEY
                 }`,
               },
             });
