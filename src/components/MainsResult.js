@@ -13,6 +13,8 @@ const MainsResult = () => {
   const [loading, setLoading] = useState(false);
   console.log(loading, setLoading);
 
+  const { apiKey } = useContext(GlobalStateContext);
+
   useEffect(() => {
     let activePollingPromises = new Map(); // Track active polling promises
     const MAX_RETRY_ATTEMPTS = 3; // Maximum retry attempts for failed API calls
@@ -29,8 +31,15 @@ const MainsResult = () => {
             const response = await fetch(ENDPOINTS.TRACE_ID(traceId), {
               method: "GET",
 
+              // headers: {
+              //   apiKey: "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN",
+              // },
               headers: {
-                apiKey: "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN",
+                Authorization: `Bearer ${
+                  apiKey?.trim()
+                    ? apiKey.trim()
+                    : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+                }`,
               },
             });
 
@@ -192,7 +201,7 @@ const MainsResult = () => {
       console.log("Cleaning up polling processes...");
       activePollingPromises.clear();
     };
-  }, [traceIdsState]); // This will trigger whenever new trace IDs are added
+  }, [traceIdsState, apiKey]); // This will trigger whenever new trace IDs are added
 
   const {
     traceIdsResponse,

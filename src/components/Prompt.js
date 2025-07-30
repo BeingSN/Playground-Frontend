@@ -316,10 +316,10 @@ If a value is unavailable for any field, the corresponding key should have the v
           const response = await fetch(apiUrl, {
             method: "POST",
             headers: {
-              apiKey: `${
+              Authorization: `Bearer ${
                 apiKey?.trim()
                   ? apiKey.trim()
-                  : "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN"
+                  : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
               }`,
             },
             body: formData,
@@ -374,10 +374,10 @@ If a value is unavailable for any field, the corresponding key should have the v
         const response = await fetch(traceUrl, {
           method: "GET",
           headers: {
-            apiKey: `${
+            Authorization: `Bearer ${
               apiKey?.trim()
                 ? apiKey.trim()
-                : "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN"
+                : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
             }`,
           },
         });
@@ -507,10 +507,10 @@ If a value is unavailable for any field, the corresponding key should have the v
           const response = await fetch(traceUrl, {
             method: "GET",
             headers: {
-              apiKey: `${
+              Authorization: `Bearer ${
                 apiKey?.trim()
                   ? apiKey.trim()
-                  : "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN"
+                  : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
               }`,
             },
           });
@@ -620,10 +620,10 @@ If a value is unavailable for any field, the corresponding key should have the v
             const response = await fetch(traceUrl, {
               method: "GET",
               headers: {
-                apiKey: `${
+                Authorization: `Bearer ${
                   apiKey?.trim()
                     ? apiKey.trim()
-                    : "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN"
+                    : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
                 }`,
               },
             });

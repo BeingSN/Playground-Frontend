@@ -255,10 +255,10 @@ const TraceIdTable = ({
       try {
         const response = await axios.get(`${ENDPOINTS.TRACE_ID(newTraceId)}`, {
           headers: {
-            apiKey: ` ${
+            Authorization: `Bearer ${
               apiKey?.trim()
                 ? apiKey.trim()
-                : "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN"
+                : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
             }`,
           },
         });
@@ -550,10 +550,13 @@ const TraceIdTable = ({
       const response = await fetch(apiUrl, {
         method: "POST",
         headers: {
-          apiKey: ` ${
-            apiKey?.trim() ? apiKey.trim() : "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN"
+          Authorization: `Bearer ${
+            apiKey?.trim()
+              ? apiKey.trim()
+              : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
           }`,
         },
+
         body: formData,
       });
 
@@ -679,11 +682,19 @@ const TraceIdTable = ({
 
       const response = await fetch(apiUrl, {
         method: "POST",
+        // headers: {
+        //   apiKey: ` ${
+        //     apiKey?.trim() ? apiKey.trim() : "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN"
+        //   }`,
+        // },
         headers: {
-          apiKey: ` ${
-            apiKey?.trim() ? apiKey.trim() : "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN"
+          Authorization: `Bearer ${
+            apiKey?.trim()
+              ? apiKey.trim()
+              : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
           }`,
         },
+
         body: formData,
       });
 

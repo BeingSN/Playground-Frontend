@@ -206,8 +206,10 @@ const PromptResultTable = () => {
       const response = await fetch(traceIdUrl, {
         method: "GET",
         headers: {
-          apiKey: `${
-            apiKey?.trim() ? apiKey.trim() : "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN"
+          Authorization: `Bearer ${
+            apiKey?.trim()
+              ? apiKey.trim()
+              : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
           }`,
         },
       });
@@ -393,10 +395,10 @@ const PromptResultTable = () => {
           const response = await fetch(traceIdUrl, {
             method: "GET",
             headers: {
-              apiKey: `${
+              Authorization: `Bearer ${
                 apiKey?.trim()
                   ? apiKey.trim()
-                  : "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN"
+                  : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
               }`,
             },
             signal: controller.signal,
@@ -818,12 +820,21 @@ const PromptResultTable = () => {
                 setGeneratedCurlCommand(generatedCurl);
               }
 
+              // const response = await axios.post(apiUrl, formData, {
+              //   headers: {
+              //     Authorization: `Bearer ${authToken}`,
+              //     "Content-Type": "multipart/form-data",
+              //     "Access-Control-Allow-Origin": "*",
+              //   },
+              // });
+
               const response = await axios.post(apiUrl, formData, {
                 headers: {
-                  apiKey: apiKey?.trim()
-                    ? apiKey.trim()
-                    : "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN",
-
+                  Authorization: `Bearer ${
+                    apiKey?.trim()
+                      ? apiKey.trim()
+                      : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+                  }`,
                   "Content-Type": "multipart/form-data",
                   "Access-Control-Allow-Origin": "*",
                 },
