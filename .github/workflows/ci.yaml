@@ -29,7 +29,7 @@ on:
       tag:
         description: "Docker image tag (e.g., version, commit SHA, etc.)"
         required: true
-        default: "qa1"
+        default: "qa"
 
 jobs:
   build-and-push:
@@ -77,14 +77,14 @@ jobs:
             --build-arg REACT_APP_API_KEY="${{ env.REACT_APP_API_KEY }}" \
             --build-arg REACT_APP_SPLITPDF_API_ENDPOINT="${{ env.REACT_APP_SPLITPDF_API_ENDPOINT }}" \
             --build-arg REACT_APP_API_PARSER_AUTOMATION_ENDPOINT="${{ env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT }}" \
-            --tag gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:qa1 .
+            --tag gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:qa .
 
       - name: Push Docker image
         run: |
-          docker push gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:qa1
+          docker push gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:qa
 
-      - name: Tag and push 'qa1' image
-        if: ${{ github.event.inputs.tag != 'qa1' }}
+      - name: Tag and push 'qa' image
+        if: ${{ github.event.inputs.tag != 'qa' }}
         run: |
-          docker tag gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:${{ github.event.inputs.tag }} gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:qa1
-          docker push gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:qa1
+          docker tag gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:${{ github.event.inputs.tag }} gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:qa
+          docker push gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:qa
