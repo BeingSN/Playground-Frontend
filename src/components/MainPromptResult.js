@@ -21,6 +21,7 @@ const MainPromptResult = ({
     useState(fulfilledData);
 
   console.log("esitmatedTime", estimated_time, traceId);
+  console.log(currentStatus);
 
   const [isJsonModalOpen, setIsJsonModalOpen] = useState(false);
   const [jsonData, setJsonData] = useState({});
