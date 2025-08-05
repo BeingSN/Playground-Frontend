@@ -2,7 +2,7 @@ name: Deploy to Prod Google Storage Bucket
 
 env:
   SERVICE_NAME: react-app
-  PROJECT_ID: prod-hachiai
+  PROJECT_ID: v2-ops-project
   REACT_APP_FIREBASE_API_KEY: "AIzaSyBFJTzINv0DBYSy1sIo2ncGpJlNm5qD-yg"
   REACT_APP_FIREBASE_AUTH_DOMAIN: "agent-marketplace-a2ad4.firebaseapp.com"
   REACT_APP_FIREBASE_PROJECT_ID: "agent-marketplace-a2ad4"
@@ -40,7 +40,7 @@ jobs:
       - name: Set up Google Cloud SDK
         uses: google-github-actions/setup-gcloud@v0.2.0
         with:
-          service_account_key: ${{ secrets.PROD_GOOGLE_CREDENTIALS }}
+          service_account_key: ${{ secrets.OPS_GOOGLE_CREDENTIALS }}
           project_id: ${{ env.PROJECT_ID }}
 
       # - name: Configure Docker
