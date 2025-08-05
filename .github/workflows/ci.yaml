@@ -2,7 +2,7 @@ name: Docker build to trigger manually based on workflow dispatch
 
 env:
   SERVICE_NAME: react-app
-  PROJECT_ID: v2-prod-project
+  PROJECT_ID: v2-ops-project
   REPO_NAME: playground-2-0-fe
   REACT_APP_FIREBASE_API_KEY: "AIzaSyBFJTzINv0DBYSy1sIo2ncGpJlNm5qD-yg"
   REACT_APP_FIREBASE_AUTH_DOMAIN: "agent-marketplace-a2ad4.firebaseapp.com"
