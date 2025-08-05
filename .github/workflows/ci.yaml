@@ -77,14 +77,14 @@ jobs:
             --build-arg REACT_APP_API_KEY="${{ env.REACT_APP_API_KEY }}" \
             --build-arg REACT_APP_SPLITPDF_API_ENDPOINT="${{ env.REACT_APP_SPLITPDF_API_ENDPOINT }}" \
             --build-arg REACT_APP_API_PARSER_AUTOMATION_ENDPOINT="${{ env.REACT_APP_API_PARSER_AUTOMATION_ENDPOINT }}" \
-            --tag gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:qa .
+            --tag gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:test .
 
       - name: Push Docker image
         run: |
-          docker push gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:qa
+          docker push gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:test
 
       - name: Tag and push 'qa' image
         if: ${{ github.event.inputs.tag != 'qa' }}
         run: |
           docker tag gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:${{ github.event.inputs.tag }} gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:qa
-          docker push gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:qa
+          docker push gcr.io/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}:test
