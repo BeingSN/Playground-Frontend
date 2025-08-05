@@ -1,4 +1,4 @@
-name: Deploy to Prod API Hosting GKE Cluster
+name: Deploy to Prod Playground to GKE Cluster
 
 on:
   push:
