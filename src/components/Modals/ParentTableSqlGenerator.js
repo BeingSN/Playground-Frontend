@@ -246,9 +246,9 @@ const ParentTableSqlGenerator = ({
           ) VALUES (
             NULL, '${fullPrompt}', '${sanitizedColumn}', '${columnType}', '${escapeQuotes(
           formData.parser_id
-        )}', NOW(), NOW(), '${valueType}', '${mandatoryValue}', ${
-          queryItem.column === "metadata" ? 1 : promptOrder
-        }, '${queryItem.column === "metadata" ? "metadata" : parentNameValue}'
+        )}', NOW(), NOW(), '${valueType}', '${mandatoryValue}', ${promptOrder}, '${
+          queryItem.column === "metadata" ? "metadata" : parentNameValue
+        }'
           );`);
       }
     };
