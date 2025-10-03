@@ -128,6 +128,7 @@ const TraceIdTable = ({
 
   const [isJsonModalOpen, setIsJsonModalOpen] = useState(false);
   const [jsonData, setJsonData] = useState({});
+  const [showConfidence, setShowConfidence] = useState(false);
 
   const handleViewJson = () => {
     setJsonData(data);
@@ -169,6 +170,7 @@ const TraceIdTable = ({
         traceData?.data?.request_response?.result?.response || [];
       console.log("Response Array:", responseArray);
 
+      let hasConfidence = false;
       const processedItems = query.map((queryItem) => {
         console.log("Processing Query Item:", queryItem);
         if (queryItem.Table) {
@@ -187,6 +189,13 @@ const TraceIdTable = ({
                 (cell) => cell.alias === columnQuery.Alias
               );
 
+              if (
+                columnQuery?.Confidence_Threshold !== null &&
+                columnQuery?.Confidence_Threshold !== undefined
+              ) {
+                hasConfidence = true;
+              }
+
               rowBasedQueries.push({
                 prompt: columnQuery.Text,
                 column: columnQuery.Alias,
@@ -197,10 +206,18 @@ const TraceIdTable = ({
                 dataType: columnQuery.Type || "text",
                 isRequired: columnQuery.IsRequired === true,
                 promptOrder: index + 1,
+                confidenceThreshold: columnQuery?.Confidence_Threshold ?? null,
                 id: generateUUID(),
               });
             });
           });
+
+          if (
+            queryItem.Table?.query?.Confidence_Threshold !== null &&
+            queryItem.Table?.query?.Confidence_Threshold !== undefined
+          ) {
+            hasConfidence = true;
+          }
 
           return {
             prompt: queryItem.Table.query.Text || "",
@@ -213,6 +230,8 @@ const TraceIdTable = ({
             dataType: "array",
             isRequired: queryItem.Table.query.IsRequired === true,
             promptOrder: 1,
+            confidenceThreshold:
+              queryItem.Table.query?.Confidence_Threshold ?? null,
             id: generateUUID(),
           };
         }
@@ -222,6 +241,13 @@ const TraceIdTable = ({
           (item) => item.alias === queryItem.Alias
         );
         console.log("Non-table Query Item:", queryItem);
+
+        if (
+          queryItem?.Confidence_Threshold !== null &&
+          queryItem?.Confidence_Threshold !== undefined
+        ) {
+          hasConfidence = true;
+        }
         return {
           prompt: queryItem.Text || "",
           column: queryItem.Alias || "",
@@ -233,6 +259,7 @@ const TraceIdTable = ({
           dataType: queryItem.Type || "text",
           isRequired: queryItem.IsRequired === true,
           promptOrder: 1,
+          confidenceThreshold: queryItem?.Confidence_Threshold ?? null,
           id: generateUUID(),
         };
       });
@@ -243,6 +270,7 @@ const TraceIdTable = ({
       );
       console.log("Final Processed Items:", sortedItems);
       setItems(sortedItems);
+      setShowConfidence(hasConfidence);
     } catch (error) {
       console.error("Error processing data:", error);
     }
@@ -1044,6 +1072,7 @@ const TraceIdTable = ({
                           {/* Prompt - reduced from 50% to 35% */}
                           <col style={{ width: "120px" }} />{" "}
                           {/* Column - small fixed width */}
+                          {showConfidence && <col style={{ width: "140px" }} />}
                           <col style={{ width: "40%" }} />{" "}
                           {/* Result - increased from 25% to 40% */}
                         </colgroup>
@@ -1054,6 +1083,11 @@ const TraceIdTable = ({
                             <th className="p-3 w-[120px]">Name</th>
                             <th className="p-3">Prompt</th>
                             <th className="p-3 w-[120px]">DB Column</th>
+                            {showConfidence && (
+                              <th className="p-3 w-[140px]">
+                                Confidence Threshold
+                              </th>
+                            )}
                             <th className="p-3">Result</th>
                           </tr>
                         </thead>
@@ -1155,6 +1189,36 @@ const TraceIdTable = ({
                                         className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-y text-sm min-h-[60px]"
                                       />
                                     </td>
+
+                                    {/* Confidence Threshold - conditional */}
+                                    {showConfidence && (
+                                      <td className="p-3 align-top w-[140px]">
+                                        <input
+                                          type="number"
+                                          step="0.01"
+                                          min="0"
+                                          max="1"
+                                          value={
+                                            item.confidenceThreshold === null ||
+                                            item.confidenceThreshold ===
+                                              undefined
+                                              ? ""
+                                              : item.confidenceThreshold
+                                          }
+                                          onChange={(e) =>
+                                            handleInputChange(
+                                              index,
+                                              "confidenceThreshold",
+                                              e.target.value === ""
+                                                ? null
+                                                : parseFloat(e.target.value)
+                                            )
+                                          }
+                                          className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 text-sm"
+                                          placeholder="0.8"
+                                        />
+                                      </td>
+                                    )}
 
                                     {/* Result - Now wider */}
                                     <td className="p-3 align-top">
@@ -1261,7 +1325,13 @@ const TraceIdTable = ({
                                                           </div>
 
                                                           {/* Child Prompt - Reduced from 5 to 4 cols */}
-                                                          <div className="col-span-4">
+                                                          <div
+                                                            className={`$${
+                                                              showConfidence
+                                                                ? "col-span-3"
+                                                                : "col-span-4"
+                                                            }`}
+                                                          >
                                                             <textarea
                                                               value={
                                                                 child.prompt
@@ -1302,8 +1372,53 @@ const TraceIdTable = ({
                                                             />
                                                           </div>
 
+                                                          {/* Child Confidence Threshold (conditional) */}
+                                                          {showConfidence && (
+                                                            <div className="col-span-2">
+                                                              <input
+                                                                type="number"
+                                                                step="0.01"
+                                                                min="0"
+                                                                max="1"
+                                                                value={
+                                                                  child.confidenceThreshold ===
+                                                                    null ||
+                                                                  child.confidenceThreshold ===
+                                                                    undefined
+                                                                    ? ""
+                                                                    : child.confidenceThreshold
+                                                                }
+                                                                onChange={(e) =>
+                                                                  handleInputChange(
+                                                                    index,
+                                                                    "confidenceThreshold",
+                                                                    e.target
+                                                                      .value ===
+                                                                      ""
+                                                                      ? null
+                                                                      : parseFloat(
+                                                                          e
+                                                                            .target
+                                                                            .value
+                                                                        ),
+                                                                    true,
+                                                                    childIndex
+                                                                  )
+                                                                }
+                                                                className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 text-sm"
+                                                                placeholder="0.8"
+                                                              />
+                                                            </div>
+                                                          )}
+
                                                           {/* Child Result - Increased from 2 to 3 cols */}
-                                                          <div className="col-span-3">
+                                                          <div
+                                                            className={`${
+                                                              showConfidence
+                                                                ? "col-span-3"
+                                                                : "col-span-3"
+                                                            }`}
+                                                          >
                                                             <textarea
                                                               value={
                                                                 child.result ||
