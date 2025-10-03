@@ -901,10 +901,31 @@ const TraceIdTable = ({
     }
   };
 
-  const matchesSelectedFile =
-    selectedFileForPreview && files?.length > 0
-      ? files.includes(selectedFileForPreview.name)
-      : true;
+  const matchesSelectedFile = (() => {
+    if (!selectedFileForPreview || !files?.length) return true;
+
+    const normalize = (name) => {
+      const justName = String(name || "")
+        .split("/")
+        .pop()
+        .toLowerCase()
+        .trim();
+      const withoutExt = justName.replace(/\.[^/.]+$/, "");
+      const withoutToken = withoutExt.replace(/_[a-z0-9]+$/i, "");
+      return withoutToken;
+    };
+
+    const target = normalize(selectedFileForPreview.name);
+
+    return files.some((f) => {
+      const candidate = normalize(f);
+      return (
+        candidate === target ||
+        candidate.startsWith(target) ||
+        target.startsWith(candidate)
+      );
+    });
+  })();
 
   if (!matchesSelectedFile) return null;
 

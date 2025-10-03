@@ -83,6 +83,20 @@ const PromptResult = () => {
           {(() => {
             if (!selectedFileForPreview?.name) return null;
 
+            // Normalize filenames to handle backend-added suffixes and extensions
+            const normalize = (name) => {
+              const justName = String(name || "")
+                .split("/")
+                .pop()
+                .toLowerCase()
+                .trim();
+              const withoutExt = justName.replace(/\.[^/.]+$/, "");
+              const withoutToken = withoutExt.replace(/_[a-z0-9]+$/i, "");
+              return withoutToken;
+            };
+
+            const target = normalize(selectedFileForPreview.name);
+
             // Get filtered data with original indices
             const filteredTraceDataWithIndices =
               playgroundCompareTraceIdsResponse
@@ -95,9 +109,14 @@ const PromptResult = () => {
                     ? traceResponse.data.files
                     : [];
 
-                  return traceFiles.some(
-                    (fileName) => fileName === selectedFileForPreview.name
-                  );
+                  return traceFiles.some((fileName) => {
+                    const candidate = normalize(fileName);
+                    return (
+                      candidate === target ||
+                      candidate.startsWith(target) ||
+                      target.startsWith(candidate)
+                    );
+                  });
                 });
 
             return filteredTraceDataWithIndices?.map((traceResponse) => {
