@@ -44,6 +44,7 @@ export const GlobalStateProvider = ({ children }) => {
       promptOrder: 1, // Add promptOrder field
       isRequired: null, // Updated field name (was isMandatory)
       dataType: "string",
+      confidenceThreshold: null,
       id: generateUUID(),
     },
   ]);

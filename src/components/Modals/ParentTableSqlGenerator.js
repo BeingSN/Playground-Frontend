@@ -5,6 +5,7 @@ const ParentTableSqlGenerator = ({
   closeModal,
   item,
   systemPrompt,
+  enableConfidenceScore,
 }) => {
   const [formData, setFormData] = useState({ parser_id: "" });
   const [generatedQuery, setGeneratedQuery] = useState("");
@@ -153,6 +154,12 @@ const ParentTableSqlGenerator = ({
       const columnType = queryItem.isTablePrompt ? "table" : "common";
       const promptOrder = queryItem.promptOrder || 1;
       const parentNameValue = escapeQuotes(queryItem.name || "");
+      const confidenceValue =
+        enableConfidenceScore &&
+        queryItem?.confidenceThreshold !== null &&
+        queryItem?.confidenceThreshold !== undefined
+          ? `'${String(queryItem.confidenceThreshold)}'`
+          : "NULL";
 
       // 🔥 Special handling for metadata
       if (queryItem.column === "metadata" && queryItem.prompt) {
@@ -227,11 +234,15 @@ const ParentTableSqlGenerator = ({
         ].join(",");
 
         sqlQueries.push(`INSERT INTO llm_parser_prompt (
-            id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order, name
+            id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order, name${
+              enableConfidenceScore ? ", confidence_score" : ""
+            }
           ) VALUES (
             NULL, '${combinedPrompt}', '${sanitizedColumn}, ${childColumns}', 'table', '${escapeQuotes(
           formData.parser_id
-        )}', NOW(), NOW(), '${combinedValueTypes}', '${combinedMandatoryValues}', ${promptOrder}, '${fullName}'
+        )}', NOW(), NOW(), '${combinedValueTypes}', '${combinedMandatoryValues}', ${promptOrder}, '${fullName}'${
+          enableConfidenceScore ? ", " + confidenceValue : ""
+        }
           );`);
       } else {
         const valueType = escapeQuotes(queryItem.dataType || "string");
@@ -242,13 +253,15 @@ const ParentTableSqlGenerator = ({
             : sanitizedPrompt;
 
         sqlQueries.push(`INSERT INTO llm_parser_prompt (
-            id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order, name
+            id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order, name${
+              enableConfidenceScore ? ", confidence_score" : ""
+            }
           ) VALUES (
             NULL, '${fullPrompt}', '${sanitizedColumn}', '${columnType}', '${escapeQuotes(
           formData.parser_id
         )}', NOW(), NOW(), '${valueType}', '${mandatoryValue}', ${promptOrder}, '${
           queryItem.column === "metadata" ? "metadata" : parentNameValue
-        }'
+        }'${enableConfidenceScore ? ", " + confidenceValue : ""}
           );`);
       }
     };

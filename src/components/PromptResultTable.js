@@ -52,6 +52,9 @@ const PromptResultTable = () => {
 
   const [parserIdModal, setparserIdModal] = useState(false);
 
+  // Confidence score toggle
+  const [enableConfidenceScore, setEnableConfidenceScore] = useState(false);
+
   const uploadedFiles = useSelector((state) => {
     return state?.file?.files;
   });
@@ -729,6 +732,11 @@ const PromptResultTable = () => {
                           Key: item.name,
                           IsRequired: item.isMandatory === true,
                           Type: item.dataType || "string",
+                          ...(enableConfidenceScore &&
+                          item?.confidenceThreshold !== null &&
+                          item?.confidenceThreshold !== undefined
+                            ? { Confidence_Threshold: item.confidenceThreshold }
+                            : {}),
                         },
                         queries: item.children.map((child) => ({
                           Text: child.prompt,
@@ -736,6 +744,13 @@ const PromptResultTable = () => {
                           Key: child.name,
                           IsRequired: child.isMandatory === true,
                           Type: child.dataType || "string",
+                          ...(enableConfidenceScore &&
+                          child?.confidenceThreshold !== null &&
+                          child?.confidenceThreshold !== undefined
+                            ? {
+                                Confidence_Threshold: child.confidenceThreshold,
+                              }
+                            : {}),
                         })),
                       },
                     };
@@ -746,6 +761,11 @@ const PromptResultTable = () => {
                       Key: item.name,
                       IsRequired: item.isMandatory === true,
                       Type: item.dataType || "string",
+                      ...(enableConfidenceScore &&
+                      item?.confidenceThreshold !== null &&
+                      item?.confidenceThreshold !== undefined
+                        ? { Confidence_Threshold: item.confidenceThreshold }
+                        : {}),
                     };
                   }
                 }),
@@ -757,6 +777,12 @@ const PromptResultTable = () => {
             formData.append("query", JSON.stringify(payload));
             formData.append("tags", JSON.stringify(["playground", "qna"]));
             formData.append("service_type", selectedService);
+
+            // Append enable_confidence_score as top-level form field
+            formData.append(
+              "enable_confidence_score",
+              enableConfidenceScore ? "true" : "false"
+            );
 
             if (secondaryFiles && secondaryFiles.length > 0) {
               secondaryFiles.forEach((secondaryFile) => {
@@ -791,7 +817,10 @@ const PromptResultTable = () => {
               -F "files=@/path/to/${file.name}" \\
               -F "query=${queryJson}" \\
               -F "tags=${tagsJson}" \\
-              -F "service_type=${selectedService}"`;
+              -F "service_type=${selectedService}" \\
+              -F "enable_confidence_score=${
+                enableConfidenceScore ? "true" : "false"
+              }"`;
 
               // Add secondary files if any
               if (secondaryFiles && secondaryFiles.length > 0) {
@@ -2436,6 +2465,11 @@ const PromptResultTable = () => {
             mandatory_value: mandatoryList,
             name: nameList,
             prompt_order: item.promptOrder,
+            ...(enableConfidenceScore &&
+            item?.confidenceThreshold !== null &&
+            item?.confidenceThreshold !== undefined
+              ? { confidence_score: String(item.confidenceThreshold) }
+              : {}),
           };
         }
 
@@ -2448,6 +2482,11 @@ const PromptResultTable = () => {
           mandatory_value: item.isMandatory ? "true" : "false",
           name: item.name,
           prompt_order: item.promptOrder,
+          ...(enableConfidenceScore &&
+          item?.confidenceThreshold !== null &&
+          item?.confidenceThreshold !== undefined
+            ? { confidence_score: String(item.confidenceThreshold) }
+            : {}),
         };
       }),
     };
@@ -2602,6 +2641,22 @@ const PromptResultTable = () => {
             <Droppable droppableId="prompts" type="list">
               {(provided) => (
                 <div className="overflow-x-auto">
+                  {/* Enable confidence score toggle */}
+                  <div className="w-full flex justify-center py-2">
+                    <label className="inline-flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        className="form-checkbox h-4 w-4 text-blue-600"
+                        checked={enableConfidenceScore}
+                        onChange={(e) =>
+                          setEnableConfidenceScore(e.target.checked)
+                        }
+                      />
+                      <span className="text-sm md:text-base">
+                        Enable Confidence Score
+                      </span>
+                    </label>
+                  </div>
                   <table
                     className="w-full border border-collapse table-auto"
                     ref={provided.innerRef}
@@ -2615,6 +2670,9 @@ const PromptResultTable = () => {
                         <th className="p-2 md:p-4 w-32">DB Column</th>
                         <th className="p-2 md:p-4 w-28">Data Type</th>
                         <th className="p-2 md:p-4 w-20">Mandatory</th>
+                        <th className="p-2 md:p-4 w-36">
+                          Confidence Threshold
+                        </th>
                         <th className="p-2 md:p-4 w-24">Prompt Order</th>
                       </tr>
                     </thead>
@@ -2751,6 +2809,32 @@ const PromptResultTable = () => {
                                       className="form-checkbox h-4 w-4 text-blue-600"
                                     />
                                   </div>
+                                </td>
+
+                                <td className="px-2 md:px-4 py-2 md:py-3 align-top">
+                                  <input
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    max="1"
+                                    value={
+                                      item.confidenceThreshold === null ||
+                                      item.confidenceThreshold === undefined
+                                        ? ""
+                                        : item.confidenceThreshold
+                                    }
+                                    onChange={(e) =>
+                                      handleInputChange(
+                                        index,
+                                        "confidenceThreshold",
+                                        e.target.value === ""
+                                          ? null
+                                          : parseFloat(e.target.value)
+                                      )
+                                    }
+                                    className="border border-gray-300 p-2 w-28 rounded text-sm md:text-base"
+                                    placeholder="0.8"
+                                  />
                                 </td>
 
                                 <td className="px-2 md:px-4 py-2 md:py-3 align-top">
@@ -2923,6 +3007,37 @@ const PromptResultTable = () => {
                                                   />
                                                 </div>
 
+                                                {/* Child Confidence Threshold */}
+                                                <input
+                                                  type="number"
+                                                  step="0.01"
+                                                  min="0"
+                                                  max="1"
+                                                  value={
+                                                    child.confidenceThreshold ===
+                                                      null ||
+                                                    child.confidenceThreshold ===
+                                                      undefined
+                                                      ? ""
+                                                      : child.confidenceThreshold
+                                                  }
+                                                  onChange={(e) =>
+                                                    handleInputChange(
+                                                      index,
+                                                      "confidenceThreshold",
+                                                      e.target.value === ""
+                                                        ? null
+                                                        : parseFloat(
+                                                            e.target.value
+                                                          ),
+                                                      true,
+                                                      child.id
+                                                    )
+                                                  }
+                                                  className="border border-gray-300 p-2 w-28 rounded text-sm md:text-base flex-shrink-0"
+                                                  placeholder="0.8"
+                                                />
+
                                                 {/* Child Prompt Order Input */}
                                                 <input
                                                   type="number"
@@ -3090,6 +3205,7 @@ const PromptResultTable = () => {
                   closeModal={closeModal}
                   item={items}
                   systemPrompt={systemPrompt}
+                  enableConfidenceScore={enableConfidenceScore}
                 />
               )}
             </div>
