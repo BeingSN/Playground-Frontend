@@ -52,8 +52,12 @@ const PromptResultTable = () => {
 
   const [parserIdModal, setparserIdModal] = useState(false);
 
-  // Confidence score toggle
-  const [enableConfidenceScore, setEnableConfidenceScore] = useState(false);
+  // Confidence score toggle with persistence
+  const [enableConfidenceScore, setEnableConfidenceScore] = useState(() => {
+    // Load from localStorage on initialization
+    const saved = localStorage.getItem("enableConfidenceScore");
+    return saved ? JSON.parse(saved) : false;
+  });
 
   const uploadedFiles = useSelector((state) => {
     return state?.file?.files;
@@ -115,6 +119,14 @@ const PromptResultTable = () => {
   const [hasToastShown, setHasToastShown] = useState(false);
 
   //for persistence
+
+  // Persist confidence score checkbox state
+  useEffect(() => {
+    localStorage.setItem(
+      "enableConfidenceScore",
+      JSON.stringify(enableConfidenceScore)
+    );
+  }, [enableConfidenceScore]);
 
   useEffectAfterInitialRender(() => {
     // Only show toast if traceIdsState becomes empty and if it wasn't already shown
@@ -695,33 +707,27 @@ const PromptResultTable = () => {
               (item) => item.Alias !== "metadata" && item.column !== "metadata"
             );
 
-            const mergedMetadata = {};
-
-            if (systemPrompt.trim()) {
-              mergedMetadata.system_prompt = systemPrompt.trim();
-            }
-
-            metadataItems.forEach((item) => {
-              if (item.prompt && item.prompt.trim()) {
-                try {
-                  const parsedJson = JSON.parse(item.prompt.trim());
-                  Object.assign(mergedMetadata, parsedJson);
-                } catch (error) {
-                  console.warn("Invalid JSON in metadata item:", item.prompt);
-                }
-              }
-            });
+            // Separate system prompt and individual metadata items
+            const systemPromptMetadata = systemPrompt.trim()
+              ? { system_prompt: systemPrompt.trim() }
+              : {};
 
             const payload = {
               Queries: [
-                ...(Object.keys(mergedMetadata).length > 0
+                // Add system prompt metadata if exists
+                ...(Object.keys(systemPromptMetadata).length > 0
                   ? [
                       {
-                        Text: JSON.stringify(mergedMetadata),
+                        Text: JSON.stringify(systemPromptMetadata),
                         Alias: "metadata",
                       },
                     ]
                   : []),
+                // Add individual metadata items
+                ...metadataItems.map((item) => ({
+                  Text: item.prompt,
+                  Alias: item.column,
+                })),
                 ...nonMetadataItems.map((item) => {
                   if (item.isTablePrompt) {
                     return {
@@ -779,10 +785,7 @@ const PromptResultTable = () => {
             formData.append("service_type", selectedService);
 
             // Append enable_confidence_score as top-level form field
-            formData.append(
-              "enable_confidence_score",
-              enableConfidenceScore ? "true" : "false"
-            );
+            formData.append("enable_confidence_score", enableConfidenceScore);
 
             if (secondaryFiles && secondaryFiles.length > 0) {
               secondaryFiles.forEach((secondaryFile) => {
@@ -818,9 +821,7 @@ const PromptResultTable = () => {
               -F "query=${queryJson}" \\
               -F "tags=${tagsJson}" \\
               -F "service_type=${selectedService}" \\
-              -F "enable_confidence_score=${
-                enableConfidenceScore ? "true" : "false"
-              }"`;
+              -F "enable_confidence_score=${enableConfidenceScore}"`;
 
               // Add secondary files if any
               if (secondaryFiles && secondaryFiles.length > 0) {
@@ -995,6 +996,7 @@ const PromptResultTable = () => {
     selectedService,
     secondaryFiles,
     setTraceIds,
+    enableConfidenceScore,
   ]);
 
   const handleGenerateQuerySchema = () => {
@@ -2811,31 +2813,33 @@ const PromptResultTable = () => {
                                   </div>
                                 </td>
 
-                                <td className="px-2 md:px-4 py-2 md:py-3 align-top">
-                                  <input
-                                    type="number"
-                                    step="0.01"
-                                    min="0"
-                                    max="1"
-                                    value={
-                                      item.confidenceThreshold === null ||
-                                      item.confidenceThreshold === undefined
-                                        ? ""
-                                        : item.confidenceThreshold
-                                    }
-                                    onChange={(e) =>
-                                      handleInputChange(
-                                        index,
-                                        "confidenceThreshold",
-                                        e.target.value === ""
-                                          ? null
-                                          : parseFloat(e.target.value)
-                                      )
-                                    }
-                                    className="border border-gray-300 p-2 w-28 rounded text-sm md:text-base"
-                                    placeholder="0.8"
-                                  />
-                                </td>
+                                {!item.isTablePrompt && (
+                                  <td className="px-2 md:px-4 py-2 md:py-3 align-top">
+                                    <input
+                                      type="number"
+                                      step="0.01"
+                                      min="0"
+                                      max="1"
+                                      value={
+                                        item.confidenceThreshold === null ||
+                                        item.confidenceThreshold === undefined
+                                          ? ""
+                                          : item.confidenceThreshold
+                                      }
+                                      onChange={(e) =>
+                                        handleInputChange(
+                                          index,
+                                          "confidenceThreshold",
+                                          e.target.value === ""
+                                            ? null
+                                            : parseFloat(e.target.value)
+                                        )
+                                      }
+                                      className="border border-gray-300 p-2 w-28 rounded text-sm md:text-base"
+                                      placeholder="0.8"
+                                    />
+                                  </td>
+                                )}
 
                                 <td className="px-2 md:px-4 py-2 md:py-3 align-top">
                                   <input

@@ -199,9 +199,15 @@ const TraceIdTable = ({
               rowBasedQueries.push({
                 prompt: columnQuery.Text,
                 column: columnQuery.Alias,
-                name: columnQuery.Key,
+                name: columnQuery.Alias,
                 showIcon: false,
-                result: columnData?.text || "",
+                result: (() => {
+                  const text = columnData?.text || "";
+                  if (typeof text === "object" && text !== null) {
+                    return JSON.stringify(text, null, 2);
+                  }
+                  return text;
+                })(),
                 renderlineBelow: index === row.length - 1,
                 dataType: columnQuery.Type || "text",
                 isRequired: columnQuery.IsRequired === true,
@@ -222,7 +228,7 @@ const TraceIdTable = ({
           return {
             prompt: queryItem.Table.query.Text || "",
             column: queryItem.Table.query.Alias || "items_table",
-            name: queryItem.Table.query.Key || "",
+            name: queryItem.Table.query.Alias || "",
             showIcon: false,
             children: rowBasedQueries,
             isTablePrompt: true,
@@ -251,11 +257,17 @@ const TraceIdTable = ({
         return {
           prompt: queryItem.Text || "",
           column: queryItem.Alias || "",
-          name: queryItem.Key,
+          name: queryItem.Alias,
           showIcon: false,
           children: [],
           isTablePrompt: false,
-          result: response?.text || "",
+          result: (() => {
+            const text = response?.text || "";
+            if (typeof text === "object" && text !== null) {
+              return JSON.stringify(text, null, 2);
+            }
+            return text;
+          })(),
           dataType: queryItem.Type || "text",
           isRequired: queryItem.IsRequired === true,
           promptOrder: 1,
@@ -1085,7 +1097,7 @@ const TraceIdTable = ({
                             <th className="p-3 w-[120px]">DB Column</th>
                             {showConfidence && (
                               <th className="p-3 w-[140px]">
-                                Confidence Threshold
+                                Confidence Score
                               </th>
                             )}
                             <th className="p-3">Result</th>
@@ -1191,7 +1203,7 @@ const TraceIdTable = ({
                                     </td>
 
                                     {/* Confidence Threshold - conditional */}
-                                    {showConfidence && (
+                                    {showConfidence && !item.isTablePrompt && (
                                       <td className="p-3 align-top w-[140px]">
                                         <input
                                           type="number"
@@ -1351,30 +1363,9 @@ const TraceIdTable = ({
                                                             />
                                                           </div>
 
-                                                          {/* Child Column */}
-                                                          <div className="col-span-2">
-                                                            <textarea
-                                                              value={
-                                                                child.column
-                                                              }
-                                                              onChange={(e) =>
-                                                                handleInputChange(
-                                                                  index,
-                                                                  "column",
-                                                                  e.target
-                                                                    .value,
-                                                                  true,
-                                                                  childIndex
-                                                                )
-                                                              }
-                                                              placeholder="Child Column"
-                                                              className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-y text-sm min-h-[60px]"
-                                                            />
-                                                          </div>
-
-                                                          {/* Child Confidence Threshold (conditional) */}
+                                                          {/* Child Confidence Threshold (conditional) - 3rd position */}
                                                           {showConfidence && (
-                                                            <div className="col-span-2">
+                                                            <div className="col-span-1">
                                                               <input
                                                                 type="number"
                                                                 step="0.01"
@@ -1410,6 +1401,27 @@ const TraceIdTable = ({
                                                               />
                                                             </div>
                                                           )}
+
+                                                          {/* Child Column */}
+                                                          <div className="col-span-2">
+                                                            <textarea
+                                                              value={
+                                                                child.column
+                                                              }
+                                                              onChange={(e) =>
+                                                                handleInputChange(
+                                                                  index,
+                                                                  "column",
+                                                                  e.target
+                                                                    .value,
+                                                                  true,
+                                                                  childIndex
+                                                                )
+                                                              }
+                                                              placeholder="Child Column"
+                                                              className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-y text-sm min-h-[60px]"
+                                                            />
+                                                          </div>
 
                                                           {/* Child Result - Increased from 2 to 3 cols */}
                                                           <div
