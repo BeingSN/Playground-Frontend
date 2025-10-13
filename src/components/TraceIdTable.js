@@ -186,14 +186,33 @@ const TraceIdTable = ({
           console.warn("Failed to parse data.value:", e);
         }
       }
+      // Structure 4: Check if data is directly in the root
+      else if (traceData?.request_response?.result?.response) {
+        responseArray = traceData.request_response.result.response;
+      }
+      // Structure 5: Use fulfilledData prop directly (fallback)
+      else if (fulfilledData && Array.isArray(fulfilledData)) {
+        responseArray = fulfilledData;
+      }
 
       console.log("🔍 DEBUG: Response structure detected:", {
         hasRequestResponse: !!traceData?.data?.request_response,
         hasResult: !!traceData?.data?.result,
         hasValue: !!traceData?.data?.value,
+        hasDirectRequestResponse: !!traceData?.request_response,
+        hasFulfilledData: !!fulfilledData,
+        fulfilledDataLength: fulfilledData?.length,
         responseArrayLength: responseArray?.length,
+        traceDataKeys: Object.keys(traceData?.data || {}),
+        requestResponseKeys: Object.keys(
+          traceData?.data?.request_response || {}
+        ),
+        directRequestResponseKeys: Object.keys(
+          traceData?.request_response || {}
+        ),
       });
       console.log("Response Array:", responseArray);
+      console.log("Full traceData:", traceData);
 
       let hasConfidence = false;
       const processedItems = query.map((queryItem) => {
@@ -311,7 +330,7 @@ const TraceIdTable = ({
     } catch (error) {
       console.error("Error processing data:", error);
     }
-  }, [query, playgroundCompareTraceIdsResponse, traceId]);
+  }, [query, playgroundCompareTraceIdsResponse, traceId, fulfilledData]);
 
   const checkTraceStatus = async (index, newTraceId) => {
     let currentStatus = "in_progress";
