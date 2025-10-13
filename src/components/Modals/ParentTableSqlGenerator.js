@@ -96,7 +96,18 @@ const ParentTableSqlGenerator = ({
     const duplicateColumns = new Set();
     const emptyColumns = [];
 
+    console.log("🔍 DEBUG: mergedItems for SQL generation:", mergedItems);
+
     mergedItems.forEach((queryItem) => {
+      // Skip validation for metadata items as they have special handling
+      if (queryItem.column === "metadata" || queryItem.column === "metadata") {
+        console.log(
+          "🔍 DEBUG: Skipping validation for metadata item:",
+          queryItem
+        );
+        return;
+      }
+
       if (!queryItem.column || queryItem.column.trim() === "") {
         emptyColumns.push(queryItem.column);
       }
@@ -149,6 +160,8 @@ const ParentTableSqlGenerator = ({
       col.trim().replace(/\s+/g, "_").toLowerCase();
 
     const generateQueryForItem = (queryItem) => {
+      console.log("🔍 DEBUG: Processing item for SQL generation:", queryItem);
+
       let sanitizedPrompt = escapeQuotes(queryItem.prompt || "");
       const sanitizedColumn = sanitizeColumnName(queryItem.column);
       const columnType = queryItem.isTablePrompt ? "table" : "common";
@@ -163,6 +176,7 @@ const ParentTableSqlGenerator = ({
 
       // 🔥 Special handling for metadata
       if (queryItem.column === "metadata" && queryItem.prompt) {
+        console.log("🔍 DEBUG: Processing metadata item:", queryItem);
         try {
           const metadataJson = JSON.parse(queryItem.prompt);
 
@@ -267,6 +281,13 @@ const ParentTableSqlGenerator = ({
     };
 
     mergedItems.forEach((queryItem) => generateQueryForItem(queryItem));
+
+    console.log("🔍 DEBUG: Generated SQL queries:", sqlQueries);
+    console.log(
+      "🔍 DEBUG: Number of SQL queries generated:",
+      sqlQueries.length
+    );
+
     setGeneratedQuery(sqlQueries.join("\n\n"));
     setShowForm(false);
   };
