@@ -166,8 +166,33 @@ const TraceIdTable = ({
       console.log("Trace Data:", traceData);
       console.log("Query:", query);
 
-      const responseArray =
-        traceData?.data?.request_response?.result?.response || [];
+      // Handle multiple response structures
+      let responseArray = [];
+
+      // Structure 1: data.request_response.result.response
+      if (traceData?.data?.request_response?.result?.response) {
+        responseArray = traceData.data.request_response.result.response;
+      }
+      // Structure 2: data.result.response (direct)
+      else if (traceData?.data?.result?.response) {
+        responseArray = traceData.data.result.response;
+      }
+      // Structure 3: Parse from data.value JSON string
+      else if (traceData?.data?.value) {
+        try {
+          const parsedValue = JSON.parse(traceData.data.value);
+          responseArray = parsedValue.result?.response || [];
+        } catch (e) {
+          console.warn("Failed to parse data.value:", e);
+        }
+      }
+
+      console.log("🔍 DEBUG: Response structure detected:", {
+        hasRequestResponse: !!traceData?.data?.request_response,
+        hasResult: !!traceData?.data?.result,
+        hasValue: !!traceData?.data?.value,
+        responseArrayLength: responseArray?.length,
+      });
       console.log("Response Array:", responseArray);
 
       let hasConfidence = false;
