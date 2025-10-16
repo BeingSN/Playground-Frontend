@@ -1668,12 +1668,16 @@ const PromptResultTable = () => {
     if (!str) return "";
     let result = str.trim();
 
-    if (result.startsWith("{") || result.includes('"start_page"')) {
+    // Check if it's a JSON object (starts with { and contains quotes)
+    if (result.startsWith("{") && result.includes('"')) {
       const cleaned = result.replace(/\\"/g, '"').replace(/^'|'$/g, "");
       try {
         const parsed = JSON.parse(cleaned);
         return JSON.stringify(parsed);
-      } catch (e) {}
+      } catch (e) {
+        // If JSON parsing fails, return the cleaned string
+        return cleaned;
+      }
     }
 
     if (result.startsWith("'") && result.endsWith("'")) {
@@ -1701,10 +1705,51 @@ const PromptResultTable = () => {
       console.log("Starting to parse SQL file...");
       console.log("File content length:", fileContent.length);
 
-      const queries = fileContent
-        .split(";")
-        .map((query) => query.trim())
-        .filter((query) => query.toLowerCase().startsWith("insert"));
+      // Improved SQL splitting that handles multiline statements and JSON content
+      const queries = [];
+      const lines = fileContent.split("\n");
+      let currentQuery = "";
+      let inString = false;
+      let stringChar = null;
+
+      for (const line of lines) {
+        const trimmedLine = line.trim();
+
+        // Check for string boundaries
+        for (let i = 0; i < line.length; i++) {
+          const char = line[i];
+          const prevChar = i > 0 ? line[i - 1] : "";
+
+          if ((char === "'" || char === '"') && prevChar !== "\\") {
+            if (!inString) {
+              inString = true;
+              stringChar = char;
+            } else if (char === stringChar) {
+              inString = false;
+              stringChar = null;
+            }
+          }
+        }
+
+        currentQuery += line + "\n";
+
+        // Only split on semicolon if we're not inside a string
+        if (trimmedLine.endsWith(";") && !inString) {
+          const query = currentQuery.trim();
+          if (query.toLowerCase().startsWith("insert")) {
+            queries.push(query);
+          }
+          currentQuery = "";
+        }
+      }
+
+      // Handle any remaining query without semicolon
+      if (
+        currentQuery.trim() &&
+        currentQuery.toLowerCase().includes("insert")
+      ) {
+        queries.push(currentQuery.trim());
+      }
 
       console.log("Found queries:", queries.length);
 
@@ -1713,7 +1758,7 @@ const PromptResultTable = () => {
       for (const query of queries) {
         console.log("Processing query:", query.substring(0, 100) + "...");
 
-        const valuesMatch = query.match(/VALUES\s*\((.*)\)/is);
+        const valuesMatch = query.match(/VALUES\s*\(\s*(.*?)\s*\)\s*;?\s*$/is);
         if (!valuesMatch) {
           console.log("No VALUES match found for query");
           continue;
