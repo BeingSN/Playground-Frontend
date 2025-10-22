@@ -20,10 +20,26 @@ const PromptResult = () => {
       !selectedFileForPreview?.name ||
       !playgroundCompareTraceIdsResponse?.length
     ) {
+      console.log("⚠️ No file selected or no responses available", {
+        hasFile: !!selectedFileForPreview?.name,
+        responseCount: playgroundCompareTraceIdsResponse?.length || 0,
+      });
       return [];
     }
 
-    console.log("🔍 Filtering for file:", selectedFileForPreview.name);
+    console.log("🔍 Starting filtering process...");
+    console.log("📄 Selected file:", selectedFileForPreview.name);
+    console.log(
+      "📊 Total trace responses:",
+      playgroundCompareTraceIdsResponse.length
+    );
+
+    // Log all available files in responses for debugging
+    console.log("📋 All files in trace responses:");
+    playgroundCompareTraceIdsResponse.forEach((response, idx) => {
+      const files = response?.data?.files || [];
+      console.log(`  [${idx}]`, files);
+    });
 
     const filtered = playgroundCompareTraceIdsResponse
       .map((traceResponse, originalIndex) => ({
@@ -35,13 +51,29 @@ const PromptResult = () => {
           ? traceResponse.data.files
           : [];
 
-        const matches = traceFiles.some((fileName) =>
-          filesMatch(fileName, selectedFileForPreview.name)
-        );
+        if (!traceFiles.length) {
+          console.log(
+            `⚠️ No files in trace response [${traceResponse.originalIndex}]`
+          );
+          return false;
+        }
+
+        // Check each file in the trace response
+        const matches = traceFiles.some((fileName) => {
+          const result = filesMatch(fileName, selectedFileForPreview.name);
+          return result;
+        });
 
         if (matches) {
           console.log(
-            `✅ Match found: ${selectedFileForPreview.name} matches trace files:`,
+            `✅ MATCH FOUND at index ${traceResponse.originalIndex}:`,
+            `"${selectedFileForPreview.name}" matches one of:`,
+            traceFiles
+          );
+        } else {
+          console.log(
+            `❌ NO MATCH at index ${traceResponse.originalIndex}:`,
+            `"${selectedFileForPreview.name}" does not match any of:`,
             traceFiles
           );
         }
@@ -50,8 +82,14 @@ const PromptResult = () => {
       });
 
     console.log(
-      `📊 Filtered ${filtered.length} results for ${selectedFileForPreview.name}`
+      `\n📊 FILTERING COMPLETE: ${filtered.length} of ${playgroundCompareTraceIdsResponse.length} results match "${selectedFileForPreview.name}"`
     );
+
+    if (filtered.length === 0) {
+      console.error(
+        `❌ ZERO MATCHES! Check if filename "${selectedFileForPreview.name}" exists in any trace response.`
+      );
+    }
 
     return filtered;
   }, [selectedFileForPreview, playgroundCompareTraceIdsResponse]);
