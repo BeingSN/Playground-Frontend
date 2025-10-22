@@ -14,7 +14,7 @@ import { GlobalStateContext } from "../Context/appContext";
 import { RxCross2 } from "react-icons/rx";
 import { Listbox } from "@headlessui/react";
 import { ChevronDownIcon } from "@heroicons/react/20/solid";
-import { generateUUID } from "../helpers";
+import { generateUUID, filesMatch } from "../helpers";
 
 const dataTypes = [
   { value: "string", label: "string" },
@@ -985,30 +985,28 @@ const TraceIdTable = ({
     }
   };
 
+  // Enhanced file matching logic to ensure correct results display
   const matchesSelectedFile = (() => {
     if (!selectedFileForPreview || !files?.length) return true;
 
-    const normalize = (name) => {
-      const justName = String(name || "")
-        .split("/")
-        .pop()
-        .toLowerCase()
-        .trim();
-      const withoutExt = justName.replace(/\.[^/.]+$/, "");
-      const withoutToken = withoutExt.replace(/_[a-z0-9]+$/i, "");
-      return withoutToken;
-    };
+    const matches = files.some((f) =>
+      filesMatch(f, selectedFileForPreview.name)
+    );
 
-    const target = normalize(selectedFileForPreview.name);
-
-    return files.some((f) => {
-      const candidate = normalize(f);
-      return (
-        candidate === target ||
-        candidate.startsWith(target) ||
-        target.startsWith(candidate)
+    // Log for debugging in production
+    if (!matches) {
+      console.log(
+        `❌ File mismatch: Selected "${selectedFileForPreview.name}" doesn't match trace files:`,
+        files
       );
-    });
+    } else {
+      console.log(
+        `✅ File match confirmed: "${selectedFileForPreview.name}" matches one of:`,
+        files
+      );
+    }
+
+    return matches;
   })();
 
   if (!matchesSelectedFile) return null;
