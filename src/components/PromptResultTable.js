@@ -687,14 +687,7 @@ const PromptResultTable = () => {
               return;
             }
 
-            const metadataItems = items.filter(
-              (item) => item.Alias === "metadata" || item.column === "metadata"
-            );
-            const nonMetadataItems = items.filter(
-              (item) => item.Alias !== "metadata" && item.column !== "metadata"
-            );
-
-            // Separate system prompt and individual metadata items
+            // Separate system prompt metadata
             const systemPromptMetadata = {
               ...(systemPrompt.trim() && {
                 system_prompt: systemPrompt.trim(),
@@ -702,70 +695,78 @@ const PromptResultTable = () => {
               ...(enableConfidenceScore && { enable_confidence_score: true }),
             };
 
-            const payload = {
-              Queries: [
-                // Add system prompt metadata if exists
-                ...(Object.keys(systemPromptMetadata).length > 0
-                  ? [
-                      {
-                        Text: JSON.stringify(systemPromptMetadata),
+            // Build queries array maintaining the original order from items
+            const queriesArray = [];
+
+            // Add system prompt metadata at the beginning if exists
+            if (Object.keys(systemPromptMetadata).length > 0) {
+              queriesArray.push({
+                Text: JSON.stringify(systemPromptMetadata),
                 Alias: "metadata",
-                      },
-                    ]
-                  : []),
-                // Add individual metadata items
-                ...metadataItems.map((item) => ({
+              });
+            }
+
+            // Process items in their original order
+            items.forEach((item) => {
+              // If it's a metadata item
+              if (item.Alias === "metadata" || item.column === "metadata") {
+                queriesArray.push({
                   Text: item.prompt,
                   Alias: item.column,
-                })),
-                ...nonMetadataItems.map((item) => {
-                if (item.isTablePrompt) {
-                    return {
-                    Table: {
-                      query: {
-                        Text: item.prompt,
-                        Alias: item.column,
-                        Key: item.name,
-                        IsRequired: item.isMandatory === true,
-                        Type: item.dataType || "string",
-                        ...(enableConfidenceScore &&
-                          item?.confidenceThreshold !== null &&
-                          item?.confidenceThreshold !== undefined
-                          ? { Confidence_Threshold: item.confidenceThreshold }
-                          : {}),
-                      },
-                      queries: item.children.map((child) => ({
-                        Text: child.prompt,
-                        Alias: child.column,
-                        Key: child.name,
-                        IsRequired: child.isMandatory === true,
-                        Type: child.dataType || "string",
-                        ...(enableConfidenceScore &&
-                          child?.confidenceThreshold !== null &&
-                          child?.confidenceThreshold !== undefined
-                          ? {
-                              Confidence_Threshold: child.confidenceThreshold,
-                            }
-                          : {}),
-                      })),
-                    },
-                    };
-                } else {
-                    return {
-                    Text: item.prompt,
-                    Alias: item.column,
-                    Key: item.name,
-                    IsRequired: item.isMandatory === true,
-                    Type: item.dataType || "string",
-                    ...(enableConfidenceScore &&
+                });
+              }
+              // If it's a table prompt
+              else if (item.isTablePrompt) {
+                queriesArray.push({
+                  Table: {
+                    query: {
+                      Text: item.prompt,
+                      Alias: item.column,
+                      Key: item.name,
+                      IsRequired: item.isMandatory === true,
+                      Type: item.dataType || "string",
+                      ...(enableConfidenceScore &&
                       item?.confidenceThreshold !== null &&
                       item?.confidenceThreshold !== undefined
-                      ? { Confidence_Threshold: item.confidenceThreshold }
-                      : {}),
-                    };
-                  }
-                }),
-              ],
+                        ? { Confidence_Threshold: item.confidenceThreshold }
+                        : {}),
+                    },
+                    queries: item.children.map((child) => ({
+                      Text: child.prompt,
+                      Alias: child.column,
+                      Key: child.name,
+                      IsRequired: child.isMandatory === true,
+                      Type: child.dataType || "string",
+                      ...(enableConfidenceScore &&
+                      child?.confidenceThreshold !== null &&
+                      child?.confidenceThreshold !== undefined
+                        ? {
+                            Confidence_Threshold: child.confidenceThreshold,
+                          }
+                        : {}),
+                    })),
+                  },
+                });
+              }
+              // Regular query item
+              else {
+                queriesArray.push({
+                  Text: item.prompt,
+                  Alias: item.column,
+                  Key: item.name,
+                  IsRequired: item.isMandatory === true,
+                  Type: item.dataType || "string",
+                  ...(enableConfidenceScore &&
+                  item?.confidenceThreshold !== null &&
+                  item?.confidenceThreshold !== undefined
+                    ? { Confidence_Threshold: item.confidenceThreshold }
+                    : {}),
+                });
+              }
+            });
+
+            const payload = {
+              Queries: queriesArray,
             };
 
             const formData = new FormData();
@@ -1043,9 +1044,9 @@ const PromptResultTable = () => {
           prompt: formatPrompt("Extract the vendor name from the invoice."),
           column: "vendor_name",
           name: "vendor_name",
-        showIcon: false,
+          showIcon: false,
           children: [],
-        isTablePrompt: false,
+          isTablePrompt: false,
           promptOrder: 1,
           dataType: "string",
           isMandatory: true,
@@ -1056,7 +1057,7 @@ const PromptResultTable = () => {
           column: "invoice_number",
           name: "invoice_number",
           showIcon: false,
-        children: [],
+          children: [],
           isTablePrompt: false,
           promptOrder: 2,
           dataType: "string",
@@ -2407,9 +2408,9 @@ const PromptResultTable = () => {
         "Parser ID is missing. Please create/select a parser first.",
         {
           className: "bg-red-100 text-red-600",
-        position: "top-right",
-        autoClose: 3000,
-        theme: "colored",
+          position: "top-right",
+          autoClose: 3000,
+          theme: "colored",
           icon: "🚨",
         }
       );
@@ -2686,19 +2687,19 @@ const PromptResultTable = () => {
                   {/* Enable confidence score toggle */}
                   <div className="w-full flex justify-center py-2">
                     <label className="inline-flex items-center gap-2">
-              <input
-                type="checkbox"
-                className="form-checkbox h-4 w-4 text-blue-600"
+                      <input
+                        type="checkbox"
+                        className="form-checkbox h-4 w-4 text-blue-600"
                         checked={enableConfidenceScore}
                         onChange={(e) =>
                           setEnableConfidenceScore(e.target.checked)
                         }
-              />
+                      />
                       <span className="text-sm md:text-base">
-                Enable Confidence Score
+                        Enable Confidence Score
                       </span>
-              </label>
-            </div>
+                    </label>
+                  </div>
                   <table
                     className="w-full border border-collapse table-auto"
                     ref={provided.innerRef}
@@ -2853,7 +2854,7 @@ const PromptResultTable = () => {
                                   </div>
                                 </td>
 
-                                  {!item.isTablePrompt && (
+                                {!item.isTablePrompt && (
                                   <td className="px-2 md:px-4 py-2 md:py-3 align-top">
                                     <input
                                       type="number"
@@ -2878,7 +2879,7 @@ const PromptResultTable = () => {
                                       className="border border-gray-300 p-2 w-28 rounded text-sm md:text-base"
                                       placeholder="0.8"
                                     />
-                                </td>
+                                  </td>
                                 )}
 
                                 <td className="px-2 md:px-4 py-2 md:py-3 align-top">
@@ -3243,15 +3244,15 @@ const PromptResultTable = () => {
               </div>
 
               {/* Modal */}
-                {isModalOpen && (
-                  <ParentTableSqlGenerator
-                    isOpen={isModalOpen}
-                    closeModal={closeModal}
-                    item={items}
-                    systemPrompt={systemPrompt}
-                    enableConfidenceScore={enableConfidenceScore}
-                  />
-                )}
+              {isModalOpen && (
+                <ParentTableSqlGenerator
+                  isOpen={isModalOpen}
+                  closeModal={closeModal}
+                  item={items}
+                  systemPrompt={systemPrompt}
+                  enableConfidenceScore={enableConfidenceScore}
+                />
+              )}
             </div>
           </DragDropContext>
         </div>
