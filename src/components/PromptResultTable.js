@@ -699,7 +699,7 @@ const PromptResultTable = () => {
               ...(systemPrompt.trim() && {
                 system_prompt: systemPrompt.trim(),
               }),
-              ...(enableConfidenceScore && { enable_confidence_score: true }),
+              ...(enableConfidenceScore && { enable_confidence_score: "True" }),
             };
 
             const payload = {
@@ -775,7 +775,10 @@ const PromptResultTable = () => {
             formData.append("service_type", selectedService);
 
             // Append enable_confidence_score as top-level form field
-            formData.append("enable_confidence_score", enableConfidenceScore);
+            formData.append(
+              "enable_confidence_score",
+              enableConfidenceScore ? "True" : "False"
+            );
 
             if (secondaryFiles && secondaryFiles.length > 0) {
               secondaryFiles.forEach((secondaryFile) => {
@@ -811,7 +814,9 @@ const PromptResultTable = () => {
               -F "query=${queryJson}" \\
               -F "tags=${tagsJson}" \\
               -F "service_type=${selectedService}" \\
-              -F "enable_confidence_score=${enableConfidenceScore}"`;
+              -F "enable_confidence_score=${
+                enableConfidenceScore ? "True" : "False"
+              }"`;
 
               // Add secondary files if any
               if (secondaryFiles && secondaryFiles.length > 0) {

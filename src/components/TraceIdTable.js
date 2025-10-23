@@ -365,7 +365,13 @@ const TraceIdTable = ({
     } catch (error) {
       console.error("Error processing data:", error);
     }
-  }, [query, playgroundCompareTraceIdsResponse, traceId, fulfilledData]);
+  }, [
+    query,
+    playgroundCompareTraceIdsResponse,
+    enableConfidenceScore,
+    traceId,
+    fulfilledData,
+  ]);
 
   const checkTraceStatus = async (index, newTraceId) => {
     let currentStatus = "in_progress";
@@ -1403,11 +1409,11 @@ const TraceIdTable = ({
                                                             />
                                                           </div>
 
-                                                          {/* Child Prompt - Reduced from 5 to 4 cols */}
+                                                          {/* Child Prompt */}
                                                           <div
-                                                            className={`$${
+                                                            className={`${
                                                               showConfidence
-                                                                ? "col-span-3"
+                                                                ? "col-span-2"
                                                                 : "col-span-4"
                                                             }`}
                                                           >
@@ -1511,13 +1517,7 @@ const TraceIdTable = ({
                                                           )}
 
                                                           {/* Child Result */}
-                                                          <div
-                                                            className={`${
-                                                              showConfidence
-                                                                ? "col-span-2"
-                                                                : "col-span-3"
-                                                            }`}
-                                                          >
+                                                          <div className="col-span-3">
                                                             <textarea
                                                               value={
                                                                 child.result ||
