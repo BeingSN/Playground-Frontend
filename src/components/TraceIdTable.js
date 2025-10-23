@@ -1519,18 +1519,6 @@ const TraceIdTable = ({
                                       )}
                                     </Droppable>
                                   )}
-
-                                  {/* Separator Row */}
-                                  <tr>
-                                    <td
-                                      colSpan={showConfidence ? "6" : "5"}
-                                      className="p-0"
-                                    >
-                                      <div className="flex justify-center py-3">
-                                        <div className="w-3/4 md:w-1/2 h-0.5 bg-gray-600 rounded"></div>
-                                      </div>
-                                    </td>
-                                  </tr>
                                 </>
                               )}
                             </Draggable>
