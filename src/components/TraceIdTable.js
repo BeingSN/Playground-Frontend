@@ -100,7 +100,8 @@ const TraceIdTable = ({
   // }
 
   // State Management
-  const { baseUrl, apiKey, secondaryFiles } = useContext(GlobalStateContext);
+  const { baseUrl, apiKey, secondaryFiles, enableConfidenceScore } =
+    useContext(GlobalStateContext);
 
   const [items, setItems] = useState([
     {
@@ -214,7 +215,33 @@ const TraceIdTable = ({
       console.log("Response Array:", responseArray);
       console.log("Full traceData:", traceData);
 
-      let hasConfidence = false;
+      // Check if confidence scores should be shown
+      // Show if: 1) Checkbox is enabled, OR 2) Response has confidence values
+      let hasConfidence = enableConfidenceScore || false;
+
+      // Also check for confidence in responseArray (if not already true from checkbox)
+      if (!hasConfidence && responseArray && Array.isArray(responseArray)) {
+        hasConfidence = responseArray.some((item) => {
+          // Check direct items for confidence
+          if (item?.confidence !== null && item?.confidence !== undefined) {
+            return true;
+          }
+          // Check table items for confidence
+          if (item?.table && Array.isArray(item.table)) {
+            return item.table.some((row) =>
+              row.some(
+                (cell) =>
+                  cell?.confidence !== null && cell?.confidence !== undefined
+              )
+            );
+          }
+          return false;
+        });
+      }
+
+      console.log("Enable Confidence Score Checkbox:", enableConfidenceScore);
+      console.log("Has confidence scores in response:", hasConfidence);
+
       const processedItems = query.map((queryItem) => {
         console.log("Processing Query Item:", queryItem);
         if (queryItem.Table) {
@@ -233,7 +260,9 @@ const TraceIdTable = ({
                 (cell) => cell.alias === columnQuery.Alias
               );
 
+              // Also check if query has confidence thresholds defined
               if (
+                !hasConfidence &&
                 columnQuery?.Confidence_Threshold !== null &&
                 columnQuery?.Confidence_Threshold !== undefined
               ) {
@@ -252,6 +281,7 @@ const TraceIdTable = ({
                   }
                   return text;
                 })(),
+                confidenceScore: columnData?.confidence || null,
                 renderlineBelow: index === row.length - 1,
                 dataType: columnQuery.Type || "text",
                 isRequired: columnQuery.IsRequired === true,
@@ -262,7 +292,9 @@ const TraceIdTable = ({
             });
           });
 
+          // Also check if query has confidence thresholds defined
           if (
+            !hasConfidence &&
             queryItem.Table?.query?.Confidence_Threshold !== null &&
             queryItem.Table?.query?.Confidence_Threshold !== undefined
           ) {
@@ -292,7 +324,9 @@ const TraceIdTable = ({
         );
         console.log("Non-table Query Item:", queryItem);
 
+        // Also check if query has confidence thresholds defined
         if (
+          !hasConfidence &&
           queryItem?.Confidence_Threshold !== null &&
           queryItem?.Confidence_Threshold !== undefined
         ) {
@@ -312,6 +346,7 @@ const TraceIdTable = ({
             }
             return text;
           })(),
+          confidenceScore: response?.confidence || null,
           dataType: queryItem.Type || "text",
           isRequired: queryItem.IsRequired === true,
           promptOrder: 1,
@@ -1244,32 +1279,20 @@ const TraceIdTable = ({
                                       />
                                     </td>
 
-                                    {/* Confidence Threshold - conditional */}
-                                    {showConfidence && !item.isTablePrompt && (
+                                    {/* Confidence Score - Display actual value from API */}
+                                    {showConfidence && (
                                       <td className="p-3 align-top w-[140px]">
                                         <input
-                                          type="number"
-                                          step="0.01"
-                                          min="0"
-                                          max="1"
+                                          type="text"
                                           value={
-                                            item.confidenceThreshold === null ||
-                                            item.confidenceThreshold ===
-                                              undefined
-                                              ? ""
-                                              : item.confidenceThreshold
+                                            item.confidenceScore !== null &&
+                                            item.confidenceScore !== undefined
+                                              ? item.confidenceScore
+                                              : ""
                                           }
-                                          onChange={(e) =>
-                                            handleInputChange(
-                                              index,
-                                              "confidenceThreshold",
-                                              e.target.value === ""
-                                                ? null
-                                                : parseFloat(e.target.value)
-                                            )
-                                          }
-                                          className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 text-sm"
-                                          placeholder="0.8"
+                                          readOnly
+                                          placeholder="N/A"
+                                          className="w-full border border-gray-200 bg-gray-50 p-2 rounded text-sm text-center"
                                         />
                                       </td>
                                     )}
@@ -1289,7 +1312,7 @@ const TraceIdTable = ({
                                   {item.isTablePrompt && (
                                     <tr className="bg-blue-50">
                                       <td
-                                        colSpan="5"
+                                        colSpan={showConfidence ? "6" : "5"}
                                         className="text-center p-2"
                                       >
                                         <button
@@ -1312,7 +1335,9 @@ const TraceIdTable = ({
                                     >
                                       {(provided) => (
                                         <tr>
-                                          <td colSpan="5">
+                                          <td
+                                            colSpan={showConfidence ? "6" : "5"}
+                                          >
                                             <div
                                               ref={provided.innerRef}
                                               {...provided.droppableProps}
@@ -1465,11 +1490,31 @@ const TraceIdTable = ({
                                                             />
                                                           </div>
 
-                                                          {/* Child Result - Increased from 2 to 3 cols */}
+                                                          {/* Child Confidence Score - Display actual value from API */}
+                                                          {showConfidence && (
+                                                            <div className="col-span-1">
+                                                              <input
+                                                                type="text"
+                                                                value={
+                                                                  child.confidenceScore !==
+                                                                    null &&
+                                                                  child.confidenceScore !==
+                                                                    undefined
+                                                                    ? child.confidenceScore
+                                                                    : ""
+                                                                }
+                                                                readOnly
+                                                                placeholder="N/A"
+                                                                className="w-full border border-gray-200 bg-gray-50 p-2 rounded text-sm text-center"
+                                                              />
+                                                            </div>
+                                                          )}
+
+                                                          {/* Child Result */}
                                                           <div
                                                             className={`${
                                                               showConfidence
-                                                                ? "col-span-3"
+                                                                ? "col-span-2"
                                                                 : "col-span-3"
                                                             }`}
                                                           >
