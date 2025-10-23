@@ -7,9 +7,11 @@ import { setAuthUser } from "../redux/slice/userSlice";
 import { useDispatch } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import logo from "../assets/bee-logo.svg";
 import { GlobalStateContext } from "../Context/appContext";
 import CustomUrl from "./Modals/CustomUrl";
+
+const logo =
+  "https://res.cloudinary.com/subframe/image/upload/v1750432085/uploads/13426/j8wndjt5havenf2zb2ag.png";
 
 const Navbar = () => {
   const [showDropdown, setShowDropdown] = useState(false); // State to toggle dropdown visibility

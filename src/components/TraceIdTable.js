@@ -114,6 +114,7 @@ const TraceIdTable = ({
       children: [],
       dataType: "",
       isRequired: null,
+      renderlineBelow: false,
       id: generateUUID(),
     },
   ]);
@@ -253,8 +254,8 @@ const TraceIdTable = ({
           console.log("Table Queries:", tableQueries);
 
           const rowBasedQueries = [];
-          tableData.forEach((row) => {
-            tableQueries.forEach((columnQuery, index) => {
+          tableData.forEach((row, rowIndex) => {
+            tableQueries.forEach((columnQuery, columnIndex) => {
               console.log("Column Query:", columnQuery);
               const columnData = row.find(
                 (cell) => cell.alias === columnQuery.Alias
@@ -282,10 +283,10 @@ const TraceIdTable = ({
                   return text;
                 })(),
                 confidenceScore: columnData?.confidence || null,
-                renderlineBelow: index === row.length - 1,
+                renderlineBelow: columnIndex === tableQueries.length - 1,
                 dataType: columnQuery.Type || "text",
                 isRequired: columnQuery.IsRequired === true,
-                promptOrder: index + 1,
+                promptOrder: columnIndex + 1,
                 confidenceThreshold: columnQuery?.Confidence_Threshold ?? null,
                 id: generateUUID(),
               });
@@ -922,6 +923,7 @@ const TraceIdTable = ({
       children: [],
       dataType: "text",
       isRequired: true,
+      renderlineBelow: false,
       id: generateUUID(),
     });
     setItems(newItems);
@@ -939,6 +941,7 @@ const TraceIdTable = ({
       children: [],
       dataType: "array",
       isRequired: true,
+      renderlineBelow: false,
       id: generateUUID(),
     });
     setItems(newItems);
@@ -954,6 +957,7 @@ const TraceIdTable = ({
       showIcon: false,
       dataType: "text",
       isRequired: true,
+      renderlineBelow: false,
       id: generateUUID(),
     });
     setItems(updatedItems);
@@ -1357,179 +1361,153 @@ const TraceIdTable = ({
                                                     index={childIndex}
                                                   >
                                                     {(provided) => (
-                                                      <div
-                                                        ref={provided.innerRef}
-                                                        {...provided.draggableProps}
-                                                        className="bg-white p-2 rounded-md shadow-sm border border-gray-100"
-                                                      >
-                                                        <div className="grid grid-cols-12 gap-2 items-start">
-                                                          {/* Actions */}
-                                                          <div className="col-span-1 flex items-center space-x-1 pt-1">
-                                                            <button
-                                                              onClick={() =>
-                                                                handleDeleteItem(
-                                                                  index,
-                                                                  true,
-                                                                  childIndex
-                                                                )
-                                                              }
-                                                              className="text-red-500 hover:text-red-700"
-                                                              title="Delete Sub-Row"
-                                                            >
-                                                              <FaMinusCircle
-                                                                size={16}
-                                                              />
-                                                            </button>
-                                                            <span
-                                                              {...provided.dragHandleProps}
-                                                              className="cursor-move text-gray-500 hover:text-gray-700"
-                                                            >
-                                                              <RiDragMove2Line
-                                                                size={18}
-                                                              />
-                                                            </span>
-                                                          </div>
-
-                                                          {/* Child Name */}
-                                                          <div className="col-span-2">
-                                                            <textarea
-                                                              value={child.name}
-                                                              onChange={(e) =>
-                                                                handleInputChange(
-                                                                  index,
-                                                                  "name",
-                                                                  e.target
-                                                                    .value,
-                                                                  true,
-                                                                  childIndex
-                                                                )
-                                                              }
-                                                              placeholder="Child Name"
-                                                              className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-y text-sm min-h-[60px]"
-                                                            />
-                                                          </div>
-
-                                                          {/* Child Prompt */}
-                                                          <div
-                                                            className={`${
-                                                              showConfidence
-                                                                ? "col-span-2"
-                                                                : "col-span-4"
-                                                            }`}
-                                                          >
-                                                            <textarea
-                                                              value={
-                                                                child.prompt
-                                                              }
-                                                              onChange={(e) =>
-                                                                handleInputChange(
-                                                                  index,
-                                                                  "prompt",
-                                                                  e.target
-                                                                    .value,
-                                                                  true,
-                                                                  childIndex
-                                                                )
-                                                              }
-                                                              placeholder="Child Prompt"
-                                                              className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-y text-sm min-h-[60px]"
-                                                            />
-                                                          </div>
-
-                                                          {/* Child Confidence Threshold (conditional) - 3rd position */}
-                                                          {showConfidence && (
-                                                            <div className="col-span-1">
-                                                              <input
-                                                                type="number"
-                                                                step="0.01"
-                                                                min="0"
-                                                                max="1"
-                                                                value={
-                                                                  child.confidenceThreshold ===
-                                                                    null ||
-                                                                  child.confidenceThreshold ===
-                                                                    undefined
-                                                                    ? ""
-                                                                    : child.confidenceThreshold
-                                                                }
-                                                                onChange={(e) =>
-                                                                  handleInputChange(
+                                                      <>
+                                                        <div
+                                                          ref={
+                                                            provided.innerRef
+                                                          }
+                                                          {...provided.draggableProps}
+                                                          className="bg-white p-2 rounded-md shadow-sm border border-gray-100"
+                                                        >
+                                                          <div className="grid grid-cols-12 gap-2 items-start">
+                                                            {/* Actions */}
+                                                            <div className="col-span-1 flex items-center space-x-1 pt-1">
+                                                              <button
+                                                                onClick={() =>
+                                                                  handleDeleteItem(
                                                                     index,
-                                                                    "confidenceThreshold",
-                                                                    e.target
-                                                                      .value ===
-                                                                      ""
-                                                                      ? null
-                                                                      : parseFloat(
-                                                                          e
-                                                                            .target
-                                                                            .value
-                                                                        ),
                                                                     true,
                                                                     childIndex
                                                                   )
                                                                 }
-                                                                className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 text-sm"
-                                                                placeholder="0.8"
+                                                                className="text-red-500 hover:text-red-700"
+                                                                title="Delete Sub-Row"
+                                                              >
+                                                                <FaMinusCircle
+                                                                  size={16}
+                                                                />
+                                                              </button>
+                                                              <span
+                                                                {...provided.dragHandleProps}
+                                                                className="cursor-move text-gray-500 hover:text-gray-700"
+                                                              >
+                                                                <RiDragMove2Line
+                                                                  size={18}
+                                                                />
+                                                              </span>
+                                                            </div>
+
+                                                            {/* Child Name */}
+                                                            <div className="col-span-2">
+                                                              <textarea
+                                                                value={
+                                                                  child.name
+                                                                }
+                                                                onChange={(e) =>
+                                                                  handleInputChange(
+                                                                    index,
+                                                                    "name",
+                                                                    e.target
+                                                                      .value,
+                                                                    true,
+                                                                    childIndex
+                                                                  )
+                                                                }
+                                                                placeholder="Child Name"
+                                                                className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-y text-sm min-h-[60px]"
                                                               />
                                                             </div>
-                                                          )}
 
-                                                          {/* Child Column */}
-                                                          <div className="col-span-2">
-                                                            <textarea
-                                                              value={
-                                                                child.column
-                                                              }
-                                                              onChange={(e) =>
-                                                                handleInputChange(
-                                                                  index,
-                                                                  "column",
-                                                                  e.target
-                                                                    .value,
-                                                                  true,
-                                                                  childIndex
-                                                                )
-                                                              }
-                                                              placeholder="Child Column"
-                                                              className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-y text-sm min-h-[60px]"
-                                                            />
-                                                          </div>
-
-                                                          {/* Child Confidence Score - Display actual value from API */}
-                                                          {showConfidence && (
-                                                            <div className="col-span-1">
-                                                              <input
-                                                                type="text"
+                                                            {/* Child Prompt */}
+                                                            <div
+                                                              className={`${
+                                                                showConfidence
+                                                                  ? "col-span-3"
+                                                                  : "col-span-4"
+                                                              }`}
+                                                            >
+                                                              <textarea
                                                                 value={
-                                                                  child.confidenceScore !==
-                                                                    null &&
-                                                                  child.confidenceScore !==
-                                                                    undefined
-                                                                    ? child.confidenceScore
-                                                                    : ""
+                                                                  child.prompt
+                                                                }
+                                                                onChange={(e) =>
+                                                                  handleInputChange(
+                                                                    index,
+                                                                    "prompt",
+                                                                    e.target
+                                                                      .value,
+                                                                    true,
+                                                                    childIndex
+                                                                  )
+                                                                }
+                                                                placeholder="Child Prompt"
+                                                                className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-y text-sm min-h-[60px]"
+                                                              />
+                                                            </div>
+
+                                                            {/* Child Column */}
+                                                            <div className="col-span-2">
+                                                              <textarea
+                                                                value={
+                                                                  child.column
+                                                                }
+                                                                onChange={(e) =>
+                                                                  handleInputChange(
+                                                                    index,
+                                                                    "column",
+                                                                    e.target
+                                                                      .value,
+                                                                    true,
+                                                                    childIndex
+                                                                  )
+                                                                }
+                                                                placeholder="Child Column"
+                                                                className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-y text-sm min-h-[60px]"
+                                                              />
+                                                            </div>
+
+                                                            {/* Child Confidence Score - Display actual value from API */}
+                                                            {showConfidence && (
+                                                              <div className="col-span-1">
+                                                                <input
+                                                                  type="text"
+                                                                  value={
+                                                                    child.confidenceScore !==
+                                                                      null &&
+                                                                    child.confidenceScore !==
+                                                                      undefined
+                                                                      ? child.confidenceScore
+                                                                      : ""
+                                                                  }
+                                                                  readOnly
+                                                                  placeholder="N/A"
+                                                                  className="w-full border border-gray-200 bg-gray-50 p-2 rounded text-sm text-center"
+                                                                />
+                                                              </div>
+                                                            )}
+
+                                                            {/* Child Result */}
+                                                            <div className="col-span-3">
+                                                              <textarea
+                                                                value={
+                                                                  child.result ||
+                                                                  ""
                                                                 }
                                                                 readOnly
-                                                                placeholder="N/A"
-                                                                className="w-full border border-gray-200 bg-gray-50 p-2 rounded text-sm text-center"
+                                                                placeholder="Result"
+                                                                className="w-full border border-gray-200 bg-gray-50 p-2 rounded resize-y text-sm min-h-[60px]"
                                                               />
                                                             </div>
-                                                          )}
-
-                                                          {/* Child Result */}
-                                                          <div className="col-span-3">
-                                                            <textarea
-                                                              value={
-                                                                child.result ||
-                                                                ""
-                                                              }
-                                                              readOnly
-                                                              placeholder="Result"
-                                                              className="w-full border border-gray-200 bg-gray-50 p-2 rounded resize-y text-sm min-h-[60px]"
-                                                            />
                                                           </div>
                                                         </div>
-                                                      </div>
+
+                                                        {/* Separator Line */}
+                                                        {child.renderlineBelow && (
+                                                          <div className="flex justify-center my-4">
+                                                            <div className="w-3/4 md:w-1/2 h-0.5 bg-gray-600 rounded"></div>
+                                                          </div>
+                                                        )}
+                                                      </>
                                                     )}
                                                   </Draggable>
                                                 )
@@ -1541,6 +1519,18 @@ const TraceIdTable = ({
                                       )}
                                     </Droppable>
                                   )}
+
+                                  {/* Separator Row */}
+                                  <tr>
+                                    <td
+                                      colSpan={showConfidence ? "6" : "5"}
+                                      className="p-0"
+                                    >
+                                      <div className="flex justify-center py-3">
+                                        <div className="w-3/4 md:w-1/2 h-0.5 bg-gray-600 rounded"></div>
+                                      </div>
+                                    </td>
+                                  </tr>
                                 </>
                               )}
                             </Draggable>

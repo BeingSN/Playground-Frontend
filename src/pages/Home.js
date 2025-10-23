@@ -10,7 +10,6 @@ import Navbar from "../components/Navbar";
 import UploadFile from "../components/UploadFile";
 import Prompt from "../components/Prompt";
 import PromptResult from "../components/PromptResult";
-import logo from "../assets/hachi-logo.svg";
 import MainsResult from "../components/MainsResult";
 import {
   faUser,
@@ -33,6 +32,9 @@ import FreeFormPrompt from "../components/FreeFormPrompt";
 import ParsersTableInfo from "../components/ParsersTableInfo";
 import BrowserUse from "./BrowserUse";
 import { toast } from "react-toastify";
+
+const logo =
+  "https://res.cloudinary.com/subframe/image/upload/v1750432085/uploads/13426/j8wndjt5havenf2zb2ag.png";
 
 const Home = () => {
   const [activeTab, setActiveTab] = useState("Vendor Identifier");
