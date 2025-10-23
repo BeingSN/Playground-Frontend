@@ -1,4 +1,4 @@
-import React, { createContext, useState } from "react";
+import React, { createContext, useState, useEffect } from "react";
 import { generateUUID } from "../helpers";
 
 // Create a context
@@ -23,6 +23,12 @@ export const GlobalStateProvider = ({ children }) => {
   );
   const [systemPrompt, setSystemPrompt] = useState("");
   const [files, setFiles] = useState([]);
+
+  // Confidence score toggle with persistence
+  const [enableConfidenceScore, setEnableConfidenceScore] = useState(() => {
+    const saved = localStorage.getItem("enableConfidenceScore");
+    return saved ? JSON.parse(saved) : false;
+  });
 
   const [baseUrl, setBaseUrl] = useState("");
   const [apiKey, setApiKey] = useState("");
@@ -60,6 +66,14 @@ export const GlobalStateProvider = ({ children }) => {
   const closeCustomModal = () => {
     setIsCustomUrlModal(false);
   };
+
+  // Persist confidence score checkbox state to localStorage
+  useEffect(() => {
+    localStorage.setItem(
+      "enableConfidenceScore",
+      JSON.stringify(enableConfidenceScore)
+    );
+  }, [enableConfidenceScore]);
 
   return (
     <GlobalStateContext.Provider
@@ -105,6 +119,8 @@ export const GlobalStateProvider = ({ children }) => {
         setGeneratedCurlCommand,
         splitPdfApiResponses,
         setSplitApiResponses,
+        enableConfidenceScore,
+        setEnableConfidenceScore,
       }}
     >
       {children}

@@ -52,13 +52,6 @@ const PromptResultTable = () => {
 
   const [parserIdModal, setparserIdModal] = useState(false);
 
-  // Confidence score toggle with persistence
-  const [enableConfidenceScore, setEnableConfidenceScore] = useState(() => {
-    // Load from localStorage on initialization
-    const saved = localStorage.getItem("enableConfidenceScore");
-    return saved ? JSON.parse(saved) : false;
-  });
-
   const uploadedFiles = useSelector((state) => {
     return state?.file?.files;
   });
@@ -80,6 +73,8 @@ const PromptResultTable = () => {
     setCompareTabLoading,
     generatedCurlCommand,
     setGeneratedCurlCommand,
+    enableConfidenceScore,
+    setEnableConfidenceScore,
   } = useContext(GlobalStateContext);
 
   const { hasInitializedPromptItems, setPromptItemsInitialized } =
@@ -119,14 +114,6 @@ const PromptResultTable = () => {
   const [hasToastShown, setHasToastShown] = useState(false);
 
   //for persistence
-
-  // Persist confidence score checkbox state
-  useEffect(() => {
-    localStorage.setItem(
-      "enableConfidenceScore",
-      JSON.stringify(enableConfidenceScore)
-    );
-  }, [enableConfidenceScore]);
 
   useEffectAfterInitialRender(() => {
     // Only show toast if traceIdsState becomes empty and if it wasn't already shown
@@ -708,9 +695,12 @@ const PromptResultTable = () => {
             );
 
             // Separate system prompt and individual metadata items
-            const systemPromptMetadata = systemPrompt.trim()
-              ? { system_prompt: systemPrompt.trim() }
-              : {};
+            const systemPromptMetadata = {
+              ...(systemPrompt.trim() && {
+                system_prompt: systemPrompt.trim(),
+              }),
+              ...(enableConfidenceScore && { enable_confidence_score: true }),
+            };
 
             const payload = {
               Queries: [
