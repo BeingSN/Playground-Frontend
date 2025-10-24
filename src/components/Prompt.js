@@ -307,6 +307,7 @@ If a value is unavailable for any field, the corresponding key should have the v
             "tags",
             JSON.stringify(["playground", "vendor-identifier"])
           );
+          formData.append("service_type", selectedService);
 
           // Debug log (optional)
           for (const [key, value] of formData.entries()) {

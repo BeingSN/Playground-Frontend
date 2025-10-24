@@ -258,6 +258,8 @@ const FreeFormPrompt = () => {
             "tags",
             JSON.stringify(["playground", "vendor-identifier"])
           );
+          formData.append("service_type", selectedService);
+          formData.append("enable_focus_area", "False");
 
           // Debug log (optional)
           for (const [key, value] of formData.entries()) {
