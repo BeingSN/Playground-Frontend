@@ -1184,7 +1184,7 @@ const TraceIdTable = ({
                             <th className="p-3 w-[120px]">DB Column</th>
                             {showConfidence && (
                               <th className="p-3 w-[140px]">
-                                Confidence Score
+                                Confidence Threshold
                               </th>
                             )}
                             <th className="p-3">Result</th>
@@ -1289,7 +1289,7 @@ const TraceIdTable = ({
                                       />
                                     </td>
 
-                                    {/* Confidence Score - Display actual value from API */}
+                                    {/* Confidence Threshold - Display actual value from API */}
                                     {showConfidence && (
                                       <td className="p-3 align-top w-[140px]">
                                         <input
@@ -1466,7 +1466,7 @@ const TraceIdTable = ({
                                                               />
                                                             </div>
 
-                                                            {/* Child Confidence Score - Display actual value from API */}
+                                                            {/* Child Confidence Threshold - Display actual value from API */}
                                                             {showConfidence && (
                                                               <div className="col-span-1">
                                                                 <input
