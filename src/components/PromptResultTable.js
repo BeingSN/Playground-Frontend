@@ -2858,8 +2858,8 @@ const PromptResultTable = () => {
                                   <td className="px-2 md:px-4 py-2 md:py-3 align-top">
                                     <input
                                       type="number"
-                                      step="0.01"
-                                      min="0"
+                                      step="0.1"
+                                      min="0.1"
                                       max="1"
                                       value={
                                         item.confidenceThreshold === null ||
@@ -2867,17 +2867,37 @@ const PromptResultTable = () => {
                                           ? ""
                                           : item.confidenceThreshold
                                       }
-                                      onChange={(e) =>
-                                        handleInputChange(
-                                          index,
-                                          "confidenceThreshold",
-                                          e.target.value === ""
-                                            ? null
-                                            : parseFloat(e.target.value)
-                                        )
-                                      }
+                                      onChange={(e) => {
+                                        const value = parseFloat(
+                                          e.target.value
+                                        );
+                                        if (
+                                          e.target.value === "" ||
+                                          (value >= 0.1 && value <= 1.0)
+                                        ) {
+                                          handleInputChange(
+                                            index,
+                                            "confidenceThreshold",
+                                            e.target.value === ""
+                                              ? null
+                                              : parseFloat(e.target.value)
+                                          );
+                                        } else if (e.target.value !== "") {
+                                          toast.error(
+                                            "Confidence Threshold must be between 0.1 and 1.0",
+                                            {
+                                              className:
+                                                "bg-red-100 text-red-600",
+                                              position: "top-right",
+                                              autoClose: 2000,
+                                              theme: "colored",
+                                              icon: "⚠️",
+                                            }
+                                          );
+                                        }
+                                      }}
                                       className="border border-gray-300 p-2 w-28 rounded text-sm md:text-base"
-                                      placeholder="0.8"
+                                      placeholder="0.1-1.0"
                                     />
                                   </td>
                                 )}
@@ -3055,8 +3075,8 @@ const PromptResultTable = () => {
                                                 {/* Child Confidence Threshold */}
                                                 <input
                                                   type="number"
-                                                  step="0.01"
-                                                  min="0"
+                                                  step="0.1"
+                                                  min="0.1"
                                                   max="1"
                                                   value={
                                                     child.confidenceThreshold ===
@@ -3066,21 +3086,44 @@ const PromptResultTable = () => {
                                                       ? ""
                                                       : child.confidenceThreshold
                                                   }
-                                                  onChange={(e) =>
-                                                    handleInputChange(
-                                                      index,
-                                                      "confidenceThreshold",
-                                                      e.target.value === ""
-                                                        ? null
-                                                        : parseFloat(
-                                                            e.target.value
-                                                          ),
-                                                      true,
-                                                      child.id
-                                                    )
-                                                  }
+                                                  onChange={(e) => {
+                                                    const value = parseFloat(
+                                                      e.target.value
+                                                    );
+                                                    if (
+                                                      e.target.value === "" ||
+                                                      (value >= 0.1 &&
+                                                        value <= 1.0)
+                                                    ) {
+                                                      handleInputChange(
+                                                        index,
+                                                        "confidenceThreshold",
+                                                        e.target.value === ""
+                                                          ? null
+                                                          : parseFloat(
+                                                              e.target.value
+                                                            ),
+                                                        true,
+                                                        child.id
+                                                      );
+                                                    } else if (
+                                                      e.target.value !== ""
+                                                    ) {
+                                                      toast.error(
+                                                        "Confidence Threshold must be between 0.1 and 1.0",
+                                                        {
+                                                          className:
+                                                            "bg-red-100 text-red-600",
+                                                          position: "top-right",
+                                                          autoClose: 2000,
+                                                          theme: "colored",
+                                                          icon: "⚠️",
+                                                        }
+                                                      );
+                                                    }
+                                                  }}
                                                   className="border border-gray-300 p-2 w-28 rounded text-sm md:text-base flex-shrink-0"
-                                                  placeholder="0.8"
+                                                  placeholder="0.1-1.0"
                                                 />
 
                                                 {/* Child Prompt Order Input */}

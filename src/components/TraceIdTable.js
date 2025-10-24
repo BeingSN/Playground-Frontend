@@ -1293,16 +1293,47 @@ const TraceIdTable = ({
                                     {showConfidence && (
                                       <td className="p-3 align-top w-[140px]">
                                         <input
-                                          type="text"
+                                          type="number"
+                                          step="0.1"
+                                          min="0.1"
+                                          max="1"
                                           value={
                                             item.confidenceScore !== null &&
                                             item.confidenceScore !== undefined
                                               ? item.confidenceScore
                                               : ""
                                           }
-                                          readOnly
-                                          placeholder="N/A"
-                                          className="w-full border border-gray-200 bg-gray-50 p-2 rounded text-sm text-center"
+                                          onChange={(e) => {
+                                            const value = parseFloat(
+                                              e.target.value
+                                            );
+                                            if (
+                                              e.target.value === "" ||
+                                              (value >= 0.1 && value <= 1.0)
+                                            ) {
+                                              handleInputChange(
+                                                index,
+                                                "confidenceScore",
+                                                e.target.value === ""
+                                                  ? ""
+                                                  : parseFloat(e.target.value)
+                                              );
+                                            } else if (e.target.value !== "") {
+                                              toast.error(
+                                                "Confidence Threshold must be between 0.1 and 1.0",
+                                                {
+                                                  className:
+                                                    "bg-red-100 text-red-600",
+                                                  position: "top-right",
+                                                  autoClose: 2000,
+                                                  theme: "colored",
+                                                  icon: "⚠️",
+                                                }
+                                              );
+                                            }
+                                          }}
+                                          placeholder="0.1-1.0"
+                                          className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 text-sm text-center"
                                         />
                                       </td>
                                     )}
@@ -1470,7 +1501,10 @@ const TraceIdTable = ({
                                                             {showConfidence && (
                                                               <div className="col-span-1">
                                                                 <input
-                                                                  type="text"
+                                                                  type="number"
+                                                                  step="0.1"
+                                                                  min="0.1"
+                                                                  max="1"
                                                                   value={
                                                                     child.confidenceScore !==
                                                                       null &&
@@ -1479,9 +1513,60 @@ const TraceIdTable = ({
                                                                       ? child.confidenceScore
                                                                       : ""
                                                                   }
-                                                                  readOnly
-                                                                  placeholder="N/A"
-                                                                  className="w-full border border-gray-200 bg-gray-50 p-2 rounded text-sm text-center"
+                                                                  onChange={(
+                                                                    e
+                                                                  ) => {
+                                                                    const value =
+                                                                      parseFloat(
+                                                                        e.target
+                                                                          .value
+                                                                      );
+                                                                    if (
+                                                                      e.target
+                                                                        .value ===
+                                                                        "" ||
+                                                                      (value >=
+                                                                        0.1 &&
+                                                                        value <=
+                                                                          1.0)
+                                                                    ) {
+                                                                      handleInputChange(
+                                                                        index,
+                                                                        "confidenceScore",
+                                                                        e.target
+                                                                          .value ===
+                                                                          ""
+                                                                          ? ""
+                                                                          : parseFloat(
+                                                                              e
+                                                                                .target
+                                                                                .value
+                                                                            ),
+                                                                        true,
+                                                                        childIndex
+                                                                      );
+                                                                    } else if (
+                                                                      e.target
+                                                                        .value !==
+                                                                      ""
+                                                                    ) {
+                                                                      toast.error(
+                                                                        "Confidence Threshold must be between 0.1 and 1.0",
+                                                                        {
+                                                                          className:
+                                                                            "bg-red-100 text-red-600",
+                                                                          position:
+                                                                            "top-right",
+                                                                          autoClose: 2000,
+                                                                          theme:
+                                                                            "colored",
+                                                                          icon: "⚠️",
+                                                                        }
+                                                                      );
+                                                                    }
+                                                                  }}
+                                                                  placeholder="0.1-1.0"
+                                                                  className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 text-sm text-center"
                                                                 />
                                                               </div>
                                                             )}
