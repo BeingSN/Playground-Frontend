@@ -1169,9 +1169,16 @@ const TraceIdTable = ({
                           {/* Name - small fixed width */}
                           <col style={{ width: "35%" }} />{" "}
                           {/* Prompt - reduced from 50% to 35% */}
+                          {showConfidence && (
+                            <col style={{ width: "140px" }} />
+                          )}{" "}
+                          {/* Confidence Threshold */}
                           <col style={{ width: "120px" }} />{" "}
                           {/* Column - small fixed width */}
-                          {showConfidence && <col style={{ width: "140px" }} />}
+                          {showConfidence && (
+                            <col style={{ width: "140px" }} />
+                          )}{" "}
+                          {/* Confidence Score */}
                           <col style={{ width: "40%" }} />{" "}
                           {/* Result - increased from 25% to 40% */}
                         </colgroup>
@@ -1181,10 +1188,15 @@ const TraceIdTable = ({
                             <th className="p-3 w-[60px]"></th>
                             <th className="p-3 w-[120px]">Name</th>
                             <th className="p-3">Prompt</th>
-                            <th className="p-3 w-[120px]">DB Column</th>
                             {showConfidence && (
                               <th className="p-3 w-[140px]">
                                 Confidence Threshold
+                              </th>
+                            )}
+                            <th className="p-3 w-[120px]">DB Column</th>
+                            {showConfidence && (
+                              <th className="p-3 w-[140px]">
+                                Confidence Score
                               </th>
                             )}
                             <th className="p-3">Result</th>
@@ -1269,6 +1281,56 @@ const TraceIdTable = ({
                                       />
                                     </td>
 
+                                    {/* Confidence Threshold - Input from query */}
+                                    {showConfidence && (
+                                      <td className="p-3 align-top w-[140px]">
+                                        <input
+                                          type="number"
+                                          step="0.1"
+                                          min="0.1"
+                                          max="1"
+                                          value={
+                                            item.confidenceThreshold !== null &&
+                                            item.confidenceThreshold !==
+                                              undefined
+                                              ? item.confidenceThreshold
+                                              : ""
+                                          }
+                                          onChange={(e) => {
+                                            const value = parseFloat(
+                                              e.target.value
+                                            );
+                                            if (
+                                              e.target.value === "" ||
+                                              (value >= 0.1 && value <= 1.0)
+                                            ) {
+                                              handleInputChange(
+                                                index,
+                                                "confidenceThreshold",
+                                                e.target.value === ""
+                                                  ? ""
+                                                  : parseFloat(e.target.value)
+                                              );
+                                            } else if (e.target.value !== "") {
+                                              toast.error(
+                                                "Confidence Threshold must be between 0.1 and 1.0",
+                                                {
+                                                  className:
+                                                    "bg-red-100 text-red-600",
+                                                  position: "top-right",
+                                                  autoClose: 2000,
+                                                  theme: "colored",
+                                                  icon: "⚠️",
+                                                }
+                                              );
+                                            }
+                                          }}
+                                          placeholder="0.1-1.0"
+                                          className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 text-sm text-center"
+                                        />
+                                      </td>
+                                    )}
+
                                     {/* Column */}
                                     <td className="p-3 align-top w-[120px]">
                                       <textarea
@@ -1289,7 +1351,7 @@ const TraceIdTable = ({
                                       />
                                     </td>
 
-                                    {/* Confidence Threshold - Display actual value from API */}
+                                    {/* Confidence Score - Display actual value from API */}
                                     {showConfidence && (
                                       <td className="p-3 align-top w-[140px]">
                                         <input
@@ -1353,7 +1415,7 @@ const TraceIdTable = ({
                                   {item.isTablePrompt && (
                                     <tr className="bg-blue-50">
                                       <td
-                                        colSpan={showConfidence ? "6" : "5"}
+                                        colSpan={showConfidence ? "7" : "5"}
                                         className="text-center p-2"
                                       >
                                         <button
@@ -1377,12 +1439,12 @@ const TraceIdTable = ({
                                       {(provided) => (
                                         <tr>
                                           <td
-                                            colSpan={showConfidence ? "6" : "5"}
+                                            colSpan={showConfidence ? "7" : "5"}
                                           >
                                             <div
                                               ref={provided.innerRef}
                                               {...provided.droppableProps}
-                                              className="ml-8 mt-2 p-3 bg-gray-50 border border-dashed border-blue-200 rounded space-y-2"
+                                              className="ml-2 mt-2 p-3 bg-gray-50 border border-dashed border-blue-200 rounded space-y-2"
                                             >
                                               {item.children.map(
                                                 (child, childIndex) => (
@@ -1453,7 +1515,7 @@ const TraceIdTable = ({
                                                             <div
                                                               className={`${
                                                                 showConfidence
-                                                                  ? "col-span-3"
+                                                                  ? "col-span-2"
                                                                   : "col-span-4"
                                                               }`}
                                                             >
@@ -1476,6 +1538,80 @@ const TraceIdTable = ({
                                                               />
                                                             </div>
 
+                                                            {/* Child Confidence Threshold - Input from query */}
+                                                            {showConfidence && (
+                                                              <div className="col-span-1">
+                                                                <input
+                                                                  type="number"
+                                                                  step="0.1"
+                                                                  min="0.1"
+                                                                  max="1"
+                                                                  value={
+                                                                    child.confidenceThreshold !==
+                                                                      null &&
+                                                                    child.confidenceThreshold !==
+                                                                      undefined
+                                                                      ? child.confidenceThreshold
+                                                                      : ""
+                                                                  }
+                                                                  onChange={(
+                                                                    e
+                                                                  ) => {
+                                                                    const value =
+                                                                      parseFloat(
+                                                                        e.target
+                                                                          .value
+                                                                      );
+                                                                    if (
+                                                                      e.target
+                                                                        .value ===
+                                                                        "" ||
+                                                                      (value >=
+                                                                        0.1 &&
+                                                                        value <=
+                                                                          1.0)
+                                                                    ) {
+                                                                      handleInputChange(
+                                                                        index,
+                                                                        "confidenceThreshold",
+                                                                        e.target
+                                                                          .value ===
+                                                                          ""
+                                                                          ? ""
+                                                                          : parseFloat(
+                                                                              e
+                                                                                .target
+                                                                                .value
+                                                                            ),
+                                                                        true,
+                                                                        childIndex
+                                                                      );
+                                                                    } else if (
+                                                                      e.target
+                                                                        .value !==
+                                                                      ""
+                                                                    ) {
+                                                                      toast.error(
+                                                                        "Confidence Threshold must be between 0.1 and 1.0",
+                                                                        {
+                                                                          className:
+                                                                            "bg-red-100 text-red-600",
+                                                                          position:
+                                                                            "top-right",
+                                                                          autoClose: 2000,
+                                                                          theme:
+                                                                            "colored",
+                                                                          icon: "⚠️",
+                                                                        }
+                                                                      );
+                                                                    }
+                                                                  }}
+                                                                  placeholder="0.1-1.0"
+                                                                  className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 text-sm text-center"
+                                                                />
+                                                              </div>
+                                                            )}
+
                                                             {/* Child Column */}
                                                             <div className="col-span-2">
                                                               <textarea
@@ -1497,7 +1633,7 @@ const TraceIdTable = ({
                                                               />
                                                             </div>
 
-                                                            {/* Child Confidence Threshold - Display actual value from API */}
+                                                            {/* Child Confidence Score - Display actual value from API */}
                                                             {showConfidence && (
                                                               <div className="col-span-1">
                                                                 <input
