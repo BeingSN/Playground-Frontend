@@ -5,6 +5,7 @@ const ParentTableSqlGenerator = ({
   closeModal,
   item,
   systemPrompt,
+  enableConfidenceScore,
 }) => {
   const [formData, setFormData] = useState({ parser_id: "" });
   const [generatedQuery, setGeneratedQuery] = useState("");
@@ -95,7 +96,18 @@ const ParentTableSqlGenerator = ({
     const duplicateColumns = new Set();
     const emptyColumns = [];
 
+    console.log("🔍 DEBUG: mergedItems for SQL generation:", mergedItems);
+
     mergedItems.forEach((queryItem) => {
+      // Skip validation for metadata items as they have special handling
+      if (queryItem.column === "metadata" || queryItem.column === "metadata") {
+        console.log(
+          "🔍 DEBUG: Skipping validation for metadata item:",
+          queryItem
+        );
+        return;
+      }
+
       if (!queryItem.column || queryItem.column.trim() === "") {
         emptyColumns.push(queryItem.column);
       }
@@ -148,14 +160,23 @@ const ParentTableSqlGenerator = ({
       col.trim().replace(/\s+/g, "_").toLowerCase();
 
     const generateQueryForItem = (queryItem) => {
+      console.log("🔍 DEBUG: Processing item for SQL generation:", queryItem);
+
       let sanitizedPrompt = escapeQuotes(queryItem.prompt || "");
       const sanitizedColumn = sanitizeColumnName(queryItem.column);
       const columnType = queryItem.isTablePrompt ? "table" : "common";
       const promptOrder = queryItem.promptOrder || 1;
       const parentNameValue = escapeQuotes(queryItem.name || "");
+      const confidenceValue =
+        enableConfidenceScore &&
+        queryItem?.confidenceThreshold !== null &&
+        queryItem?.confidenceThreshold !== undefined
+          ? `'${String(queryItem.confidenceThreshold)}'`
+          : "NULL";
 
       // 🔥 Special handling for metadata
       if (queryItem.column === "metadata" && queryItem.prompt) {
+        console.log("🔍 DEBUG: Processing metadata item:", queryItem);
         try {
           const metadataJson = JSON.parse(queryItem.prompt);
 
@@ -227,11 +248,15 @@ const ParentTableSqlGenerator = ({
         ].join(",");
 
         sqlQueries.push(`INSERT INTO llm_parser_prompt (
-            id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order, name
+            id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order, name${
+              enableConfidenceScore ? ", confidence_score" : ""
+            }
           ) VALUES (
             NULL, '${combinedPrompt}', '${sanitizedColumn}, ${childColumns}', 'table', '${escapeQuotes(
           formData.parser_id
-        )}', NOW(), NOW(), '${combinedValueTypes}', '${combinedMandatoryValues}', ${promptOrder}, '${fullName}'
+        )}', NOW(), NOW(), '${combinedValueTypes}', '${combinedMandatoryValues}', ${promptOrder}, '${fullName}'${
+          enableConfidenceScore ? ", " + confidenceValue : ""
+        }
           );`);
       } else {
         const valueType = escapeQuotes(queryItem.dataType || "string");
@@ -242,18 +267,27 @@ const ParentTableSqlGenerator = ({
             : sanitizedPrompt;
 
         sqlQueries.push(`INSERT INTO llm_parser_prompt (
-            id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order, name
+            id, prompt, db_column, column_type, parser_id, date_created, date_updated, value_type, mandatory_value, prompt_order, name${
+              enableConfidenceScore ? ", confidence_score" : ""
+            }
           ) VALUES (
             NULL, '${fullPrompt}', '${sanitizedColumn}', '${columnType}', '${escapeQuotes(
           formData.parser_id
         )}', NOW(), NOW(), '${valueType}', '${mandatoryValue}', ${promptOrder}, '${
           queryItem.column === "metadata" ? "metadata" : parentNameValue
-        }'
+        }'${enableConfidenceScore ? ", " + confidenceValue : ""}
           );`);
       }
     };
 
     mergedItems.forEach((queryItem) => generateQueryForItem(queryItem));
+
+    console.log("🔍 DEBUG: Generated SQL queries:", sqlQueries);
+    console.log(
+      "🔍 DEBUG: Number of SQL queries generated:",
+      sqlQueries.length
+    );
+
     setGeneratedQuery(sqlQueries.join("\n\n"));
     setShowForm(false);
   };

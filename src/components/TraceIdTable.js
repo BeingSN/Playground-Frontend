@@ -14,7 +14,7 @@ import { GlobalStateContext } from "../Context/appContext";
 import { RxCross2 } from "react-icons/rx";
 import { Listbox } from "@headlessui/react";
 import { ChevronDownIcon } from "@heroicons/react/20/solid";
-import { generateUUID } from "../helpers";
+import { generateUUID, filesMatch } from "../helpers";
 
 const dataTypes = [
   { value: "string", label: "string" },
@@ -100,7 +100,8 @@ const TraceIdTable = ({
   // }
 
   // State Management
-  const { baseUrl, apiKey, secondaryFiles } = useContext(GlobalStateContext);
+  const { baseUrl, apiKey, secondaryFiles, enableConfidenceScore } =
+    useContext(GlobalStateContext);
 
   const [items, setItems] = useState([
     {
@@ -113,6 +114,7 @@ const TraceIdTable = ({
       children: [],
       dataType: "",
       isRequired: null,
+      renderlineBelow: false,
       id: generateUUID(),
     },
   ]);
@@ -128,6 +130,7 @@ const TraceIdTable = ({
 
   const [isJsonModalOpen, setIsJsonModalOpen] = useState(false);
   const [jsonData, setJsonData] = useState({});
+  const [showConfidence, setShowConfidence] = useState(false);
 
   const handleViewJson = () => {
     setJsonData(data);
@@ -165,9 +168,80 @@ const TraceIdTable = ({
       console.log("Trace Data:", traceData);
       console.log("Query:", query);
 
-      const responseArray =
-        traceData?.data?.request_response?.result?.response || [];
+      // Handle multiple response structures
+      let responseArray = [];
+
+      // Structure 1: data.request_response.result.response
+      if (traceData?.data?.request_response?.result?.response) {
+        responseArray = traceData.data.request_response.result.response;
+      }
+      // Structure 2: data.result.response (direct)
+      else if (traceData?.data?.result?.response) {
+        responseArray = traceData.data.result.response;
+      }
+      // Structure 3: Parse from data.value JSON string
+      else if (traceData?.data?.value) {
+        try {
+          const parsedValue = JSON.parse(traceData.data.value);
+          responseArray = parsedValue.result?.response || [];
+        } catch (e) {
+          console.warn("Failed to parse data.value:", e);
+        }
+      }
+      // Structure 4: Check if data is directly in the root
+      else if (traceData?.request_response?.result?.response) {
+        responseArray = traceData.request_response.result.response;
+      }
+      // Structure 5: Use fulfilledData prop directly (fallback)
+      else if (fulfilledData && Array.isArray(fulfilledData)) {
+        responseArray = fulfilledData;
+      }
+
+      console.log("🔍 DEBUG: Response structure detected:", {
+        hasRequestResponse: !!traceData?.data?.request_response,
+        hasResult: !!traceData?.data?.result,
+        hasValue: !!traceData?.data?.value,
+        hasDirectRequestResponse: !!traceData?.request_response,
+        hasFulfilledData: !!fulfilledData,
+        fulfilledDataLength: fulfilledData?.length,
+        responseArrayLength: responseArray?.length,
+        traceDataKeys: Object.keys(traceData?.data || {}),
+        requestResponseKeys: Object.keys(
+          traceData?.data?.request_response || {}
+        ),
+        directRequestResponseKeys: Object.keys(
+          traceData?.request_response || {}
+        ),
+      });
       console.log("Response Array:", responseArray);
+      console.log("Full traceData:", traceData);
+
+      // Check if confidence scores should be shown
+      // Show if: 1) Checkbox is enabled, OR 2) Response has confidence values
+      let hasConfidence = enableConfidenceScore || false;
+
+      // Also check for confidence in responseArray (if not already true from checkbox)
+      if (!hasConfidence && responseArray && Array.isArray(responseArray)) {
+        hasConfidence = responseArray.some((item) => {
+          // Check direct items for confidence
+          if (item?.confidence !== null && item?.confidence !== undefined) {
+            return true;
+          }
+          // Check table items for confidence
+          if (item?.table && Array.isArray(item.table)) {
+            return item.table.some((row) =>
+              row.some(
+                (cell) =>
+                  cell?.confidence !== null && cell?.confidence !== undefined
+              )
+            );
+          }
+          return false;
+        });
+      }
+
+      console.log("Enable Confidence Score Checkbox:", enableConfidenceScore);
+      console.log("Has confidence scores in response:", hasConfidence);
 
       const processedItems = query.map((queryItem) => {
         console.log("Processing Query Item:", queryItem);
@@ -180,32 +254,58 @@ const TraceIdTable = ({
           console.log("Table Queries:", tableQueries);
 
           const rowBasedQueries = [];
-          tableData.forEach((row) => {
-            tableQueries.forEach((columnQuery, index) => {
+          tableData.forEach((row, rowIndex) => {
+            tableQueries.forEach((columnQuery, columnIndex) => {
               console.log("Column Query:", columnQuery);
               const columnData = row.find(
                 (cell) => cell.alias === columnQuery.Alias
               );
 
+              // Also check if query has confidence thresholds defined
+              if (
+                !hasConfidence &&
+                columnQuery?.Confidence_Threshold !== null &&
+                columnQuery?.Confidence_Threshold !== undefined
+              ) {
+                hasConfidence = true;
+              }
+
               rowBasedQueries.push({
                 prompt: columnQuery.Text,
                 column: columnQuery.Alias,
-                name: columnQuery.Key,
+                name: columnQuery.Alias,
                 showIcon: false,
-                result: columnData?.text || "",
-                renderlineBelow: index === row.length - 1,
+                result: (() => {
+                  const text = columnData?.text || "";
+                  if (typeof text === "object" && text !== null) {
+                    return JSON.stringify(text, null, 2);
+                  }
+                  return text;
+                })(),
+                confidenceScore: columnData?.confidence || null,
+                renderlineBelow: columnIndex === tableQueries.length - 1,
                 dataType: columnQuery.Type || "text",
                 isRequired: columnQuery.IsRequired === true,
-                promptOrder: index + 1,
+                promptOrder: columnIndex + 1,
+                confidenceThreshold: columnQuery?.Confidence_Threshold ?? null,
                 id: generateUUID(),
               });
             });
           });
 
+          // Also check if query has confidence thresholds defined
+          if (
+            !hasConfidence &&
+            queryItem.Table?.query?.Confidence_Threshold !== null &&
+            queryItem.Table?.query?.Confidence_Threshold !== undefined
+          ) {
+            hasConfidence = true;
+          }
+
           return {
             prompt: queryItem.Table.query.Text || "",
             column: queryItem.Table.query.Alias || "items_table",
-            name: queryItem.Table.query.Key || "",
+            name: queryItem.Table.query.Alias || "",
             showIcon: false,
             children: rowBasedQueries,
             isTablePrompt: true,
@@ -213,6 +313,8 @@ const TraceIdTable = ({
             dataType: "array",
             isRequired: queryItem.Table.query.IsRequired === true,
             promptOrder: 1,
+            confidenceThreshold:
+              queryItem.Table.query?.Confidence_Threshold ?? null,
             id: generateUUID(),
           };
         }
@@ -222,17 +324,34 @@ const TraceIdTable = ({
           (item) => item.alias === queryItem.Alias
         );
         console.log("Non-table Query Item:", queryItem);
+
+        // Also check if query has confidence thresholds defined
+        if (
+          !hasConfidence &&
+          queryItem?.Confidence_Threshold !== null &&
+          queryItem?.Confidence_Threshold !== undefined
+        ) {
+          hasConfidence = true;
+        }
         return {
           prompt: queryItem.Text || "",
           column: queryItem.Alias || "",
-          name: queryItem.Key,
+          name: queryItem.Alias,
           showIcon: false,
           children: [],
           isTablePrompt: false,
-          result: response?.text || "",
+          result: (() => {
+            const text = response?.text || "";
+            if (typeof text === "object" && text !== null) {
+              return JSON.stringify(text, null, 2);
+            }
+            return text;
+          })(),
+          confidenceScore: response?.confidence || null,
           dataType: queryItem.Type || "text",
           isRequired: queryItem.IsRequired === true,
           promptOrder: 1,
+          confidenceThreshold: queryItem?.Confidence_Threshold ?? null,
           id: generateUUID(),
         };
       });
@@ -243,10 +362,17 @@ const TraceIdTable = ({
       );
       console.log("Final Processed Items:", sortedItems);
       setItems(sortedItems);
+      setShowConfidence(hasConfidence);
     } catch (error) {
       console.error("Error processing data:", error);
     }
-  }, [query, playgroundCompareTraceIdsResponse, traceId]);
+  }, [
+    query,
+    playgroundCompareTraceIdsResponse,
+    enableConfidenceScore,
+    traceId,
+    fulfilledData,
+  ]);
 
   const checkTraceStatus = async (index, newTraceId) => {
     let currentStatus = "in_progress";
@@ -797,6 +923,7 @@ const TraceIdTable = ({
       children: [],
       dataType: "text",
       isRequired: true,
+      renderlineBelow: false,
       id: generateUUID(),
     });
     setItems(newItems);
@@ -814,6 +941,7 @@ const TraceIdTable = ({
       children: [],
       dataType: "array",
       isRequired: true,
+      renderlineBelow: false,
       id: generateUUID(),
     });
     setItems(newItems);
@@ -829,6 +957,7 @@ const TraceIdTable = ({
       showIcon: false,
       dataType: "text",
       isRequired: true,
+      renderlineBelow: false,
       id: generateUUID(),
     });
     setItems(updatedItems);
@@ -901,10 +1030,29 @@ const TraceIdTable = ({
     }
   };
 
-  const matchesSelectedFile =
-    selectedFileForPreview && files?.length > 0
-      ? files.includes(selectedFileForPreview.name)
-      : true;
+  // Enhanced file matching logic to ensure correct results display
+  const matchesSelectedFile = (() => {
+    if (!selectedFileForPreview || !files?.length) return true;
+
+    const matches = files.some((f) =>
+      filesMatch(f, selectedFileForPreview.name)
+    );
+
+    // Log for debugging in production
+    if (!matches) {
+      console.log(
+        `❌ File mismatch: Selected "${selectedFileForPreview.name}" doesn't match trace files:`,
+        files
+      );
+    } else {
+      console.log(
+        `✅ File match confirmed: "${selectedFileForPreview.name}" matches one of:`,
+        files
+      );
+    }
+
+    return matches;
+  })();
 
   if (!matchesSelectedFile) return null;
 
@@ -1021,8 +1169,16 @@ const TraceIdTable = ({
                           {/* Name - small fixed width */}
                           <col style={{ width: "35%" }} />{" "}
                           {/* Prompt - reduced from 50% to 35% */}
+                          {showConfidence && (
+                            <col style={{ width: "140px" }} />
+                          )}{" "}
+                          {/* Confidence Threshold */}
                           <col style={{ width: "120px" }} />{" "}
                           {/* Column - small fixed width */}
+                          {showConfidence && (
+                            <col style={{ width: "140px" }} />
+                          )}{" "}
+                          {/* Confidence Score */}
                           <col style={{ width: "40%" }} />{" "}
                           {/* Result - increased from 25% to 40% */}
                         </colgroup>
@@ -1032,7 +1188,17 @@ const TraceIdTable = ({
                             <th className="p-3 w-[60px]"></th>
                             <th className="p-3 w-[120px]">Name</th>
                             <th className="p-3">Prompt</th>
+                            {showConfidence && (
+                              <th className="p-3 w-[140px]">
+                                Confidence Threshold
+                              </th>
+                            )}
                             <th className="p-3 w-[120px]">DB Column</th>
+                            {showConfidence && (
+                              <th className="p-3 w-[140px]">
+                                Confidence Score
+                              </th>
+                            )}
                             <th className="p-3">Result</th>
                           </tr>
                         </thead>
@@ -1115,6 +1281,78 @@ const TraceIdTable = ({
                                       />
                                     </td>
 
+                                    {/* Confidence Threshold - Input from query */}
+                                    {showConfidence && (
+                                      <td className="p-3 align-top w-[140px]">
+                                        <input
+                                          type={
+                                            item.confidenceThreshold === null ||
+                                            item.confidenceThreshold ===
+                                              undefined
+                                              ? "text"
+                                              : "number"
+                                          }
+                                          step="0.1"
+                                          min="0.1"
+                                          max="1"
+                                          value={
+                                            item.confidenceThreshold !== null &&
+                                            item.confidenceThreshold !==
+                                              undefined
+                                              ? item.confidenceThreshold
+                                              : "N/A"
+                                          }
+                                          onChange={(e) => {
+                                            const value = parseFloat(
+                                              e.target.value
+                                            );
+                                            if (
+                                              e.target.value === "" ||
+                                              e.target.value === "N/A" ||
+                                              (value >= 0.1 && value <= 1.0)
+                                            ) {
+                                              handleInputChange(
+                                                index,
+                                                "confidenceThreshold",
+                                                e.target.value === "" ||
+                                                  e.target.value === "N/A"
+                                                  ? null
+                                                  : parseFloat(e.target.value)
+                                              );
+                                            } else if (
+                                              e.target.value !== "" &&
+                                              e.target.value !== "N/A"
+                                            ) {
+                                              toast.error(
+                                                "Confidence Threshold must be between 0.1 and 1.0",
+                                                {
+                                                  className:
+                                                    "bg-red-100 text-red-600",
+                                                  position: "top-right",
+                                                  autoClose: 2000,
+                                                  theme: "colored",
+                                                  icon: "⚠️",
+                                                }
+                                              );
+                                            }
+                                          }}
+                                          readOnly={
+                                            item.confidenceThreshold === null ||
+                                            item.confidenceThreshold ===
+                                              undefined
+                                          }
+                                          placeholder="N/A"
+                                          className={`w-full border border-gray-200 p-2 rounded text-sm text-center ${
+                                            item.confidenceThreshold === null ||
+                                            item.confidenceThreshold ===
+                                              undefined
+                                              ? "bg-gray-50"
+                                              : "focus:ring focus:ring-blue-100"
+                                          }`}
+                                        />
+                                      </td>
+                                    )}
+
                                     {/* Column */}
                                     <td className="p-3 align-top w-[120px]">
                                       <textarea
@@ -1135,6 +1373,55 @@ const TraceIdTable = ({
                                       />
                                     </td>
 
+                                    {/* Confidence Score - Display actual value from API */}
+                                    {showConfidence && (
+                                      <td className="p-3 align-top w-[140px]">
+                                        <input
+                                          type="number"
+                                          step="0.1"
+                                          min="0.1"
+                                          max="1"
+                                          value={
+                                            item.confidenceScore !== null &&
+                                            item.confidenceScore !== undefined
+                                              ? item.confidenceScore
+                                              : ""
+                                          }
+                                          onChange={(e) => {
+                                            const value = parseFloat(
+                                              e.target.value
+                                            );
+                                            if (
+                                              e.target.value === "" ||
+                                              (value >= 0.1 && value <= 1.0)
+                                            ) {
+                                              handleInputChange(
+                                                index,
+                                                "confidenceScore",
+                                                e.target.value === ""
+                                                  ? ""
+                                                  : parseFloat(e.target.value)
+                                              );
+                                            } else if (e.target.value !== "") {
+                                              toast.error(
+                                                "Confidence Threshold must be between 0.1 and 1.0",
+                                                {
+                                                  className:
+                                                    "bg-red-100 text-red-600",
+                                                  position: "top-right",
+                                                  autoClose: 2000,
+                                                  theme: "colored",
+                                                  icon: "⚠️",
+                                                }
+                                              );
+                                            }
+                                          }}
+                                          placeholder="0.1-1.0"
+                                          className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 text-sm text-center"
+                                        />
+                                      </td>
+                                    )}
+
                                     {/* Result - Now wider */}
                                     <td className="p-3 align-top">
                                       <textarea
@@ -1150,7 +1437,7 @@ const TraceIdTable = ({
                                   {item.isTablePrompt && (
                                     <tr className="bg-blue-50">
                                       <td
-                                        colSpan="5"
+                                        colSpan={showConfidence ? "7" : "5"}
                                         className="text-center p-2"
                                       >
                                         <button
@@ -1173,11 +1460,13 @@ const TraceIdTable = ({
                                     >
                                       {(provided) => (
                                         <tr>
-                                          <td colSpan="5">
+                                          <td
+                                            colSpan={showConfidence ? "7" : "5"}
+                                          >
                                             <div
                                               ref={provided.innerRef}
                                               {...provided.droppableProps}
-                                              className="ml-8 mt-2 p-3 bg-gray-50 border border-dashed border-blue-200 rounded space-y-2"
+                                              className="ml-2 mt-2 p-3 bg-gray-50 border border-dashed border-blue-200 rounded space-y-2"
                                             >
                                               {item.children.map(
                                                 (child, childIndex) => (
@@ -1187,114 +1476,311 @@ const TraceIdTable = ({
                                                     index={childIndex}
                                                   >
                                                     {(provided) => (
-                                                      <div
-                                                        ref={provided.innerRef}
-                                                        {...provided.draggableProps}
-                                                        className="bg-white p-2 rounded-md shadow-sm border border-gray-100"
-                                                      >
-                                                        <div className="grid grid-cols-12 gap-2 items-start">
-                                                          {/* Actions */}
-                                                          <div className="col-span-1 flex items-center space-x-1 pt-1">
-                                                            <button
-                                                              onClick={() =>
-                                                                handleDeleteItem(
-                                                                  index,
-                                                                  true,
-                                                                  childIndex
-                                                                )
-                                                              }
-                                                              className="text-red-500 hover:text-red-700"
-                                                              title="Delete Sub-Row"
-                                                            >
-                                                              <FaMinusCircle
-                                                                size={16}
+                                                      <>
+                                                        <div
+                                                          ref={
+                                                            provided.innerRef
+                                                          }
+                                                          {...provided.draggableProps}
+                                                          className="bg-white p-2 rounded-md shadow-sm border border-gray-100"
+                                                        >
+                                                          <div className="grid grid-cols-12 gap-2 items-start">
+                                                            {/* Actions */}
+                                                            <div className="col-span-1 flex items-center space-x-1 pt-1">
+                                                              <button
+                                                                onClick={() =>
+                                                                  handleDeleteItem(
+                                                                    index,
+                                                                    true,
+                                                                    childIndex
+                                                                  )
+                                                                }
+                                                                className="text-red-500 hover:text-red-700"
+                                                                title="Delete Sub-Row"
+                                                              >
+                                                                <FaMinusCircle
+                                                                  size={16}
+                                                                />
+                                                              </button>
+                                                              <span
+                                                                {...provided.dragHandleProps}
+                                                                className="cursor-move text-gray-500 hover:text-gray-700"
+                                                              >
+                                                                <RiDragMove2Line
+                                                                  size={18}
+                                                                />
+                                                              </span>
+                                                            </div>
+
+                                                            {/* Child Name */}
+                                                            <div className="col-span-2">
+                                                              <textarea
+                                                                value={
+                                                                  child.name
+                                                                }
+                                                                onChange={(e) =>
+                                                                  handleInputChange(
+                                                                    index,
+                                                                    "name",
+                                                                    e.target
+                                                                      .value,
+                                                                    true,
+                                                                    childIndex
+                                                                  )
+                                                                }
+                                                                placeholder="Child Name"
+                                                                className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-y text-sm min-h-[60px]"
                                                               />
-                                                            </button>
-                                                            <span
-                                                              {...provided.dragHandleProps}
-                                                              className="cursor-move text-gray-500 hover:text-gray-700"
+                                                            </div>
+
+                                                            {/* Child Prompt */}
+                                                            <div
+                                                              className={`${
+                                                                showConfidence
+                                                                  ? "col-span-2"
+                                                                  : "col-span-4"
+                                                              }`}
                                                             >
-                                                              <RiDragMove2Line
-                                                                size={18}
+                                                              <textarea
+                                                                value={
+                                                                  child.prompt
+                                                                }
+                                                                onChange={(e) =>
+                                                                  handleInputChange(
+                                                                    index,
+                                                                    "prompt",
+                                                                    e.target
+                                                                      .value,
+                                                                    true,
+                                                                    childIndex
+                                                                  )
+                                                                }
+                                                                placeholder="Child Prompt"
+                                                                className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-y text-sm min-h-[60px]"
                                                               />
-                                                            </span>
-                                                          </div>
+                                                            </div>
 
-                                                          {/* Child Name */}
-                                                          <div className="col-span-2">
-                                                            <textarea
-                                                              value={child.name}
-                                                              onChange={(e) =>
-                                                                handleInputChange(
-                                                                  index,
-                                                                  "name",
-                                                                  e.target
-                                                                    .value,
-                                                                  true,
-                                                                  childIndex
-                                                                )
-                                                              }
-                                                              placeholder="Child Name"
-                                                              className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-y text-sm min-h-[60px]"
-                                                            />
-                                                          </div>
+                                                            {/* Child Confidence Threshold - Input from query */}
+                                                            {showConfidence && (
+                                                              <div className="col-span-1">
+                                                                <input
+                                                                  type={
+                                                                    child.confidenceThreshold ===
+                                                                      null ||
+                                                                    child.confidenceThreshold ===
+                                                                      undefined
+                                                                      ? "text"
+                                                                      : "number"
+                                                                  }
+                                                                  step="0.1"
+                                                                  min="0.1"
+                                                                  max="1"
+                                                                  value={
+                                                                    child.confidenceThreshold !==
+                                                                      null &&
+                                                                    child.confidenceThreshold !==
+                                                                      undefined
+                                                                      ? child.confidenceThreshold
+                                                                      : "N/A"
+                                                                  }
+                                                                  onChange={(
+                                                                    e
+                                                                  ) => {
+                                                                    const value =
+                                                                      parseFloat(
+                                                                        e.target
+                                                                          .value
+                                                                      );
+                                                                    if (
+                                                                      e.target
+                                                                        .value ===
+                                                                        "" ||
+                                                                      e.target
+                                                                        .value ===
+                                                                        "N/A" ||
+                                                                      (value >=
+                                                                        0.1 &&
+                                                                        value <=
+                                                                          1.0)
+                                                                    ) {
+                                                                      handleInputChange(
+                                                                        index,
+                                                                        "confidenceThreshold",
+                                                                        e.target
+                                                                          .value ===
+                                                                          "" ||
+                                                                          e
+                                                                            .target
+                                                                            .value ===
+                                                                            "N/A"
+                                                                          ? null
+                                                                          : parseFloat(
+                                                                              e
+                                                                                .target
+                                                                                .value
+                                                                            ),
+                                                                        true,
+                                                                        childIndex
+                                                                      );
+                                                                    } else if (
+                                                                      e.target
+                                                                        .value !==
+                                                                        "" &&
+                                                                      e.target
+                                                                        .value !==
+                                                                        "N/A"
+                                                                    ) {
+                                                                      toast.error(
+                                                                        "Confidence Threshold must be between 0.1 and 1.0",
+                                                                        {
+                                                                          className:
+                                                                            "bg-red-100 text-red-600",
+                                                                          position:
+                                                                            "top-right",
+                                                                          autoClose: 2000,
+                                                                          theme:
+                                                                            "colored",
+                                                                          icon: "⚠️",
+                                                                        }
+                                                                      );
+                                                                    }
+                                                                  }}
+                                                                  readOnly={
+                                                                    child.confidenceThreshold ===
+                                                                      null ||
+                                                                    child.confidenceThreshold ===
+                                                                      undefined
+                                                                  }
+                                                                  placeholder="N/A"
+                                                                  className={`w-full border border-gray-200 p-2 rounded text-sm text-center ${
+                                                                    child.confidenceThreshold ===
+                                                                      null ||
+                                                                    child.confidenceThreshold ===
+                                                                      undefined
+                                                                      ? "bg-gray-50"
+                                                                      : "focus:ring focus:ring-blue-100"
+                                                                  }`}
+                                                                />
+                                                              </div>
+                                                            )}
 
-                                                          {/* Child Prompt - Reduced from 5 to 4 cols */}
-                                                          <div className="col-span-4">
-                                                            <textarea
-                                                              value={
-                                                                child.prompt
-                                                              }
-                                                              onChange={(e) =>
-                                                                handleInputChange(
-                                                                  index,
-                                                                  "prompt",
-                                                                  e.target
-                                                                    .value,
-                                                                  true,
-                                                                  childIndex
-                                                                )
-                                                              }
-                                                              placeholder="Child Prompt"
-                                                              className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-y text-sm min-h-[60px]"
-                                                            />
-                                                          </div>
+                                                            {/* Child Column */}
+                                                            <div className="col-span-2">
+                                                              <textarea
+                                                                value={
+                                                                  child.column
+                                                                }
+                                                                onChange={(e) =>
+                                                                  handleInputChange(
+                                                                    index,
+                                                                    "column",
+                                                                    e.target
+                                                                      .value,
+                                                                    true,
+                                                                    childIndex
+                                                                  )
+                                                                }
+                                                                placeholder="Child Column"
+                                                                className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-y text-sm min-h-[60px]"
+                                                              />
+                                                            </div>
 
-                                                          {/* Child Column */}
-                                                          <div className="col-span-2">
-                                                            <textarea
-                                                              value={
-                                                                child.column
-                                                              }
-                                                              onChange={(e) =>
-                                                                handleInputChange(
-                                                                  index,
-                                                                  "column",
-                                                                  e.target
-                                                                    .value,
-                                                                  true,
-                                                                  childIndex
-                                                                )
-                                                              }
-                                                              placeholder="Child Column"
-                                                              className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 resize-y text-sm min-h-[60px]"
-                                                            />
-                                                          </div>
+                                                            {/* Child Confidence Score - Display actual value from API */}
+                                                            {showConfidence && (
+                                                              <div className="col-span-1">
+                                                                <input
+                                                                  type="number"
+                                                                  step="0.1"
+                                                                  min="0.1"
+                                                                  max="1"
+                                                                  value={
+                                                                    child.confidenceScore !==
+                                                                      null &&
+                                                                    child.confidenceScore !==
+                                                                      undefined
+                                                                      ? child.confidenceScore
+                                                                      : ""
+                                                                  }
+                                                                  onChange={(
+                                                                    e
+                                                                  ) => {
+                                                                    const value =
+                                                                      parseFloat(
+                                                                        e.target
+                                                                          .value
+                                                                      );
+                                                                    if (
+                                                                      e.target
+                                                                        .value ===
+                                                                        "" ||
+                                                                      (value >=
+                                                                        0.1 &&
+                                                                        value <=
+                                                                          1.0)
+                                                                    ) {
+                                                                      handleInputChange(
+                                                                        index,
+                                                                        "confidenceScore",
+                                                                        e.target
+                                                                          .value ===
+                                                                          ""
+                                                                          ? ""
+                                                                          : parseFloat(
+                                                                              e
+                                                                                .target
+                                                                                .value
+                                                                            ),
+                                                                        true,
+                                                                        childIndex
+                                                                      );
+                                                                    } else if (
+                                                                      e.target
+                                                                        .value !==
+                                                                      ""
+                                                                    ) {
+                                                                      toast.error(
+                                                                        "Confidence Threshold must be between 0.1 and 1.0",
+                                                                        {
+                                                                          className:
+                                                                            "bg-red-100 text-red-600",
+                                                                          position:
+                                                                            "top-right",
+                                                                          autoClose: 2000,
+                                                                          theme:
+                                                                            "colored",
+                                                                          icon: "⚠️",
+                                                                        }
+                                                                      );
+                                                                    }
+                                                                  }}
+                                                                  placeholder="0.1-1.0"
+                                                                  className="w-full border border-gray-200 p-2 rounded focus:ring focus:ring-blue-100 text-sm text-center"
+                                                                />
+                                                              </div>
+                                                            )}
 
-                                                          {/* Child Result - Increased from 2 to 3 cols */}
-                                                          <div className="col-span-3">
-                                                            <textarea
-                                                              value={
-                                                                child.result ||
-                                                                ""
-                                                              }
-                                                              readOnly
-                                                              placeholder="Result"
-                                                              className="w-full border border-gray-200 bg-gray-50 p-2 rounded resize-y text-sm min-h-[60px]"
-                                                            />
+                                                            {/* Child Result */}
+                                                            <div className="col-span-3">
+                                                              <textarea
+                                                                value={
+                                                                  child.result ||
+                                                                  ""
+                                                                }
+                                                                readOnly
+                                                                placeholder="Result"
+                                                                className="w-full border border-gray-200 bg-gray-50 p-2 rounded resize-y text-sm min-h-[60px]"
+                                                              />
+                                                            </div>
                                                           </div>
                                                         </div>
-                                                      </div>
+
+                                                        {/* Separator Line */}
+                                                        {child.renderlineBelow && (
+                                                          <div className="flex justify-center my-4">
+                                                            <div className="w-3/4 md:w-1/2 h-0.5 bg-gray-600 rounded"></div>
+                                                          </div>
+                                                        )}
+                                                      </>
                                                     )}
                                                   </Draggable>
                                                 )

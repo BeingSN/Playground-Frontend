@@ -73,6 +73,8 @@ const PromptResultTable = () => {
     setCompareTabLoading,
     generatedCurlCommand,
     setGeneratedCurlCommand,
+    enableConfidenceScore,
+    setEnableConfidenceScore,
   } = useContext(GlobalStateContext);
 
   const { hasInitializedPromptItems, setPromptItemsInitialized } =
@@ -685,71 +687,86 @@ const PromptResultTable = () => {
               return;
             }
 
-            const metadataItems = items.filter(
-              (item) => item.Alias === "metadata" || item.column === "metadata"
-            );
-            const nonMetadataItems = items.filter(
-              (item) => item.Alias !== "metadata" && item.column !== "metadata"
-            );
+            // Separate system prompt metadata
+            const systemPromptMetadata = {
+              ...(systemPrompt.trim() && {
+                system_prompt: systemPrompt.trim(),
+              }),
+              ...(enableConfidenceScore && { enable_confidence_score: true }),
+            };
 
-            const mergedMetadata = {};
+            // Build queries array maintaining the original order from items
+            const queriesArray = [];
 
-            if (systemPrompt.trim()) {
-              mergedMetadata.system_prompt = systemPrompt.trim();
+            // Add system prompt metadata at the beginning if exists
+            if (Object.keys(systemPromptMetadata).length > 0) {
+              queriesArray.push({
+                Text: JSON.stringify(systemPromptMetadata),
+                Alias: "metadata",
+              });
             }
 
-            metadataItems.forEach((item) => {
-              if (item.prompt && item.prompt.trim()) {
-                try {
-                  const parsedJson = JSON.parse(item.prompt.trim());
-                  Object.assign(mergedMetadata, parsedJson);
-                } catch (error) {
-                  console.warn("Invalid JSON in metadata item:", item.prompt);
-                }
+            // Process items in their original order
+            items.forEach((item) => {
+              // If it's a metadata item
+              if (item.Alias === "metadata" || item.column === "metadata") {
+                queriesArray.push({
+                  Text: item.prompt,
+                  Alias: item.column,
+                });
               }
-            });
-
-            const payload = {
-              Queries: [
-                ...(Object.keys(mergedMetadata).length > 0
-                  ? [
-                      {
-                        Text: JSON.stringify(mergedMetadata),
-                        Alias: "metadata",
-                      },
-                    ]
-                  : []),
-                ...nonMetadataItems.map((item) => {
-                  if (item.isTablePrompt) {
-                    return {
-                      Table: {
-                        query: {
-                          Text: item.prompt,
-                          Alias: item.column,
-                          Key: item.name,
-                          IsRequired: item.isMandatory === true,
-                          Type: item.dataType || "string",
-                        },
-                        queries: item.children.map((child) => ({
-                          Text: child.prompt,
-                          Alias: child.column,
-                          Key: child.name,
-                          IsRequired: child.isMandatory === true,
-                          Type: child.dataType || "string",
-                        })),
-                      },
-                    };
-                  } else {
-                    return {
+              // If it's a table prompt
+              else if (item.isTablePrompt) {
+                queriesArray.push({
+                  Table: {
+                    query: {
                       Text: item.prompt,
                       Alias: item.column,
                       Key: item.name,
                       IsRequired: item.isMandatory === true,
                       Type: item.dataType || "string",
-                    };
-                  }
-                }),
-              ],
+                      ...(enableConfidenceScore &&
+                      item?.confidenceThreshold !== null &&
+                      item?.confidenceThreshold !== undefined
+                        ? { Confidence_Threshold: item.confidenceThreshold }
+                        : {}),
+                    },
+                    queries: item.children.map((child) => ({
+                      Text: child.prompt,
+                      Alias: child.column,
+                      Key: child.name,
+                      IsRequired: child.isMandatory === true,
+                      Type: child.dataType || "string",
+                      ...(enableConfidenceScore &&
+                      child?.confidenceThreshold !== null &&
+                      child?.confidenceThreshold !== undefined
+                        ? {
+                            Confidence_Threshold: child.confidenceThreshold,
+                          }
+                        : {}),
+                    })),
+                  },
+                });
+              }
+              // Regular query item
+              else {
+                queriesArray.push({
+                  Text: item.prompt,
+                  Alias: item.column,
+                  Key: item.name,
+                  IsRequired: item.isMandatory === true,
+                  Type: item.dataType || "string",
+                  ...(enableConfidenceScore &&
+                  item?.confidenceThreshold !== null &&
+                  item?.confidenceThreshold !== undefined
+                    ? { Confidence_Threshold: item.confidenceThreshold }
+                    : {}),
+                });
+              }
+            });
+
+            const payload = {
+              Queries: queriesArray,
             };
 
             const formData = new FormData();
@@ -757,6 +774,12 @@ const PromptResultTable = () => {
             formData.append("query", JSON.stringify(payload));
             formData.append("tags", JSON.stringify(["playground", "qna"]));
             formData.append("service_type", selectedService);
+
+            // Append enable_confidence_score as top-level form field
+            formData.append(
+              "enable_confidence_score",
+              enableConfidenceScore ? "True" : "False"
+            );
 
             if (secondaryFiles && secondaryFiles.length > 0) {
               secondaryFiles.forEach((secondaryFile) => {
@@ -791,7 +814,10 @@ const PromptResultTable = () => {
               -F "files=@/path/to/${file.name}" \\
               -F "query=${queryJson}" \\
               -F "tags=${tagsJson}" \\
-              -F "service_type=${selectedService}"`;
+              -F "service_type=${selectedService}" \\
+              -F "enable_confidence_score=${
+                enableConfidenceScore ? "True" : "False"
+              }"`;
 
               // Add secondary files if any
               if (secondaryFiles && secondaryFiles.length > 0) {
@@ -966,6 +992,7 @@ const PromptResultTable = () => {
     selectedService,
     secondaryFiles,
     setTraceIds,
+    enableConfidenceScore,
   ]);
 
   const handleGenerateQuerySchema = () => {
@@ -1637,12 +1664,16 @@ const PromptResultTable = () => {
     if (!str) return "";
     let result = str.trim();
 
-    if (result.startsWith("{") || result.includes('"start_page"')) {
+    // Check if it's a JSON object (starts with { and contains quotes)
+    if (result.startsWith("{") && result.includes('"')) {
       const cleaned = result.replace(/\\"/g, '"').replace(/^'|'$/g, "");
       try {
         const parsed = JSON.parse(cleaned);
         return JSON.stringify(parsed);
-      } catch (e) {}
+      } catch (e) {
+        // If JSON parsing fails, return the cleaned string
+        return cleaned;
+      }
     }
 
     if (result.startsWith("'") && result.endsWith("'")) {
@@ -1670,10 +1701,51 @@ const PromptResultTable = () => {
       console.log("Starting to parse SQL file...");
       console.log("File content length:", fileContent.length);
 
-      const queries = fileContent
-        .split(";")
-        .map((query) => query.trim())
-        .filter((query) => query.toLowerCase().startsWith("insert"));
+      // Improved SQL splitting that handles multiline statements and JSON content
+      const queries = [];
+      const lines = fileContent.split("\n");
+      let currentQuery = "";
+      let inString = false;
+      let stringChar = null;
+
+      for (const line of lines) {
+        const trimmedLine = line.trim();
+
+        // Check for string boundaries
+        for (let i = 0; i < line.length; i++) {
+          const char = line[i];
+          const prevChar = i > 0 ? line[i - 1] : "";
+
+          if ((char === "'" || char === '"') && prevChar !== "\\") {
+            if (!inString) {
+              inString = true;
+              stringChar = char;
+            } else if (char === stringChar) {
+              inString = false;
+              stringChar = null;
+            }
+          }
+        }
+
+        currentQuery += line + "\n";
+
+        // Only split on semicolon if we're not inside a string
+        if (trimmedLine.endsWith(";") && !inString) {
+          const query = currentQuery.trim();
+          if (query.toLowerCase().startsWith("insert")) {
+            queries.push(query);
+          }
+          currentQuery = "";
+        }
+      }
+
+      // Handle any remaining query without semicolon
+      if (
+        currentQuery.trim() &&
+        currentQuery.toLowerCase().includes("insert")
+      ) {
+        queries.push(currentQuery.trim());
+      }
 
       console.log("Found queries:", queries.length);
 
@@ -1682,7 +1754,7 @@ const PromptResultTable = () => {
       for (const query of queries) {
         console.log("Processing query:", query.substring(0, 100) + "...");
 
-        const valuesMatch = query.match(/VALUES\s*\((.*)\)/is);
+        const valuesMatch = query.match(/VALUES\s*\(\s*(.*?)\s*\)\s*;?\s*$/is);
         if (!valuesMatch) {
           console.log("No VALUES match found for query");
           continue;
@@ -2436,6 +2508,11 @@ const PromptResultTable = () => {
             mandatory_value: mandatoryList,
             name: nameList,
             prompt_order: item.promptOrder,
+            ...(enableConfidenceScore &&
+            item?.confidenceThreshold !== null &&
+            item?.confidenceThreshold !== undefined
+              ? { confidence_score: String(item.confidenceThreshold) }
+              : {}),
           };
         }
 
@@ -2448,6 +2525,11 @@ const PromptResultTable = () => {
           mandatory_value: item.isMandatory ? "true" : "false",
           name: item.name,
           prompt_order: item.promptOrder,
+          ...(enableConfidenceScore &&
+          item?.confidenceThreshold !== null &&
+          item?.confidenceThreshold !== undefined
+            ? { confidence_score: String(item.confidenceThreshold) }
+            : {}),
         };
       }),
     };
@@ -2602,6 +2684,22 @@ const PromptResultTable = () => {
             <Droppable droppableId="prompts" type="list">
               {(provided) => (
                 <div className="overflow-x-auto">
+                  {/* Enable confidence score toggle */}
+                  <div className="w-full flex justify-center py-2">
+                    <label className="inline-flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        className="form-checkbox h-4 w-4 text-blue-600"
+                        checked={enableConfidenceScore}
+                        onChange={(e) =>
+                          setEnableConfidenceScore(e.target.checked)
+                        }
+                      />
+                      <span className="text-sm md:text-base">
+                        Enable Confidence Score
+                      </span>
+                    </label>
+                  </div>
                   <table
                     className="w-full border border-collapse table-auto"
                     ref={provided.innerRef}
@@ -2615,6 +2713,9 @@ const PromptResultTable = () => {
                         <th className="p-2 md:p-4 w-32">DB Column</th>
                         <th className="p-2 md:p-4 w-28">Data Type</th>
                         <th className="p-2 md:p-4 w-20">Mandatory</th>
+                        <th className="p-2 md:p-4 w-36">
+                          Confidence Threshold
+                        </th>
                         <th className="p-2 md:p-4 w-24">Prompt Order</th>
                       </tr>
                     </thead>
@@ -2752,6 +2853,54 @@ const PromptResultTable = () => {
                                     />
                                   </div>
                                 </td>
+
+                                {!item.isTablePrompt && (
+                                  <td className="px-2 md:px-4 py-2 md:py-3 align-top">
+                                    <input
+                                      type="number"
+                                      step="0.1"
+                                      min="0.1"
+                                      max="1"
+                                      value={
+                                        item.confidenceThreshold === null ||
+                                        item.confidenceThreshold === undefined
+                                          ? ""
+                                          : item.confidenceThreshold
+                                      }
+                                      onChange={(e) => {
+                                        const value = parseFloat(
+                                          e.target.value
+                                        );
+                                        if (
+                                          e.target.value === "" ||
+                                          (value >= 0.1 && value <= 1.0)
+                                        ) {
+                                          handleInputChange(
+                                            index,
+                                            "confidenceThreshold",
+                                            e.target.value === ""
+                                              ? null
+                                              : parseFloat(e.target.value)
+                                          );
+                                        } else if (e.target.value !== "") {
+                                          toast.error(
+                                            "Confidence Threshold must be between 0.1 and 1.0",
+                                            {
+                                              className:
+                                                "bg-red-100 text-red-600",
+                                              position: "top-right",
+                                              autoClose: 2000,
+                                              theme: "colored",
+                                              icon: "⚠️",
+                                            }
+                                          );
+                                        }
+                                      }}
+                                      className="border border-gray-300 p-2 w-28 rounded text-sm md:text-base"
+                                      placeholder="0.1-1.0"
+                                    />
+                                  </td>
+                                )}
 
                                 <td className="px-2 md:px-4 py-2 md:py-3 align-top">
                                   <input
@@ -2923,6 +3072,60 @@ const PromptResultTable = () => {
                                                   />
                                                 </div>
 
+                                                {/* Child Confidence Threshold */}
+                                                <input
+                                                  type="number"
+                                                  step="0.1"
+                                                  min="0.1"
+                                                  max="1"
+                                                  value={
+                                                    child.confidenceThreshold ===
+                                                      null ||
+                                                    child.confidenceThreshold ===
+                                                      undefined
+                                                      ? ""
+                                                      : child.confidenceThreshold
+                                                  }
+                                                  onChange={(e) => {
+                                                    const value = parseFloat(
+                                                      e.target.value
+                                                    );
+                                                    if (
+                                                      e.target.value === "" ||
+                                                      (value >= 0.1 &&
+                                                        value <= 1.0)
+                                                    ) {
+                                                      handleInputChange(
+                                                        index,
+                                                        "confidenceThreshold",
+                                                        e.target.value === ""
+                                                          ? null
+                                                          : parseFloat(
+                                                              e.target.value
+                                                            ),
+                                                        true,
+                                                        child.id
+                                                      );
+                                                    } else if (
+                                                      e.target.value !== ""
+                                                    ) {
+                                                      toast.error(
+                                                        "Confidence Threshold must be between 0.1 and 1.0",
+                                                        {
+                                                          className:
+                                                            "bg-red-100 text-red-600",
+                                                          position: "top-right",
+                                                          autoClose: 2000,
+                                                          theme: "colored",
+                                                          icon: "⚠️",
+                                                        }
+                                                      );
+                                                    }
+                                                  }}
+                                                  className="border border-gray-300 p-2 w-28 rounded text-sm md:text-base flex-shrink-0"
+                                                  placeholder="0.1-1.0"
+                                                />
+
                                                 {/* Child Prompt Order Input */}
                                                 <input
                                                   type="number"
@@ -3090,6 +3293,7 @@ const PromptResultTable = () => {
                   closeModal={closeModal}
                   item={items}
                   systemPrompt={systemPrompt}
+                  enableConfidenceScore={enableConfidenceScore}
                 />
               )}
             </div>

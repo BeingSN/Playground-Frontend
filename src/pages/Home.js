@@ -10,7 +10,6 @@ import Navbar from "../components/Navbar";
 import UploadFile from "../components/UploadFile";
 import Prompt from "../components/Prompt";
 import PromptResult from "../components/PromptResult";
-import logo from "../assets/hachi-logo.svg";
 import MainsResult from "../components/MainsResult";
 import {
   faUser,
@@ -32,6 +31,10 @@ import FreeForm from "./FreeForm";
 import FreeFormPrompt from "../components/FreeFormPrompt";
 import ParsersTableInfo from "../components/ParsersTableInfo";
 import BrowserUse from "./BrowserUse";
+import { toast } from "react-toastify";
+
+const logo =
+  "https://res.cloudinary.com/subframe/image/upload/v1750432085/uploads/13426/j8wndjt5havenf2zb2ag.png";
 
 const Home = () => {
   const [activeTab, setActiveTab] = useState("Vendor Identifier");
@@ -80,19 +83,41 @@ const Home = () => {
   const previewFileName = previewFile?.name || "No file selected";
 
   const handleThumbnailClick = (file) => {
+    console.log("📄 File selected for preview:", file.name);
     setselectedFileForPreview(file);
+
+    // Show toast notification for better UX
+    toast.info(`Selected file: ${file.name}`, {
+      position: "bottom-right",
+      autoClose: 2000,
+      hideProgressBar: true,
+      closeOnClick: true,
+      pauseOnHover: false,
+      style: {
+        fontSize: "12px",
+        padding: "8px 12px",
+      },
+    });
   };
 
-  // 🛠 Fix: reset selected file if allPrimaryFiles becomes empty
+  // 🛠 Fix: reset selected file if allPrimaryFiles becomes empty or file is removed
   useEffect(() => {
     if (allPrimaryFiles && allPrimaryFiles.length > 0) {
-      if (
-        !selectedFileForPreview ||
-        !allPrimaryFiles.includes(selectedFileForPreview)
-      ) {
+      // Check if the currently selected file still exists in the array
+      const fileStillExists =
+        selectedFileForPreview &&
+        allPrimaryFiles.some(
+          (file) => file.name === selectedFileForPreview.name
+        );
+
+      if (!fileStillExists) {
+        // Select the first file if current selection is invalid
+        console.log("🔄 Auto-selecting first file:", allPrimaryFiles[0]?.name);
         setselectedFileForPreview(allPrimaryFiles[0]);
       }
     } else {
+      // Clear selection if no files are available
+      console.log("🗑️ Clearing file selection (no files available)");
       setselectedFileForPreview(null);
     }
     // eslint-disable-next-line
@@ -268,7 +293,11 @@ const Home = () => {
         <div className="flex flex-col lg:flex-row w-full h-[calc(100vh-64px)] overflow-hidden">
           {/* Mobile Header */}
           <div className="lg:hidden flex justify-between items-center bg-white p-4 mb-4 w-full rounded-md shadow-lg">
-            <img src={Logo} alt="HachiAI Logo" className="h-10" />
+            <img
+              src={Logo}
+              alt="HachiAI Logo"
+              className="h-10 object-contain"
+            />
             <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
               <FontAwesomeIcon
                 icon={isMobileMenuOpen ? faTimes : faBars}
@@ -288,7 +317,11 @@ const Home = () => {
               >
                 <FontAwesomeIcon icon={faTimes} size="2x" />
               </button>
-              <img src={Logo} alt="HachiAI Logo" className="w-48 h-16 mb-8" />
+              <img
+                src={Logo}
+                alt="HachiAI Logo"
+                className="w-48 h-16 mb-8 object-contain"
+              />
               <ul className="space-y-6 text-xl">
                 {tabItems.map(({ label, icon }) => (
                   <li
@@ -317,7 +350,7 @@ const Home = () => {
                 <img
                   src={Logo}
                   alt="HachiAI Logo"
-                  className="w-40 h-14 flex-shrink-0"
+                  className="w-40 h-14 flex-shrink-0 object-contain"
                 />
               )}
               <button
@@ -400,47 +433,75 @@ const Home = () => {
 
                 {allPrimaryFiles && allPrimaryFiles.length > 0 && (
                   <div className="mb-3">
-                    <div className="text-xs text-gray-600 mb-2">
+                    <div className="text-xs text-gray-600 mb-2 font-semibold">
                       Uploaded Files ({allPrimaryFiles.length})
+                      {previewFile && (
+                        <span className="ml-2 text-blue-600">
+                          • Selected: {previewFile.name}
+                        </span>
+                      )}
                     </div>
-                    <div className="flex gap-2 overflow-x-auto">
-                      {allPrimaryFiles.map((file, index) => (
-                        <div
-                          key={index}
-                          className={`flex-shrink-0 cursor-pointer border-2 rounded-md p-2 transition-all hover:shadow-md ${
-                            previewFile === file
-                              ? "border-blue-500 bg-blue-50"
-                              : "border-gray-300 hover:border-gray-400"
-                          }`}
-                          onClick={() => handleThumbnailClick(file)}
-                          title={file.name}
-                        >
-                          {(() => {
-                            const isImage =
-                              file.type.startsWith("image/") ||
-                              /\.(jpg|jpeg|png|gif)$/i.test(file.name);
+                    <div className="flex gap-2 overflow-x-auto pb-2">
+                      {allPrimaryFiles.map((file, index) => {
+                        const isSelected = previewFile === file;
+                        const isImage =
+                          file.type.startsWith("image/") ||
+                          /\.(jpg|jpeg|png|gif)$/i.test(file.name);
 
-                            return (
-                              <div className="w-16 h-20 bg-gray-100 rounded flex flex-col items-center justify-center p-1 overflow-hidden">
-                                {isImage ? (
-                                  <FontAwesomeIcon
-                                    icon={faFileImage}
-                                    className="text-blue-500 text-lg mb-1"
+                        return (
+                          <div
+                            key={index}
+                            className={`flex-shrink-0 cursor-pointer border-2 rounded-md p-2 transition-all hover:shadow-lg relative ${
+                              isSelected
+                                ? "border-blue-500 bg-blue-50 shadow-md ring-2 ring-blue-300"
+                                : "border-gray-300 hover:border-gray-400 hover:bg-gray-50"
+                            }`}
+                            onClick={() => handleThumbnailClick(file)}
+                            title={file.name}
+                          >
+                            {/* Selected indicator badge */}
+                            {isSelected && (
+                              <div className="absolute -top-1 -right-1 w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center">
+                                <svg
+                                  className="w-3 h-3 text-white"
+                                  fill="currentColor"
+                                  viewBox="0 0 20 20"
+                                >
+                                  <path
+                                    fillRule="evenodd"
+                                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                                    clipRule="evenodd"
                                   />
-                                ) : (
-                                  <FontAwesomeIcon
-                                    icon={faFilePdf}
-                                    className="text-red-500 text-lg mb-1"
-                                  />
-                                )}
-                                <div className="text-[10px] text-gray-600 text-center break-words leading-tight w-full max-h-10 overflow-hidden">
-                                  {file.name}
-                                </div>
+                                </svg>
                               </div>
-                            );
-                          })()}
-                        </div>
-                      ))}
+                            )}
+
+                            <div className="w-16 h-20 bg-gray-100 rounded flex flex-col items-center justify-center p-1 overflow-hidden">
+                              <FontAwesomeIcon
+                                icon={isImage ? faFileImage : faFilePdf}
+                                className={`text-lg mb-1 ${
+                                  isSelected
+                                    ? isImage
+                                      ? "text-blue-600"
+                                      : "text-red-600"
+                                    : isImage
+                                    ? "text-blue-500"
+                                    : "text-red-500"
+                                }`}
+                              />
+                              <div
+                                className={`text-[10px] text-center break-words leading-tight w-full max-h-10 overflow-hidden ${
+                                  isSelected
+                                    ? "text-blue-700 font-semibold"
+                                    : "text-gray-600"
+                                }`}
+                              >
+                                {file.name}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -601,7 +662,11 @@ const Home = () => {
         <div className="max-w-7xl mx-auto px-4 py-6">
           <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
             <div className="flex items-center space-x-4">
-              <img src={Logo} alt="HachiAI Logo" className="h-8" />
+              <img
+                src={Logo}
+                alt="HachiAI Logo"
+                className="h-8 object-contain"
+              />
               <div className="text-sm text-gray-600">
                 <p>Intelligent Document Processing Solutions</p>
               </div>
