@@ -727,8 +727,14 @@ const PromptResultTable = () => {
                       Type: item.dataType || "string",
                       ...(enableConfidenceScore &&
                       item?.confidenceThreshold !== null &&
-                      item?.confidenceThreshold !== undefined
-                        ? { Confidence_Threshold: item.confidenceThreshold }
+                      item?.confidenceThreshold !== undefined &&
+                      item.confidenceThreshold !== ""
+                        ? {
+                            Confidence_Threshold:
+                              typeof item.confidenceThreshold === "string"
+                                ? parseFloat(item.confidenceThreshold)
+                                : item.confidenceThreshold,
+                          }
                         : {}),
                     },
                     queries: item.children.map((child) => ({
@@ -739,9 +745,13 @@ const PromptResultTable = () => {
                       Type: child.dataType || "string",
                       ...(enableConfidenceScore &&
                       child?.confidenceThreshold !== null &&
-                      child?.confidenceThreshold !== undefined
+                      child?.confidenceThreshold !== undefined &&
+                      child.confidenceThreshold !== ""
                         ? {
-                            Confidence_Threshold: child.confidenceThreshold,
+                            Confidence_Threshold:
+                              typeof child.confidenceThreshold === "string"
+                                ? parseFloat(child.confidenceThreshold)
+                                : child.confidenceThreshold,
                           }
                         : {}),
                     })),
@@ -758,8 +768,14 @@ const PromptResultTable = () => {
                   Type: item.dataType || "string",
                   ...(enableConfidenceScore &&
                   item?.confidenceThreshold !== null &&
-                  item?.confidenceThreshold !== undefined
-                    ? { Confidence_Threshold: item.confidenceThreshold }
+                  item?.confidenceThreshold !== undefined &&
+                  item.confidenceThreshold !== ""
+                    ? {
+                        Confidence_Threshold:
+                          typeof item.confidenceThreshold === "string"
+                            ? parseFloat(item.confidenceThreshold)
+                            : item.confidenceThreshold,
+                      }
                     : {}),
                 });
               }
