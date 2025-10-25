@@ -254,10 +254,7 @@ const FreeFormPrompt = () => {
 
           formData.append("files", file);
           formData.append("prompt", inputValue);
-          formData.append(
-            "tags",
-            JSON.stringify(["playground", "vendor-identifier"])
-          );
+          formData.append("tags", JSON.stringify(["playground", "free-form"]));
           formData.append("service_type", selectedService);
           formData.append("enable_focus_area", "False");
 

@@ -293,7 +293,11 @@ const Home = () => {
         <div className="flex flex-col lg:flex-row w-full h-[calc(100vh-64px)] overflow-hidden">
           {/* Mobile Header */}
           <div className="lg:hidden flex justify-between items-center bg-white p-4 mb-4 w-full rounded-md shadow-lg">
-            <img src={Logo} alt="HachiAI Logo" className="h-10" />
+            <img
+              src={Logo}
+              alt="HachiAI Logo"
+              className="h-10 object-contain"
+            />
             <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
               <FontAwesomeIcon
                 icon={isMobileMenuOpen ? faTimes : faBars}
@@ -313,7 +317,11 @@ const Home = () => {
               >
                 <FontAwesomeIcon icon={faTimes} size="2x" />
               </button>
-              <img src={Logo} alt="HachiAI Logo" className="w-48 h-16 mb-8" />
+              <img
+                src={Logo}
+                alt="HachiAI Logo"
+                className="w-48 h-16 mb-8 object-contain"
+              />
               <ul className="space-y-6 text-xl">
                 {tabItems.map(({ label, icon }) => (
                   <li
@@ -342,7 +350,7 @@ const Home = () => {
                 <img
                   src={Logo}
                   alt="HachiAI Logo"
-                  className="w-40 h-14 flex-shrink-0"
+                  className="w-40 h-14 flex-shrink-0 object-contain"
                 />
               )}
               <button
@@ -654,7 +662,11 @@ const Home = () => {
         <div className="max-w-7xl mx-auto px-4 py-6">
           <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
             <div className="flex items-center space-x-4">
-              <img src={Logo} alt="HachiAI Logo" className="h-8" />
+              <img
+                src={Logo}
+                alt="HachiAI Logo"
+                className="h-8 object-contain"
+              />
               <div className="text-sm text-gray-600">
                 <p>Intelligent Document Processing Solutions</p>
               </div>
