@@ -2857,10 +2857,7 @@ const PromptResultTable = () => {
                                 {!item.isTablePrompt && (
                                   <td className="px-2 md:px-4 py-2 md:py-3 align-top">
                                     <input
-                                      type="number"
-                                      step="0.1"
-                                      min="0.1"
-                                      max="1"
+                                      type="text"
                                       value={
                                         item.confidenceThreshold === null ||
                                         item.confidenceThreshold === undefined
@@ -2870,37 +2867,45 @@ const PromptResultTable = () => {
                                       onChange={(e) => {
                                         const inputValue = e.target.value;
 
-                                        // Allow empty or partial input while typing
+                                        // Allow empty input
                                         if (inputValue === "") {
                                           handleInputChange(
                                             index,
                                             "confidenceThreshold",
-                                            null
+                                            ""
                                           );
                                           return;
                                         }
 
-                                        // Allow partial inputs like "0", "0.", "1", "1."
+                                        // Allow partial inputs: digits, optional decimal, more digits
+                                        // Matches: 0, 0., 0.1, 0.15, 1, 1., 1.0, .1, .5
                                         if (
-                                          /^[0-1]\.?[0-9]*$/.test(inputValue)
+                                          /^(\d*\.?\d*|\.\d*)$/.test(
+                                            inputValue
+                                          ) &&
+                                          inputValue !== "."
                                         ) {
-                                          const value = parseFloat(inputValue);
                                           handleInputChange(
                                             index,
                                             "confidenceThreshold",
-                                            isNaN(value) ? inputValue : value
+                                            inputValue
                                           );
                                         }
                                       }}
                                       onBlur={(e) => {
-                                        const value = parseFloat(
-                                          e.target.value
-                                        );
+                                        const inputValue =
+                                          e.target.value.trim();
+
+                                        if (inputValue === "") {
+                                          return; // Allow empty
+                                        }
+
+                                        const value = parseFloat(inputValue);
+
+                                        // Validate on blur
                                         if (
-                                          e.target.value !== "" &&
-                                          (isNaN(value) ||
-                                            value < 0.1 ||
-                                            value > 1.0)
+                                          !isNaN(value) &&
+                                          (value < 0.1 || value > 1.0)
                                         ) {
                                           toast.error(
                                             "Confidence Threshold must be between 0.1 and 1.0",
@@ -2916,7 +2921,7 @@ const PromptResultTable = () => {
                                           handleInputChange(
                                             index,
                                             "confidenceThreshold",
-                                            null
+                                            ""
                                           );
                                         }
                                       }}
