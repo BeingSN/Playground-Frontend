@@ -2868,21 +2868,40 @@ const PromptResultTable = () => {
                                           : item.confidenceThreshold
                                       }
                                       onChange={(e) => {
+                                        const inputValue = e.target.value;
+
+                                        // Allow empty or partial input while typing
+                                        if (inputValue === "") {
+                                          handleInputChange(
+                                            index,
+                                            "confidenceThreshold",
+                                            null
+                                          );
+                                          return;
+                                        }
+
+                                        // Allow partial inputs like "0", "0.", "1", "1."
+                                        if (
+                                          /^[0-1]\.?[0-9]*$/.test(inputValue)
+                                        ) {
+                                          const value = parseFloat(inputValue);
+                                          handleInputChange(
+                                            index,
+                                            "confidenceThreshold",
+                                            isNaN(value) ? inputValue : value
+                                          );
+                                        }
+                                      }}
+                                      onBlur={(e) => {
                                         const value = parseFloat(
                                           e.target.value
                                         );
                                         if (
-                                          e.target.value === "" ||
-                                          (value >= 0.1 && value <= 1.0)
+                                          e.target.value !== "" &&
+                                          (isNaN(value) ||
+                                            value < 0.1 ||
+                                            value > 1.0)
                                         ) {
-                                          handleInputChange(
-                                            index,
-                                            "confidenceThreshold",
-                                            e.target.value === ""
-                                              ? null
-                                              : parseFloat(e.target.value)
-                                          );
-                                        } else if (e.target.value !== "") {
                                           toast.error(
                                             "Confidence Threshold must be between 0.1 and 1.0",
                                             {
@@ -2893,6 +2912,11 @@ const PromptResultTable = () => {
                                               theme: "colored",
                                               icon: "⚠️",
                                             }
+                                          );
+                                          handleInputChange(
+                                            index,
+                                            "confidenceThreshold",
+                                            null
                                           );
                                         }
                                       }}
@@ -2943,219 +2967,277 @@ const PromptResultTable = () => {
                             >
                               {(provided) => (
                                 <tr>
-                                  <td colSpan="6">
+                                  <td colSpan="8" className="p-0">
                                     <div
                                       ref={provided.innerRef}
                                       {...provided.droppableProps}
-                                      className="ml-10 p-4 bg-gray-100 rounded-md"
+                                      className="bg-gray-50 px-2 py-3"
                                     >
-                                      {item.children.map(
-                                        (child, childIndex) => (
-                                          <Draggable
-                                            key={child.id}
-                                            draggableId={child.id}
-                                            index={childIndex}
-                                          >
-                                            {(provided) => (
-                                              <div
-                                                ref={provided.innerRef}
-                                                {...provided.draggableProps}
-                                                className="flex items-start my-3 gap-2"
+                                      <table className="w-full">
+                                        <tbody>
+                                          {item.children.map(
+                                            (child, childIndex) => (
+                                              <Draggable
+                                                key={child.id}
+                                                draggableId={child.id}
+                                                index={childIndex}
                                               >
-                                                {/* Drag Handle */}
-                                                <div
-                                                  {...provided.dragHandleProps}
-                                                  className="cursor-move text-gray-400 mt-2 flex-shrink-0"
-                                                >
-                                                  <RiDragMove2Line />
-                                                </div>
-
-                                                {/* Child Name Input */}
-                                                <textarea
-                                                  type="text"
-                                                  value={child.name}
-                                                  onChange={(e) =>
-                                                    handleInputChange(
-                                                      index,
-                                                      "name",
-                                                      e.target.value,
-                                                      true,
-                                                      child.id // ✅ Use child.id instead
-                                                    )
-                                                  }
-                                                  className="border border-gray-300 p-2 w-32 rounded text-sm md:text-base"
-                                                  placeholder="Enter Child Name"
-                                                />
-
-                                                {/* Child Prompt Input with Delete Button */}
-                                                <div className="flex items-start gap-2 flex-1">
-                                                  <button
-                                                    onClick={() =>
-                                                      handleDeleteItem(
-                                                        index,
-                                                        true,
-                                                        child.id // ✅ Use child.id instead
-                                                      )
-                                                    }
-                                                    className="bg-red-500 text-white rounded-full p-1 flex-shrink-0 mt-2"
+                                                {(provided) => (
+                                                  <tr
+                                                    ref={provided.innerRef}
+                                                    {...provided.draggableProps}
+                                                    className="border-b border-gray-200 last:border-b-0"
                                                   >
-                                                    <FaMinusCircle size={14} />
-                                                  </button>
-                                                  <textarea
-                                                    type="text"
-                                                    value={child.prompt}
-                                                    onChange={(e) =>
-                                                      handleInputChange(
-                                                        index,
-                                                        "prompt",
-                                                        e.target.value,
-                                                        true,
-                                                        child.id
-                                                      )
-                                                    }
-                                                    className="border border-gray-300 p-2 flex-1 min-w-80 rounded"
-                                                    placeholder="Enter Child Prompt"
-                                                  />
-                                                </div>
+                                                    {/* Drag Handle Column */}
+                                                    <td
+                                                      {...provided.dragHandleProps}
+                                                      className="w-10 px-2 py-2 cursor-move text-gray-400 text-center hidden md:table-cell"
+                                                    >
+                                                      <RiDragMove2Line />
+                                                    </td>
 
-                                                {/* Child Column Input */}
-                                                <textarea
-                                                  type="text"
-                                                  value={child.column}
-                                                  onChange={(e) =>
-                                                    handleInputChange(
-                                                      index,
-                                                      "column",
-                                                      e.target.value,
-                                                      true,
-                                                      child.id
-                                                    )
-                                                  }
-                                                  className="border border-gray-300 p-2 w-32 rounded text-sm md:text-base"
-                                                  placeholder="Enter Child Column"
-                                                />
+                                                    {/* Child Name Column */}
+                                                    <td className="w-32 p-2">
+                                                      <textarea
+                                                        type="text"
+                                                        value={child.name}
+                                                        onChange={(e) =>
+                                                          handleInputChange(
+                                                            index,
+                                                            "name",
+                                                            e.target.value,
+                                                            true,
+                                                            child.id
+                                                          )
+                                                        }
+                                                        className="border border-gray-300 p-2 w-full rounded text-sm"
+                                                        placeholder="Child Name"
+                                                      />
+                                                    </td>
 
-                                                {/* Child Data Type Dropdown */}
-                                                <div className="flex-shrink-0">
-                                                  <DataTypeSelect
-                                                    value={child.dataType ?? ""}
-                                                    onChange={(val) =>
-                                                      handleInputChange(
-                                                        index,
-                                                        "dataType",
-                                                        val,
-                                                        true,
-                                                        child.id
-                                                      )
-                                                    }
-                                                    isTablePrompt={false}
-                                                  />
-                                                </div>
+                                                    {/* Child Prompt Column */}
+                                                    <td className="w-96 p-2">
+                                                      <div className="flex items-start gap-2">
+                                                        <button
+                                                          onClick={() =>
+                                                            handleDeleteItem(
+                                                              index,
+                                                              true,
+                                                              child.id
+                                                            )
+                                                          }
+                                                          className="bg-red-500 text-white rounded-full p-1 flex-shrink-0 mt-1"
+                                                        >
+                                                          <FaMinusCircle
+                                                            size={14}
+                                                          />
+                                                        </button>
+                                                        <textarea
+                                                          type="text"
+                                                          value={child.prompt}
+                                                          onChange={(e) =>
+                                                            handleInputChange(
+                                                              index,
+                                                              "prompt",
+                                                              e.target.value,
+                                                              true,
+                                                              child.id
+                                                            )
+                                                          }
+                                                          className="border border-gray-300 p-2 flex-1 rounded text-sm"
+                                                          placeholder="Child Prompt"
+                                                        />
+                                                      </div>
+                                                    </td>
 
-                                                {/* Child Mandatory/Optional Checkbox */}
-                                                <div className="flex items-start mt-2 flex-shrink-0 justify-center">
-                                                  <input
-                                                    type="checkbox"
-                                                    checked={
-                                                      child.isMandatory === true
-                                                    }
-                                                    onChange={(e) =>
-                                                      handleInputChange(
-                                                        index,
-                                                        "isMandatory",
-                                                        e.target.checked,
-                                                        true,
-                                                        child.id
-                                                      )
-                                                    }
-                                                    className="form-checkbox h-4 w-4 text-blue-600"
-                                                  />
-                                                </div>
+                                                    {/* Child Column Column */}
+                                                    <td className="w-32 p-2">
+                                                      <textarea
+                                                        type="text"
+                                                        value={child.column}
+                                                        onChange={(e) =>
+                                                          handleInputChange(
+                                                            index,
+                                                            "column",
+                                                            e.target.value,
+                                                            true,
+                                                            child.id
+                                                          )
+                                                        }
+                                                        className="border border-gray-300 p-2 w-full rounded text-sm"
+                                                        placeholder="Child Column"
+                                                      />
+                                                    </td>
 
-                                                {/* Child Confidence Threshold */}
-                                                <input
-                                                  type="number"
-                                                  step="0.1"
-                                                  min="0.1"
-                                                  max="1"
-                                                  value={
-                                                    child.confidenceThreshold ===
-                                                      null ||
-                                                    child.confidenceThreshold ===
-                                                      undefined
-                                                      ? ""
-                                                      : child.confidenceThreshold
-                                                  }
-                                                  onChange={(e) => {
-                                                    const value = parseFloat(
-                                                      e.target.value
-                                                    );
-                                                    if (
-                                                      e.target.value === "" ||
-                                                      (value >= 0.1 &&
-                                                        value <= 1.0)
-                                                    ) {
-                                                      handleInputChange(
-                                                        index,
-                                                        "confidenceThreshold",
-                                                        e.target.value === ""
-                                                          ? null
-                                                          : parseFloat(
+                                                    {/* Child Data Type Column */}
+                                                    <td className="w-28 p-2">
+                                                      <DataTypeSelect
+                                                        value={
+                                                          child.dataType ?? ""
+                                                        }
+                                                        onChange={(val) =>
+                                                          handleInputChange(
+                                                            index,
+                                                            "dataType",
+                                                            val,
+                                                            true,
+                                                            child.id
+                                                          )
+                                                        }
+                                                        isTablePrompt={false}
+                                                      />
+                                                    </td>
+
+                                                    {/* Child Mandatory Column */}
+                                                    <td className="w-20 p-2 text-center">
+                                                      <input
+                                                        type="checkbox"
+                                                        checked={
+                                                          child.isMandatory ===
+                                                          true
+                                                        }
+                                                        onChange={(e) =>
+                                                          handleInputChange(
+                                                            index,
+                                                            "isMandatory",
+                                                            e.target.checked,
+                                                            true,
+                                                            child.id
+                                                          )
+                                                        }
+                                                        className="form-checkbox h-4 w-4 text-blue-600"
+                                                      />
+                                                    </td>
+
+                                                    {/* Child Confidence Threshold Column */}
+                                                    <td className="w-36 p-2">
+                                                      <input
+                                                        type="number"
+                                                        step="0.1"
+                                                        min="0.1"
+                                                        max="1"
+                                                        value={
+                                                          child.confidenceThreshold ===
+                                                            null ||
+                                                          child.confidenceThreshold ===
+                                                            undefined
+                                                            ? ""
+                                                            : child.confidenceThreshold
+                                                        }
+                                                        onChange={(e) => {
+                                                          const inputValue =
+                                                            e.target.value;
+
+                                                          // Allow empty or partial input while typing
+                                                          if (
+                                                            inputValue === ""
+                                                          ) {
+                                                            handleInputChange(
+                                                              index,
+                                                              "confidenceThreshold",
+                                                              null,
+                                                              true,
+                                                              child.id
+                                                            );
+                                                            return;
+                                                          }
+
+                                                          // Allow partial inputs like "0", "0.", "1", "1."
+                                                          if (
+                                                            /^[0-1]\.?[0-9]*$/.test(
+                                                              inputValue
+                                                            )
+                                                          ) {
+                                                            const value =
+                                                              parseFloat(
+                                                                inputValue
+                                                              );
+                                                            handleInputChange(
+                                                              index,
+                                                              "confidenceThreshold",
+                                                              isNaN(value)
+                                                                ? inputValue
+                                                                : value,
+                                                              true,
+                                                              child.id
+                                                            );
+                                                          }
+                                                        }}
+                                                        onBlur={(e) => {
+                                                          const value =
+                                                            parseFloat(
+                                                              e.target.value
+                                                            );
+                                                          if (
+                                                            e.target.value !==
+                                                              "" &&
+                                                            (isNaN(value) ||
+                                                              value < 0.1 ||
+                                                              value > 1.0)
+                                                          ) {
+                                                            toast.error(
+                                                              "Confidence Threshold must be between 0.1 and 1.0",
+                                                              {
+                                                                className:
+                                                                  "bg-red-100 text-red-600",
+                                                                position:
+                                                                  "top-right",
+                                                                autoClose: 2000,
+                                                                theme:
+                                                                  "colored",
+                                                                icon: "⚠️",
+                                                              }
+                                                            );
+                                                            handleInputChange(
+                                                              index,
+                                                              "confidenceThreshold",
+                                                              null,
+                                                              true,
+                                                              child.id
+                                                            );
+                                                          }
+                                                        }}
+                                                        className="border border-gray-300 p-2 w-full rounded text-sm"
+                                                        placeholder="0.1-1.0"
+                                                      />
+                                                    </td>
+
+                                                    {/* Child Prompt Order Column */}
+                                                    <td className="w-24 p-2">
+                                                      <input
+                                                        type="number"
+                                                        value={
+                                                          child.promptOrder ||
+                                                          item.promptOrder +
+                                                            childIndex +
+                                                            1
+                                                        }
+                                                        onChange={(e) =>
+                                                          handleInputChange(
+                                                            index,
+                                                            "promptOrder",
+                                                            parseInt(
                                                               e.target.value
                                                             ),
-                                                        true,
-                                                        child.id
-                                                      );
-                                                    } else if (
-                                                      e.target.value !== ""
-                                                    ) {
-                                                      toast.error(
-                                                        "Confidence Threshold must be between 0.1 and 1.0",
-                                                        {
-                                                          className:
-                                                            "bg-red-100 text-red-600",
-                                                          position: "top-right",
-                                                          autoClose: 2000,
-                                                          theme: "colored",
-                                                          icon: "⚠️",
+                                                            true,
+                                                            child.id
+                                                          )
                                                         }
-                                                      );
-                                                    }
-                                                  }}
-                                                  className="border border-gray-300 p-2 w-28 rounded text-sm md:text-base flex-shrink-0"
-                                                  placeholder="0.1-1.0"
-                                                />
-
-                                                {/* Child Prompt Order Input */}
-                                                <input
-                                                  type="number"
-                                                  value={
-                                                    child.promptOrder ||
-                                                    item.promptOrder +
-                                                      childIndex +
-                                                      1
-                                                  }
-                                                  onChange={(e) =>
-                                                    handleInputChange(
-                                                      index,
-                                                      "promptOrder",
-                                                      parseInt(e.target.value),
-                                                      true,
-                                                      child.id
-                                                    )
-                                                  }
-                                                  className="border border-gray-300 p-2 w-20 rounded text-sm md:text-base flex-shrink-0"
-                                                  min={
-                                                    item.promptOrder +
-                                                    childIndex +
-                                                    1
-                                                  }
-                                                />
-                                              </div>
-                                            )}
-                                          </Draggable>
-                                        )
-                                      )}
+                                                        className="border border-gray-300 p-2 w-full rounded text-sm"
+                                                        min={
+                                                          item.promptOrder +
+                                                          childIndex +
+                                                          1
+                                                        }
+                                                      />
+                                                    </td>
+                                                  </tr>
+                                                )}
+                                              </Draggable>
+                                            )
+                                          )}
+                                        </tbody>
+                                      </table>
                                     </div>
                                   </td>
                                 </tr>
