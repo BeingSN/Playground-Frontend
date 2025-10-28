@@ -98,16 +98,22 @@ const FreeForm = () => {
       {activeTabName === "Free Form" &&
         selectedSubTab === "Compare" &&
         (() => {
-          if (!selectedFileForPreview?.name) return null;
-
-          const filteredTraces = Object.entries(
+          const allEntries = Object.entries(
             freeFormtraceIdsResponse
-          ).filter(([traceId, traceData]) => {
-            const traceFiles = Array.isArray(traceData?.files)
-              ? traceData.files
-              : [];
-            return traceFiles.includes(selectedFileForPreview.name);
-          });
+          );
+
+          const filteredTraces = selectedFileForPreview?.name
+            ? allEntries.filter(([traceId, traceData]) => {
+                const traceFiles = Array.isArray(traceData?.files)
+                  ? traceData.files
+                  : [];
+                // Include entries for the selected file OR prompt-only entries
+                return (
+                  traceFiles.includes(selectedFileForPreview.name) ||
+                  traceFiles.length === 0
+                );
+              })
+            : allEntries; // When no file selected, show all traces (both file-based and prompt-only)
 
           return filteredTraces.map(
             (
