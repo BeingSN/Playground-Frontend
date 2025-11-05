@@ -308,6 +308,7 @@ If a value is unavailable for any field, the corresponding key should have the v
             JSON.stringify(["playground", "vendor-identifier"])
           );
           formData.append("service_type", selectedService);
+          formData.append("enable_focus_area", "True");
 
           // Debug log (optional)
           for (const [key, value] of formData.entries()) {
@@ -943,6 +944,14 @@ If a value is unavailable for any field, the corresponding key should have the v
     {
       id: "gcp;gemini-2.5-pro-preview-03-25",
       name: "GCP;GEMINI-2.5-PRO-PREVIEW-03-25",
+    },
+    {
+      id: "gcp;gemini-2.5-flash-lite",
+      name: "GCP_2_5_FLASH_LITE",
+    },
+    {
+      id: "gcp;gemini-2.5-flash-lite-preview-09-2025",
+      name: "GCP_2_5_FLASH_LITE_P_9_25",
     },
     { id: "azure;prebuilt-invoice", name: "AZURE;PREBUILT-INVOICE" },
     { id: "azure;prebuilt-document", name: "AZURE;PREBUILT-DOCUMENT" },
