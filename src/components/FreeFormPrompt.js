@@ -90,15 +90,55 @@ const FreeFormPrompt = () => {
       return;
     }
 
+    // If no files uploaded, execute prompt-only flow
     if (!Array.isArray(uploadedFiles) || uploadedFiles.length === 0) {
-      toast.error("Please upload at least one valid file before executing.", {
-        className: "bg-red-100 text-red-600",
-        position: "top-right",
-        autoClose: 3000,
-        theme: "colored",
-        icon: "🚨",
-      });
-      return;
+      setLoading(true);
+      try {
+        const traceId = await createPromptOnlyTrace(
+          inputValue,
+          baseUrl,
+          apiKey,
+          selectedService
+        );
+
+        if (!traceId) {
+          throw new Error("Failed to create trace for prompt.");
+        }
+
+        const [initialResult] = await makeInitialTraceIdCalls(
+          [traceId],
+          pLimit(1),
+          baseUrl,
+          apiKey,
+          setFreeFormTraceIdsResponse
+        );
+
+        // Re-enable button right away; poll in background if needed
+        setLoading(false);
+        if (initialResult?.needsPolling) {
+          pollAllInProgressTraceIds(
+            [traceId],
+            pLimit(1),
+            baseUrl,
+            apiKey,
+            setFreeFormTraceIdsResponse
+          ).catch(() => {});
+        }
+
+        setTraceIds((prevState) => [...prevState, traceId]);
+        return;
+      } catch (error) {
+        console.error("Error:", error.message);
+        toast.error(`${error.message}`, {
+          className: "bg-red-100 text-red-600",
+          position: "top-right",
+          autoClose: 3000,
+          theme: "colored",
+          icon: "🚨",
+        });
+        setLoading(false);
+        return;
+      }
     }
 
     setLoading(true);
@@ -203,15 +243,19 @@ const FreeFormPrompt = () => {
         console.log(
           `\n=== Starting polling phase for all remaining trace IDs ===`
         );
-        await pollAllInProgressTraceIds(
+        // Re-enable the button before starting long polling
+        setLoading(false);
+        // Fire-and-forget polling so the UI is not blocked
+        pollAllInProgressTraceIds(
           allInProgressTraceIds,
           traceLimit,
           baseUrl,
           apiKey,
           setFreeFormTraceIdsResponse
-        );
+        ).catch(() => {});
       } else {
         console.log(`No trace IDs need polling - all completed immediately!`);
+        setLoading(false);
       }
     } catch (error) {
       console.error("Error:", error.message);
@@ -224,10 +268,52 @@ const FreeFormPrompt = () => {
       });
     } finally {
       setTraceIds((prevState) => [...prevState, ...traceIdsList]);
+      // Ensure loading is not stuck in true in any scenario
       setLoading(false);
       console.log("All trace IDs:", traceIdsList);
     }
   };
+
+  // Helper: create a trace for prompt-only (no files)
+  const createPromptOnlyTrace = async (
+    inputValue,
+    baseUrl,
+    apiKey,
+    selectedService
+  ) => {
+    const apiUrl =
+      baseUrl?.trim() && baseUrl !== ""
+        ? `${baseUrl.trim()}/v1/llm/qna/conversations/async`
+        : ENDPOINTS.QNA_CONVERSATION_ASYNC;
+
+    const formData = new FormData();
+    formData.append("prompt", inputValue);
+    formData.append("tags", JSON.stringify(["playground", "free-form"]));
+    if (selectedService) {
+      formData.append("service_type", selectedService);
+    }
+    formData.append("enable_focus_area", "False");
+
+    const response = await fetch(apiUrl, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${
+          apiKey?.trim()
+            ? apiKey.trim()
+            : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+        }`,
+      },
+      body: formData,
+    });
+
+    if (!response.ok) {
+      throw new Error(`Failed to submit prompt (Status: ${response.status})`);
+    }
+
+    const result = await response.json();
+    return result?.trace_id || null;
+  };
+
   const uploadFilesBatch = async (
     files,
     fileLimit,
