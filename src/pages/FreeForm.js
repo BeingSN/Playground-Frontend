@@ -108,9 +108,11 @@ const FreeForm = () => {
                   ? traceData.files
                   : [];
                 // Include entries for the selected file OR prompt-only entries
+                // Use strict exact matching for file comparison
                 return (
-                  traceFiles.includes(selectedFileForPreview.name) ||
-                  traceFiles.length === 0
+                  traceFiles.some(
+                    (fileName) => fileName === selectedFileForPreview.name
+                  ) || traceFiles.length === 0
                 );
               })
             : allEntries; // When no file selected, show all traces (both file-based and prompt-only)

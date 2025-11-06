@@ -134,3 +134,33 @@ export const filesMatch = (fileName1, fileName2) => {
   console.log(`   ❌ NO MATCH: "${file1}" ≠ "${file2}"`);
   return false;
 };
+
+/**
+ * Strict exact filename matching - only returns true if filenames match exactly
+ * @param {string} fileName1 - First filename to compare (from trace ID response)
+ * @param {string} fileName2 - Second filename to compare (from selected file)
+ * @returns {boolean} - True only if the filenames match exactly (case-sensitive)
+ */
+export const strictFileMatch = (fileName1, fileName2) => {
+  if (!fileName1 || !fileName2) {
+    console.log(
+      `   ⚠️ [STRICT] Null/empty input: "${fileName1}" vs "${fileName2}"`
+    );
+    return false;
+  }
+
+  // Extract just filenames (remove paths if any)
+  const file1 = extractFilename(fileName1).trim();
+  const file2 = extractFilename(fileName2).trim();
+
+  // Strict exact match (case-sensitive)
+  const matches = file1 === file2;
+
+  if (matches) {
+    console.log(`   ✅ [STRICT] EXACT MATCH: "${file1}" === "${file2}"`);
+  } else {
+    console.log(`   ❌ [STRICT] NO MATCH: "${file1}" !== "${file2}"`);
+  }
+
+  return matches;
+};

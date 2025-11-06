@@ -14,7 +14,7 @@ import { GlobalStateContext } from "../Context/appContext";
 import { RxCross2 } from "react-icons/rx";
 import { Listbox } from "@headlessui/react";
 import { ChevronDownIcon } from "@heroicons/react/20/solid";
-import { generateUUID, filesMatch } from "../helpers";
+import { generateUUID, strictFileMatch } from "../helpers";
 
 const dataTypes = [
   { value: "string", label: "string" },
@@ -1030,12 +1030,12 @@ const TraceIdTable = ({
     }
   };
 
-  // Enhanced file matching logic to ensure correct results display
+  // Enhanced file matching logic to ensure correct results display - strict exact matching
   const matchesSelectedFile = (() => {
     if (!selectedFileForPreview || !files?.length) return true;
 
     const matches = files.some((f) =>
-      filesMatch(f, selectedFileForPreview.name)
+      strictFileMatch(f, selectedFileForPreview.name)
     );
 
     // Log for debugging in production

@@ -2,7 +2,7 @@ import React, { useContext, useMemo } from "react";
 import PromptResultTable from "./PromptResultTable";
 import { GlobalStateContext } from "../Context/appContext";
 import TraceIdTable from "./TraceIdTable";
-import { filesMatch } from "../helpers";
+import { strictFileMatch } from "../helpers";
 
 const PromptResult = () => {
   const {
@@ -58,10 +58,9 @@ const PromptResult = () => {
           return false;
         }
 
-        // Check each file in the trace response
+        // Check each file in the trace response using strict exact matching
         const matches = traceFiles.some((fileName) => {
-          const result = filesMatch(fileName, selectedFileForPreview.name);
-          return result;
+          return strictFileMatch(fileName, selectedFileForPreview.name);
         });
 
         if (matches) {

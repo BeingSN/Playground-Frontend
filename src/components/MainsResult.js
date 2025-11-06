@@ -213,15 +213,79 @@ const MainsResult = () => {
   console.log("traceIdResponse", traceIdsResponse);
   console.log("fileSelected", selectedFileForPreview);
 
+  // Get selected file name outside the render logic
+  const selectedFileName = selectedFileForPreview?.name?.trim();
+
   return (
     <>
       {activeTabName === "Vendor Identifier" &&
         selectedSubTab === "Compare" &&
-        Object.entries(traceIdsResponse)
-          .filter(([_, { files }]) =>
-            files?.includes(selectedFileForPreview?.name)
-          )
-          .map(
+        (() => {
+          if (!selectedFileForPreview?.name) {
+            return null;
+          }
+
+          const allEntries = Object.entries(traceIdsResponse);
+          console.log(
+            `🔍 Filtering for file: "${selectedFileForPreview.name}"`
+          );
+          console.log(`📊 Total trace IDs in response: ${allEntries.length}`);
+          console.log(`🎯 Selected file name (trimmed): "${selectedFileName}"`);
+
+          const filtered = allEntries.filter(([traceId, { files }]) => {
+            if (!files || !Array.isArray(files)) {
+              console.log(`⚠️ Trace ID ${traceId}: No files array or invalid`);
+              return false;
+            }
+
+            // Log all files in this trace ID for debugging
+            console.log(
+              `🔍 Checking Trace ID ${traceId}: Files = ${JSON.stringify(
+                files
+              )}`
+            );
+
+            // Strict exact matching - check if any file in the array matches exactly
+            const matches = files.some((fileName) => {
+              const trimmedFileName = String(fileName).trim();
+              const isMatch = trimmedFileName === selectedFileName;
+
+              console.log(
+                `   Comparing: "${trimmedFileName}" === "${selectedFileName}" = ${isMatch}`
+              );
+
+              return isMatch;
+            });
+
+            if (matches) {
+              console.log(
+                `✅ MATCH FOUND - Trace ID: ${traceId}, Files: ${JSON.stringify(
+                  files
+                )}`
+              );
+            } else {
+              console.log(
+                `❌ NO MATCH - Trace ID: ${traceId}, Files: ${JSON.stringify(
+                  files
+                )}`
+              );
+            }
+
+            return matches;
+          });
+
+          console.log(
+            `📈 Filtered results: ${filtered.length} trace ID(s) match "${selectedFileForPreview.name}"`
+          );
+
+          if (filtered.length > 1) {
+            console.warn(
+              `⚠️ Multiple results (${filtered.length}) found for "${selectedFileForPreview.name}". This usually means the file was executed multiple times. Trace IDs:`,
+              filtered.map(([traceId]) => traceId)
+            );
+          }
+
+          return filtered.map(
             (
               [
                 traceId,
@@ -237,6 +301,24 @@ const MainsResult = () => {
               ],
               index
             ) => {
+              // Double-check: Verify this trace ID's files match the selected file
+              const filesMatch = files?.some(
+                (fileName) => String(fileName).trim() === selectedFileName
+              );
+
+              if (!filesMatch) {
+                console.error(
+                  `🚨 RENDER BLOCKED: Trace ID ${traceId} files ${JSON.stringify(
+                    files
+                  )} do not match selected file "${selectedFileName}"`
+                );
+                return null;
+              }
+
+              console.log(
+                `✅ RENDERING: Trace ID ${traceId} for file "${selectedFileName}"`
+              );
+
               return (
                 <MainPromptResult
                   key={traceId}
@@ -254,7 +336,8 @@ const MainsResult = () => {
                 />
               );
             }
-          )}
+          );
+        })()}
     </>
   );
 };
