@@ -83,7 +83,7 @@ const SplitPdf = () => {
             try {
               const response = await axios.post(apiUrl, formData, {
                 headers: {
-                  Authorization: `Bearer 20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm`,
+                  Authorization: `Bearer ${process.env.REACT_APP_BEARER_TOKEN}`,
                 },
                 timeout: 60000, // 60 second timeout for large files
               });

@@ -211,7 +211,7 @@ const PromptResultTable = () => {
           Authorization: `Bearer ${
             apiKey?.trim()
               ? apiKey.trim()
-              : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+              : process.env.REACT_APP_BEARER_TOKEN
           }`,
         },
       });
@@ -400,7 +400,7 @@ const PromptResultTable = () => {
               Authorization: `Bearer ${
                 apiKey?.trim()
                   ? apiKey.trim()
-                  : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+                  : process.env.REACT_APP_BEARER_TOKEN
               }`,
             },
             signal: controller.signal,
@@ -814,7 +814,7 @@ const PromptResultTable = () => {
             const generateCurlCommand = (apiUrl, formData, file) => {
               const authToken = apiKey?.trim()
                 ? apiKey.trim()
-                : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm";
+                : process.env.REACT_APP_BEARER_TOKEN;
 
               // Convert payload to JSON string and escape quotes for shell
               const queryJson = JSON.stringify(payload).replace(/"/g, '\\"');
@@ -875,7 +875,7 @@ const PromptResultTable = () => {
                   Authorization: `Bearer ${
                     apiKey?.trim()
                       ? apiKey.trim()
-                      : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+                      : process.env.REACT_APP_BEARER_TOKEN
                   }`,
                   "Content-Type": "multipart/form-data",
                   "Access-Control-Allow-Origin": "*",

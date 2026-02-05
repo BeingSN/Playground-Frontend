@@ -300,7 +300,7 @@ const FreeFormPrompt = () => {
         Authorization: `Bearer ${
           apiKey?.trim()
             ? apiKey.trim()
-            : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+            : process.env.REACT_APP_BEARER_TOKEN
         }`,
       },
       body: formData,
@@ -355,7 +355,7 @@ const FreeFormPrompt = () => {
               Authorization: `Bearer ${
                 apiKey?.trim()
                   ? apiKey.trim()
-                  : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+                  : process.env.REACT_APP_BEARER_TOKEN
               }`,
             },
 
@@ -415,7 +415,7 @@ const FreeFormPrompt = () => {
             Authorization: `Bearer ${
               apiKey?.trim()
                 ? apiKey.trim()
-                : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+                : process.env.REACT_APP_BEARER_TOKEN
             }`,
           },
         });
@@ -549,7 +549,7 @@ const FreeFormPrompt = () => {
               Authorization: `Bearer ${
                 apiKey?.trim()
                   ? apiKey.trim()
-                  : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+                  : process.env.REACT_APP_BEARER_TOKEN
               }`,
             },
           });
@@ -662,7 +662,7 @@ const FreeFormPrompt = () => {
                 Authorization: `Bearer ${
                   apiKey?.trim()
                     ? apiKey.trim()
-                    : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+                    : process.env.REACT_APP_BEARER_TOKEN
                 }`,
               },
             });

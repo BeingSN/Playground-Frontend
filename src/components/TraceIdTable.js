@@ -384,7 +384,7 @@ const TraceIdTable = ({
             Authorization: `Bearer ${
               apiKey?.trim()
                 ? apiKey.trim()
-                : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+                : process.env.REACT_APP_BEARER_TOKEN
             }`,
           },
         });
@@ -679,7 +679,7 @@ const TraceIdTable = ({
           Authorization: `Bearer ${
             apiKey?.trim()
               ? apiKey.trim()
-              : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+              : process.env.REACT_APP_BEARER_TOKEN
           }`,
         },
 
@@ -808,16 +808,11 @@ const TraceIdTable = ({
 
       const response = await fetch(apiUrl, {
         method: "POST",
-        // headers: {
-        //   apiKey: ` ${
-        //     apiKey?.trim() ? apiKey.trim() : "fGZ2faFYUVBTl4anBLG5mu2WUXdYSyrN"
-        //   }`,
-        // },
         headers: {
           Authorization: `Bearer ${
             apiKey?.trim()
               ? apiKey.trim()
-              : "20EbiWCqM8R8Cf8ioCwCjF89MmBrQVBJ5kYjR6ACMeSm"
+              : process.env.REACT_APP_BEARER_TOKEN
           }`,
         },
 
